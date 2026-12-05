@@ -72,7 +72,7 @@ export function IntakePanel({
       {/* 2-Column Intake Layout */}
       <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* Left Main Form Surface */}
-        <div className="rounded-xl border border-[#E4E6EC] bg-white p-5 lg:col-span-8 dark:border-[#262A34] dark:bg-[#15171C]">
+        <div className="rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] p-5 lg:col-span-8 dark:border-[#344866] dark:bg-[#233146]">
           {/* Title + Project Type Row */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
             <div className="sm:col-span-7">
@@ -90,7 +90,7 @@ export function IntakePanel({
                 onChange={(e) => onBriefTitleChange(e.target.value)}
                 placeholder="e.g., Candle shop website"
                 maxLength={120}
-                className="mt-1.5 w-full rounded-lg border border-[#D4D8E2] bg-white px-3.5 py-2 text-sm text-[#111317] placeholder:text-[#8E96A8] focus:border-[#111317] focus:outline-none dark:border-[#2A2E3A] dark:bg-[#0E1015] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-[#9CA3AF]"
+                className="mt-1.5 w-full rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] px-3.5 py-2 text-sm text-[#111317] placeholder:text-[#8E96A8] focus:border-[#111317] focus:outline-none dark:border-[#3A5070] dark:bg-[#182435] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-[#9CA3AF]"
               />
             </div>
 
@@ -105,7 +105,7 @@ export function IntakePanel({
                 id="domain-lens-intake"
                 value={domainLens}
                 onChange={(e) => onDomainLensChange(e.target.value as DomainLensOption)}
-                className="mt-1.5 w-full rounded-lg border border-[#D4D8E2] bg-white px-3 py-2 text-sm text-[#111317] focus:border-[#111317] focus:outline-none dark:border-[#2A2E3A] dark:bg-[#0E1015] dark:text-[#F3F4F6] dark:focus:border-[#9CA3AF]"
+                className="mt-1.5 w-full rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] px-3 py-2 text-sm text-[#111317] focus:border-[#111317] focus:outline-none dark:border-[#3A5070] dark:bg-[#182435] dark:text-[#F3F4F6] dark:focus:border-[#9CA3AF]"
               >
                 {DOMAIN_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -149,7 +149,7 @@ export function IntakePanel({
               placeholder='Paste the client message here — e.g., "Build a modern website quickly" or "make it smooth and quick asf"'
               rows={4}
               maxLength={MAX_CHARS + 500}
-              className="mt-1.5 w-full resize-y rounded-lg border border-[#D4D8E2] bg-[#F8F9FB] px-3.5 py-2.5 text-sm leading-relaxed text-[#111317] placeholder:text-[#8E96A8] focus:border-[#111317] focus:bg-white focus:outline-none dark:border-[#2A2E3A] dark:bg-[#0E1015] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-[#9CA3AF] dark:focus:bg-[#111318]"
+              className="mt-1.5 w-full resize-y rounded-lg border border-[#C5D6E8] bg-[#EDF4FB] px-3.5 py-2.5 text-sm leading-relaxed text-[#111317] placeholder:text-[#8E96A8] focus:border-[#111317] focus:bg-white focus:outline-none dark:border-[#3A5070] dark:bg-[#182435] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-[#9CA3AF] dark:focus:bg-[#1E2B3E]"
             />
 
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6E7482] dark:text-[#8E96A8]">
@@ -179,7 +179,7 @@ export function IntakePanel({
                   type="checkbox"
                   checked={redactPiiEnabled}
                   onChange={(e) => onToggleRedactPii(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-[#C5CAD6] text-[#111317] focus:ring-[#111317] dark:border-[#353A47] dark:bg-[#0E1015]"
+                  className="h-3.5 w-3.5 rounded border-[#C5CAD6] text-[#111317] focus:ring-[#111317] dark:border-[#353A47] dark:bg-[#182435]"
                 />
                 <span className="whitespace-nowrap">Hide emails &amp; phone numbers</span>
               </label>
@@ -196,14 +196,14 @@ export function IntakePanel({
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
                 data-testid="live-xray-bar"
-                className="mt-4 rounded-xl border border-[#262A34] bg-[#14161A] px-4 py-3 text-[#F3F4F6] dark:border-[#E4E6EC] dark:bg-white dark:text-[#111317]"
+                className="mt-4 rounded-xl border border-[#314561] bg-[#1E2B3D] px-4 py-3 text-[#F0F5FC] dark:border-[#C5D6EA] dark:bg-[#EAF2FB] dark:text-[#142030]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
                   <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-xs">
-                    <span className="text-[11px] font-medium text-[#9CA3AF] dark:text-[#6E7482]">
+                    <span className="text-[11px] font-medium text-[#A2B7D1] dark:text-[#556982]">
                       Live preview
                     </span>
-                    <span aria-hidden="true" className="text-white/25 dark:text-[#D4D8E2]">
+                    <span aria-hidden="true" className="text-sky-200/30 dark:text-[#C0D1E5]">
                       ·
                     </span>
                     <span
@@ -217,24 +217,24 @@ export function IntakePanel({
                     >
                       Grade {liveXRay.grade.letter} ({liveXRay.grade.score}/100)
                     </span>
-                    <span aria-hidden="true" className="text-white/25 dark:text-[#D4D8E2]">
+                    <span aria-hidden="true" className="text-sky-200/30 dark:text-[#C0D1E5]">
                       ·
                     </span>
-                    <span className="text-[#D1D5DB] dark:text-[#525763]">
-                      <strong className="font-mono font-semibold text-white tabular-nums dark:text-[#111317]">
+                    <span className="text-[#C8D7E9] dark:text-[#445870]">
+                      <strong className="font-mono font-semibold text-[#F8FBFF] tabular-nums dark:text-[#142030]">
                         {liveXRay.confirmedCount}/{liveXRay.totalDimensions}
                       </strong>{' '}
                       essentials spotted
                     </span>
                   </div>
 
-                  <span className="text-[11px] text-[#9CA3AF] dark:text-[#6E7482]">
+                  <span className="text-[11px] text-[#A2B7D1] dark:text-[#556982]">
                     {liveXRay.grade.verdict}
                   </span>
                 </div>
 
                 {liveXRay.vagueTerms.length > 0 && (
-                  <p className="mt-1.5 text-xs text-[#C5CAD6] dark:text-[#525763]">
+                  <p className="mt-1.5 text-xs text-[#C8D7E9] dark:text-[#445870]">
                     Vague words spotted ({liveXRay.vagueTerms.length}):{' '}
                     <span className="font-mono font-medium text-amber-300 dark:text-amber-700">
                       {liveXRay.vagueTerms.map((t) => `“${t}”`).join(', ')}
@@ -254,7 +254,7 @@ export function IntakePanel({
 
           {/* Live PII Detection Notice */}
           {piiPreview.redactionCount > 0 && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E4E6EC] bg-[#F8F9FB] px-3.5 py-2.5 text-xs text-[#3D424D] dark:border-[#262A34] dark:bg-[#1B1E26] dark:text-[#D1D5DB]">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#D1DFEE] bg-[#EDF4FB] px-3.5 py-2.5 text-xs text-[#3D424D] dark:border-[#344866] dark:bg-[#2A3A52] dark:text-[#D1D5DB]">
               <div className="flex items-center gap-2">
                 <ShieldCheck
                   className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"
@@ -282,12 +282,12 @@ export function IntakePanel({
           )}
 
           {/* Action Buttons */}
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#ECEEF4] pt-5 dark:border-[#23262F]">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#DCE7F4] pt-5 dark:border-[#2F415B]">
             <button
               type="button"
               disabled={isAnalyzing || isEmpty || isTooLong}
               onClick={() => onAnalyze('offline_ml')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D8E2] bg-white px-4 py-2.5 text-xs font-medium text-[#111317] transition-all hover:border-[#111317] hover:bg-[#F3F4F8] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#2A2E3A] dark:bg-[#1B1E26] dark:text-[#F3F4F6] dark:hover:border-[#6E7482] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] px-4 py-2.5 text-xs font-medium text-[#111317] transition-all hover:border-[#111317] hover:bg-[#E4EEF8] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#3A5070] dark:bg-[#2A3A52] dark:text-[#F3F4F6] dark:hover:border-[#6E7482] whitespace-nowrap shrink-0"
             >
               <Zap className="h-3.5 w-3.5 text-[#525763] dark:text-[#9CA3AF]" aria-hidden="true" />
               Quick check (Instant)
@@ -321,7 +321,7 @@ export function IntakePanel({
                 <button
                   type="button"
                   onClick={() => onAnalyze('offline_ml')}
-                  className="rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-900 hover:bg-red-100 dark:border-red-500/40 dark:bg-[#1B1E26] dark:text-red-200 dark:hover:bg-red-500/20 whitespace-nowrap shrink-0"
+                  className="rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-900 hover:bg-red-100 dark:border-red-500/40 dark:bg-[#2A3A52] dark:text-red-200 dark:hover:bg-red-500/20 whitespace-nowrap shrink-0"
                 >
                   Run quick check instead
                 </button>
@@ -330,7 +330,7 @@ export function IntakePanel({
           )}
 
           {/* Visual 2-Column Sample Cards */}
-          <div className="mt-5 border-t border-[#ECEEF4] pt-4 dark:border-[#23262F]">
+          <div className="mt-5 border-t border-[#DCE7F4] pt-4 dark:border-[#2F415B]">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-[13px] font-semibold text-[#111317] dark:text-[#F3F4F6]">
                 Or try a ready-made example
@@ -359,8 +359,8 @@ export function IntakePanel({
                     }}
                     className={`card-interactive group flex flex-col justify-between rounded-lg border p-3 text-left ${
                       isSelected
-                        ? 'border-[#111317] bg-[#F3F4F8] dark:border-[#9CA3AF] dark:bg-[#1B1E26]'
-                        : 'border-[#E4E6EC] bg-[#F8F9FB] hover:border-[#B8BECB] hover:bg-white dark:border-[#262A34] dark:bg-[#111318] dark:hover:border-[#3A4050] dark:hover:bg-[#1B1E26]'
+                        ? 'border-[#111317] bg-[#E4EEF8] dark:border-[#9CA3AF] dark:bg-[#2A3A52]'
+                        : 'border-[#D1DFEE] bg-[#EDF4FB] hover:border-[#B8BECB] hover:bg-white dark:border-[#344866] dark:bg-[#1E2B3E] dark:hover:border-[#3A4050] dark:hover:bg-[#2B3C54]'
                     }`}
                   >
                     <div>
@@ -391,7 +391,7 @@ export function IntakePanel({
                         &ldquo;{sample.text}&rdquo;
                       </p>
                     </div>
-                    <p className="mt-1.5 border-t border-[#ECEEF4] pt-1.5 text-[11px] leading-snug text-[#6E7482] dark:border-[#23262F] dark:text-[#8E96A8]">
+                    <p className="mt-1.5 border-t border-[#DCE7F4] pt-1.5 text-[11px] leading-snug text-[#6E7482] dark:border-[#2F415B] dark:text-[#8E96A8]">
                       {sample.summary}
                     </p>
                   </button>
@@ -404,7 +404,7 @@ export function IntakePanel({
         {/* Right Reference Sidebar */}
         <aside
           aria-label="How grading works"
-          className="rounded-xl border border-[#E4E6EC] bg-white p-5 lg:col-span-4 dark:border-[#262A34] dark:bg-[#15171C]"
+          className="rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] p-5 lg:col-span-4 dark:border-[#344866] dark:bg-[#233146]"
         >
           <h2 className="font-display text-lg font-semibold text-[#111317] dark:text-[#F3F4F6]">
             How grading works
@@ -418,7 +418,7 @@ export function IntakePanel({
             .
           </p>
 
-          <div className="mt-5 border-t border-[#ECEEF4] pt-4 dark:border-[#23262F]">
+          <div className="mt-5 border-t border-[#DCE7F4] pt-4 dark:border-[#2F415B]">
             <p className="text-[11px] font-medium tracking-wide text-[#6E7482] dark:text-[#8E96A8]">
               6 essential details (60 pts)
             </p>
@@ -440,7 +440,7 @@ export function IntakePanel({
             </ul>
           </div>
 
-          <div className="mt-5 border-t border-[#ECEEF4] pt-4 dark:border-[#23262F]">
+          <div className="mt-5 border-t border-[#DCE7F4] pt-4 dark:border-[#2F415B]">
             <p className="text-[11px] font-medium tracking-wide text-[#6E7482] dark:text-[#8E96A8]">
               Clarity &amp; realistic scope (40 pts)
             </p>
@@ -461,7 +461,7 @@ export function IntakePanel({
             </div>
           </div>
 
-          <div className="mt-5 border-t border-[#ECEEF4] pt-4 text-[11px] leading-relaxed text-[#6E7482] dark:border-[#23262F] dark:text-[#8E96A8]">
+          <div className="mt-5 border-t border-[#DCE7F4] pt-4 text-[11px] leading-relaxed text-[#6E7482] dark:border-[#2F415B] dark:text-[#8E96A8]">
             <strong className="font-medium text-[#111317] dark:text-[#F3F4F6]">Grades:</strong> A
             (85–100 · Ready to quote) · B (70–84 · Almost ready) · C (50–69 · Needs answers) · D
             (30–49 · Risky) · F (0–29 · Do not quote yet).

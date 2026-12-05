@@ -58,7 +58,7 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C0D10]/60 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#121D2E]/55 p-4 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -68,10 +68,10 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.98, y: 4 }}
         transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#D4D8E2] bg-white shadow-xl dark:border-[#2A2E3A] dark:bg-[#15171C]"
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#C5D6E8] bg-[#F7FAFE] shadow-xl dark:border-[#3A5070] dark:bg-[#233146]"
       >
         {/* Top Modal Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECEEF4] bg-[#F8F9FB] px-6 py-3.5 no-print dark:border-[#23262F] dark:bg-[#1B1E26]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DCE7F4] bg-[#EDF4FB] px-6 py-3.5 no-print dark:border-[#2F415B] dark:bg-[#2A3A52]">
           <div className="flex items-center gap-2 text-xs font-medium text-[#525763] dark:text-[#A1A7B5]">
             <ShieldCheck
               className="h-4 w-4 text-emerald-700 dark:text-emerald-400"
@@ -90,7 +90,7 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
             <button
               type="button"
               onClick={handleCopySignOff}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#D4D8E2] bg-white px-3 py-1.5 text-xs font-medium text-[#111317] hover:border-[#111317] dark:border-[#2A2E3A] dark:bg-[#15171C] dark:text-[#F3F4F6] dark:hover:border-[#6E7482] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#C5D6E8] bg-[#F7FAFE] px-3 py-1.5 text-xs font-medium text-[#111317] hover:border-[#111317] dark:border-[#3A5070] dark:bg-[#233146] dark:text-[#F3F4F6] dark:hover:border-[#6E7482] whitespace-nowrap"
             >
               {copied ? (
                 <ClipboardCheck
@@ -119,7 +119,7 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
               type="button"
               onClick={onClose}
               aria-label="Close sign-off sheet"
-              className="rounded-md p-1.5 text-[#6E7482] hover:bg-[#ECEEF4] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:bg-[#262A34] dark:hover:text-[#F3F4F6]"
+              className="rounded-md p-1.5 text-[#6E7482] hover:bg-[#DCE7F4] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:bg-[#334866] dark:hover:text-[#F3F4F6]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -128,7 +128,7 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
 
         {/* Printable Document Body */}
         <div className="overflow-y-auto px-6 py-6 sm:px-8">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E4E6EC] pb-5 dark:border-[#23262F]">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D1DFEE] pb-5 dark:border-[#2F415B]">
             <div>
               <p className="text-[11px] font-medium tracking-wide text-[#6E7482] dark:text-[#8E96A8]">
                 Project Scope Confirmation · {analysis.effectiveDomain}
@@ -172,7 +172,7 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
                 No essential details confirmed yet. Send the client questions before quoting.
               </p>
             ) : (
-              <div className="mt-2.5 divide-y divide-[#ECEEF4] rounded-lg border border-[#E4E6EC] dark:divide-[#23262F] dark:border-[#262A34]">
+              <div className="mt-2.5 divide-y divide-[#DCE7F4] rounded-lg border border-[#D1DFEE] dark:divide-[#2F415B] dark:border-[#344866]">
                 {confirmedFields.map((field) => (
                   <div
                     key={field.key}
@@ -238,7 +238,7 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
             <h3 className="text-xs font-semibold tracking-wide text-[#111317] dark:text-[#F3F4F6]">
               3. Deliverables Checklist ({analysis.deliverables.length})
             </h3>
-            <ul className="mt-2.5 divide-y divide-[#ECEEF4] rounded-lg border border-[#E4E6EC] dark:divide-[#23262F] dark:border-[#262A34]">
+            <ul className="mt-2.5 divide-y divide-[#DCE7F4] rounded-lg border border-[#D1DFEE] dark:divide-[#2F415B] dark:border-[#344866]">
               {analysis.deliverables.map((del) => (
                 <li
                   key={del.id}
@@ -262,7 +262,7 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
           </div>
 
           {/* Scope Protection Clause & Sign-off Lines */}
-          <div className="mt-6 rounded-lg border border-[#E4E6EC] bg-[#F8F9FB] p-4 dark:border-[#262A34] dark:bg-[#1B1E26]">
+          <div className="mt-6 rounded-lg border border-[#D1DFEE] bg-[#EDF4FB] p-4 dark:border-[#344866] dark:bg-[#2A3A52]">
             <p className="text-xs leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
               <strong className="font-semibold text-[#111317] dark:text-[#F3F4F6]">
                 Scope protection note:

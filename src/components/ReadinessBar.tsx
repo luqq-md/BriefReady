@@ -34,7 +34,7 @@ export function ReadinessBar({ analysis, onOpenReplyReconciler }: ReadinessBarPr
   return (
     <div
       data-testid="readiness-meter"
-      className="overflow-hidden rounded-xl border border-[#E4E6EC] bg-white shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#262A34] dark:bg-[#15171C]"
+      className="overflow-hidden rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#344866] dark:bg-[#233146]"
     >
       {/* Top Precision Grade Header */}
       <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -138,7 +138,7 @@ export function ReadinessBar({ analysis, onOpenReplyReconciler }: ReadinessBarPr
 
       {/* Integrated 6-Detail Animated Progress Strip */}
       <div
-        className="grid grid-cols-6 gap-2 border-t border-[#ECEEF4] bg-[#F9FAFC] px-4 py-2.5 dark:border-[#23262F] dark:bg-[#111318]"
+        className="grid grid-cols-6 gap-2 border-t border-[#DCE7F4] bg-[#EEF4FB] px-4 py-2.5 dark:border-[#2F415B] dark:bg-[#1E2B3E]"
         role="img"
         aria-label={`${confirmedCount} of ${totalDimensions} essential project details confirmed, Grade ${grade.letter}`}
       >
@@ -157,7 +157,7 @@ export function ReadinessBar({ analysis, onOpenReplyReconciler }: ReadinessBarPr
               key={field.key}
               title={`${field.label}: ${isConfirmed ? 'Confirmed' : 'To be confirmed'}`}
             >
-              <div className="relative h-1 w-full overflow-hidden rounded-full bg-[#E4E7EF] dark:bg-[#262A34]">
+              <div className="relative h-1 w-full overflow-hidden rounded-full bg-[#E4E7EF] dark:bg-[#324663]">
                 <motion.div
                   initial={false}
                   animate={{ scaleX: isConfirmed ? 1 : 0 }}

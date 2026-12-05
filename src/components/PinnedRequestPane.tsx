@@ -115,9 +115,9 @@ export function PinnedRequestPane({
 
   return (
     <aside aria-label="Client original message">
-      <div className="overflow-hidden rounded-xl border border-[#E4E6EC] bg-white shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#262A34] dark:bg-[#15171C]">
+      <div className="overflow-hidden rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#344866] dark:bg-[#233146]">
         {/* Quiet Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-[#ECEEF4] px-4 py-2.5 dark:border-[#23262F]">
+        <div className="flex items-center justify-between gap-2 border-b border-[#DCE7F4] px-4 py-2.5 dark:border-[#2F415B]">
           <h2 className="text-xs font-semibold tracking-tight text-[#111317] dark:text-[#F3F4F6]">
             Client&apos;s message
           </h2>
@@ -144,7 +144,7 @@ export function PinnedRequestPane({
                   setDraftRequestText(analysis.originalRequest);
                   setIsEditingOriginal(true);
                 }}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-[#5C6170] transition-colors hover:bg-[#F3F4F7] hover:text-[#111317] whitespace-nowrap shrink-0 dark:text-[#98A0B0] dark:hover:bg-[#1E222B] dark:hover:text-white"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-[#5C6170] transition-colors hover:bg-[#E4EEF8] hover:text-[#111317] whitespace-nowrap shrink-0 dark:text-[#98A0B0] dark:hover:bg-[#2F415C] dark:hover:text-white"
               >
                 <Edit3 className="h-3 w-3" aria-hidden="true" />
                 Edit
@@ -153,7 +153,7 @@ export function PinnedRequestPane({
               <button
                 type="button"
                 onClick={() => setIsEditingOriginal(false)}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-[#5C6170] hover:bg-[#F3F4F7] hover:text-[#111317] dark:text-[#98A0B0] dark:hover:bg-[#1E222B] dark:hover:text-white"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-[#5C6170] hover:bg-[#E4EEF8] hover:text-[#111317] dark:text-[#98A0B0] dark:hover:bg-[#2F415C] dark:hover:text-white"
               >
                 <X className="h-3 w-3" aria-hidden="true" />
                 Cancel
@@ -174,13 +174,13 @@ export function PinnedRequestPane({
                 value={draftRequestText}
                 onChange={(e) => setDraftRequestText(e.target.value)}
                 rows={4}
-                className="w-full rounded-lg border border-[#DCDFE8] bg-[#F9FAFC] px-3 py-2 text-xs leading-relaxed text-[#111317] focus:border-[#111317] focus:bg-white focus:outline-none dark:border-[#2E3340] dark:bg-[#101217] dark:text-[#F3F4F6] dark:focus:border-[#9CA3AF]"
+                className="w-full rounded-lg border border-[#C9D9EA] bg-[#EEF4FB] px-3 py-2 text-xs leading-relaxed text-[#111317] focus:border-[#111317] focus:bg-white focus:outline-none dark:border-[#3E5576] dark:bg-[#182435] dark:text-[#F3F4F6] dark:focus:border-[#9CA3AF]"
               />
               <div className="flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsEditingOriginal(false)}
-                  className="rounded-md border border-[#E4E6EC] px-2.5 py-1 text-xs font-medium text-[#525763] hover:bg-[#F3F4F7] dark:border-[#2E3340] dark:text-[#A1A7B5] dark:hover:bg-[#1E222B]"
+                  className="rounded-md border border-[#D1DFEE] px-2.5 py-1 text-xs font-medium text-[#525763] hover:bg-[#E4EEF8] dark:border-[#3E5576] dark:text-[#A1A7B5] dark:hover:bg-[#2F415C]"
                 >
                   Cancel
                 </button>
@@ -232,7 +232,7 @@ export function PinnedRequestPane({
           )}
 
           {/* Compact Legend + Project Type Row */}
-          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#ECEEF4] pt-2.5 text-[11px] text-[#6E7482] dark:border-[#23262F] dark:text-[#8E96A8]">
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#DCE7F4] pt-2.5 text-[11px] text-[#6E7482] dark:border-[#2F415B] dark:text-[#8E96A8]">
             <div className="flex items-center gap-3">
               <span className="inline-flex items-center gap-1.5">
                 <span className="inline-block h-2 w-2 rounded-xs bg-emerald-500" />
@@ -264,7 +264,7 @@ export function PinnedRequestPane({
                 value={analysis.selectedDomain}
                 disabled={isReanalyzing}
                 onChange={(e) => onChangeDomainLens(e.target.value as DomainLensOption)}
-                className="rounded-md border border-[#DCDFE8] bg-[#F9FAFC] px-2 py-0.5 text-[11px] font-medium text-[#111317] focus:border-[#111317] focus:outline-none dark:border-[#2E3340] dark:bg-[#1B1E26] dark:text-[#F3F4F6] dark:focus:border-[#9CA3AF]"
+                className="rounded-md border border-[#C9D9EA] bg-[#EEF4FB] px-2 py-0.5 text-[11px] font-medium text-[#111317] focus:border-[#111317] focus:outline-none dark:border-[#3E5576] dark:bg-[#2A3A52] dark:text-[#F3F4F6] dark:focus:border-[#9CA3AF]"
               >
                 {DOMAIN_LENSES.map((lens) => (
                   <option key={lens} value={lens}>
@@ -285,7 +285,7 @@ export function PinnedRequestPane({
 
           {/* Latest Client Follow-Up Reply (when present) */}
           {analysis.replyHistory.length > 0 && (
-            <div className="mt-3 border-t border-[#ECEEF4] pt-2.5 dark:border-[#23262F]">
+            <div className="mt-3 border-t border-[#DCE7F4] pt-2.5 dark:border-[#2F415B]">
               <div className="flex items-center justify-between gap-2 text-[11px]">
                 <span className="font-semibold text-[#111317] dark:text-[#F3F4F6]">Client reply</span>
                 <span className="font-mono text-emerald-700 dark:text-emerald-400 tabular-nums">
@@ -300,7 +300,7 @@ export function PinnedRequestPane({
         </div>
 
         {/* Integrated Collapsible Verification Footer */}
-        <div className="border-t border-[#ECEEF4] bg-[#F9FAFC] px-4 py-2.5 dark:border-[#23262F] dark:bg-[#111318]">
+        <div className="border-t border-[#DCE7F4] bg-[#EEF4FB] px-4 py-2.5 dark:border-[#2F415B] dark:bg-[#1E2B3E]">
           <button
             type="button"
             onClick={() => setShowQuoteDetails((prev) => !prev)}
@@ -330,7 +330,7 @@ export function PinnedRequestPane({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.13, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-2.5 border-t border-[#E4E6EC] pt-2.5 dark:border-[#23262F]"
+                className="mt-2.5 border-t border-[#D1DFEE] pt-2.5 dark:border-[#2F415B]"
               >
                 <div className="grid grid-cols-3 gap-2 text-[11px]">
                   <div>
@@ -354,7 +354,7 @@ export function PinnedRequestPane({
                 </div>
 
                 {analysis.mlSummary.sentences.length > 0 && (
-                  <div className="mt-2 divide-y divide-[#E4E6EC] border-t border-[#E4E6EC] dark:divide-[#23262F] dark:border-[#23262F]">
+                  <div className="mt-2 divide-y divide-[#D1DFEE] border-t border-[#D1DFEE] dark:divide-[#2F415B] dark:border-[#2F415B]">
                     {analysis.mlSummary.sentences.map((sent, idx) => (
                       <div
                         key={`${sent.start}-${idx}`}

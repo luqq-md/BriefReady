@@ -56,7 +56,7 @@ export function HallucinationProofTab({ analysis }: HallucinationProofTabProps) 
   return (
     <div className="space-y-4">
       {/* Live Verifier Sandbox */}
-      <div className="rounded-xl border border-[#E4E6EC] bg-white p-4 dark:border-[#262A34] dark:bg-[#15171C]">
+      <div className="rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] p-4 dark:border-[#344866] dark:bg-[#233146]">
         <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
           <div className="min-w-0 flex-1">
             <h3 className="text-sm font-semibold text-[#111317] dark:text-[#F3F4F6]">
@@ -89,7 +89,7 @@ export function HallucinationProofTab({ analysis }: HallucinationProofTabProps) 
             value={sandboxClaim}
             onChange={(e) => setSandboxClaim(e.target.value)}
             placeholder='Type a fake detail (e.g. "5 pages and a $2,000 budget") or an exact word from the message…'
-            className="min-w-0 flex-1 rounded-lg border border-[#D4D8E2] bg-[#F8F9FB] px-3.5 py-2 text-sm text-[#111317] placeholder:text-[#8E96A8] focus:border-[#111317] focus:bg-white focus:outline-none dark:border-[#2A2E3A] dark:bg-[#0E1015] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-[#9CA3AF]"
+            className="min-w-0 flex-1 rounded-lg border border-[#C5D6E8] bg-[#EDF4FB] px-3.5 py-2 text-sm text-[#111317] placeholder:text-[#8E96A8] focus:border-[#111317] focus:bg-white focus:outline-none dark:border-[#3A5070] dark:bg-[#182435] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-[#9CA3AF]"
           />
           <button
             type="submit"
@@ -153,8 +153,8 @@ export function HallucinationProofTab({ analysis }: HallucinationProofTabProps) 
       </div>
 
       {/* Side-by-Side Comparison */}
-      <div className="rounded-xl border border-[#E4E6EC] bg-white dark:border-[#262A34] dark:bg-[#15171C]">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#ECEEF4] px-4 py-3 dark:border-[#23262F]">
+      <div className="rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] dark:border-[#344866] dark:bg-[#233146]">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#DCE7F4] px-4 py-3 dark:border-[#2F415B]">
           <div>
             <h3 className="text-[13px] font-semibold text-[#111317] dark:text-[#F3F4F6]">
               Typical AI Chatbot vs. BriefReady (on this message)
@@ -177,7 +177,7 @@ export function HallucinationProofTab({ analysis }: HallucinationProofTabProps) 
           </div>
         </div>
 
-        <div className="divide-y divide-[#ECEEF4] dark:divide-[#23262F]">
+        <div className="divide-y divide-[#DCE7F4] dark:divide-[#2F415B]">
           {comparison.claims.map((row) => {
             const wasFabricated = row.briefReadyStatus === 'to_be_confirmed';
 
@@ -218,7 +218,7 @@ export function HallucinationProofTab({ analysis }: HallucinationProofTabProps) 
                 </div>
 
                 {/* Right: BriefReady Gatekeeper */}
-                <div className="md:border-l md:border-[#ECEEF4] md:pl-4 dark:md:border-[#23262F]">
+                <div className="md:border-l md:border-[#DCE7F4] md:pl-4 dark:md:border-[#2F415B]">
                   <div className="flex items-center gap-1.5 text-[11px]">
                     <span className="font-medium text-[#6E7482] dark:text-[#8E96A8]">
                       BriefReady

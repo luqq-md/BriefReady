@@ -11,35 +11,39 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
-    background-color: #ffffff;
-    color: #111317;
+    background-color: #ebf2f8;
+    color: #142030;
     color-scheme: light;
   }
 
   html.dark {
-    background-color: #0c0d10;
-    color: #f3f4f6;
+    background-color: #1b2638;
+    color: #f0f5fc;
     color-scheme: dark;
   }
 
   .studio-canvas {
-    background-color: #ffffff;
-    background-image: radial-gradient(rgba(17, 19, 23, 0.045) 1px, transparent 1px);
-    background-size: 22px 22px;
+    background-color: #ebf2f8;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 15% -5%, rgba(125, 211, 252, 0.24), transparent 65%),
+      radial-gradient(ellipse 65% 45% at 88% 8%, rgba(165, 180, 252, 0.16), transparent 60%),
+      radial-gradient(rgba(30, 58, 95, 0.055) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 22px 22px;
   }
 
   .dark .studio-canvas {
-    background-color: #0c0d10;
+    background-color: #1b2638;
     background-image:
-      radial-gradient(ellipse 75% 45% at 50% -10%, rgba(56, 189, 248, 0.06), transparent 68%),
-      radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-    background-size: 100% 100%, 22px 22px;
+      radial-gradient(ellipse 82% 52% at 50% -10%, rgba(96, 165, 250, 0.16), transparent 65%),
+      radial-gradient(ellipse 60% 45% at 90% 100%, rgba(45, 212, 191, 0.09), transparent 60%),
+      radial-gradient(rgba(186, 214, 247, 0.065) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 22px 22px;
   }
 
   .studio-obsidian {
     background-image:
-      radial-gradient(ellipse 90% 60% at 85% 0%, rgba(52, 211, 153, 0.09), transparent 62%),
-      radial-gradient(ellipse 70% 50% at 0% 100%, rgba(251, 191, 36, 0.06), transparent 60%);
+      radial-gradient(ellipse 90% 60% at 85% 0%, rgba(56, 189, 248, 0.12), transparent 62%),
+      radial-gradient(ellipse 70% 50% at 0% 100%, rgba(52, 211, 153, 0.08), transparent 60%);
   }
 
   .font-display {
@@ -61,12 +65,12 @@
   }
 
   :focus-visible {
-    outline: 2px solid #111317;
+    outline: 2px solid #1e3a5f;
     outline-offset: 2px;
   }
 
   .dark :focus-visible {
-    outline: 2px solid #e5e7eb;
+    outline: 2px solid #bfdbfe;
     outline-offset: 2px;
   }
 }
@@ -85,11 +89,11 @@
 
 .card-interactive:hover {
   transform: translateY(-2px);
-  box-shadow: 0 14px 30px -16px rgba(17, 19, 23, 0.18);
+  box-shadow: 0 14px 30px -16px rgba(20, 42, 72, 0.16);
 }
 
 .dark .card-interactive:hover {
-  box-shadow: 0 16px 34px -16px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 16px 34px -16px rgba(10, 18, 32, 0.52);
 }
 
 .card-interactive:active {
@@ -98,11 +102,11 @@
 
 .pane-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #d4d7e0 transparent;
+  scrollbar-color: #bfd1e5 transparent;
 }
 
 .dark .pane-scroll {
-  scrollbar-color: #2c313d transparent;
+  scrollbar-color: #3a4f6e transparent;
 }
 
 .pane-scroll::-webkit-scrollbar {
@@ -115,20 +119,20 @@
 }
 
 .pane-scroll::-webkit-scrollbar-thumb {
-  background-color: #d4d7e0;
+  background-color: #bfd1e5;
   border-radius: 9999px;
 }
 
 .dark .pane-scroll::-webkit-scrollbar-thumb {
-  background-color: #2c313d;
+  background-color: #3a4f6e;
 }
 
 .pane-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: #b4b9c6;
+  background-color: #9bb6d4;
 }
 
 .dark .pane-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: #404656;
+  background-color: #4f6a92;
 }
 
 @keyframes briefPulse {

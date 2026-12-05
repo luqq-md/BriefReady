@@ -209,7 +209,7 @@ export function BenchmarkSuiteView({
           id="benchmark-set-filter"
           value={filterGroup}
           onChange={(e) => setFilterGroup(e.target.value as FilterGroup)}
-          className="rounded-lg border border-[#D4D8E2] bg-white px-3.5 py-2 text-sm font-medium text-[#111317] focus:border-[#111317] focus:outline-none dark:border-[#2A2E3A] dark:bg-[#15171C] dark:text-[#F3F4F6] dark:focus:border-[#9CA3AF]"
+          className="rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] px-3.5 py-2 text-sm font-medium text-[#111317] focus:border-[#111317] focus:outline-none dark:border-[#3A5070] dark:bg-[#233146] dark:text-[#F3F4F6] dark:focus:border-[#9CA3AF]"
         >
           <option value="all">All {counts.all} examples</option>
           <option value="core">Vague client messages ({counts.core})</option>
@@ -220,7 +220,7 @@ export function BenchmarkSuiteView({
         <button
           type="button"
           onClick={handleRerun}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D8E2] bg-white px-3.5 py-2 text-sm font-medium text-[#111317] transition-colors hover:border-[#111317] hover:bg-[#F3F4F8] dark:border-[#2A2E3A] dark:bg-[#15171C] dark:text-[#F3F4F6] dark:hover:border-[#6E7482] dark:hover:bg-[#1B1E26] whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] px-3.5 py-2 text-sm font-medium text-[#111317] transition-colors hover:border-[#111317] hover:bg-[#E4EEF8] dark:border-[#3A5070] dark:bg-[#233146] dark:text-[#F3F4F6] dark:hover:border-[#6E7482] dark:hover:bg-[#2B3C54] whitespace-nowrap"
         >
           <RefreshCw className="h-3.5 w-3.5 text-[#525763] dark:text-[#9CA3AF]" aria-hidden="true" />
           Re-test now
@@ -314,7 +314,7 @@ export function BenchmarkSuiteView({
           ].map((card) => (
             <div
               key={card.label}
-              className="rounded-xl border border-[#E4E6EC] bg-white p-5 dark:border-[#262A34] dark:bg-[#15171C]"
+              className="rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] p-5 dark:border-[#344866] dark:bg-[#233146]"
             >
               <p className="text-[11px] font-medium text-[#6E7482] dark:text-[#8E96A8]">
                 {card.label}
@@ -341,7 +341,7 @@ export function BenchmarkSuiteView({
           </p>
         </div>
 
-        <ul className="mt-3.5 divide-y divide-[#ECEEF4] rounded-xl border border-[#E4E6EC] bg-white dark:divide-[#23262F] dark:border-[#262A34] dark:bg-[#15171C]">
+        <ul className="mt-3.5 divide-y divide-[#DCE7F4] rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] dark:divide-[#2F415B] dark:border-[#344866] dark:bg-[#233146]">
           {filteredRows.map((row) => {
             const isExpanded = expandedId === row.testCase.id;
             return (
@@ -350,7 +350,7 @@ export function BenchmarkSuiteView({
                   type="button"
                   onClick={() => setExpandedId(isExpanded ? null : row.testCase.id)}
                   aria-expanded={isExpanded}
-                  className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-[#F3F4F8] dark:hover:bg-[#1B1E26]"
+                  className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-[#E4EEF8] dark:hover:bg-[#2B3C54]"
                 >
                   <span className="flex w-16 shrink-0 items-center gap-1.5 font-mono text-xs font-medium text-[#6E7482] dark:text-[#8E96A8]">
                     {isExpanded ? (
@@ -396,7 +396,7 @@ export function BenchmarkSuiteView({
                 </button>
 
                 {isExpanded && (
-                  <div className="border-t border-[#ECEEF4] bg-[#F8F9FB] px-5 py-4 text-xs dark:border-[#23262F] dark:bg-[#1B1E26]">
+                  <div className="border-t border-[#DCE7F4] bg-[#EDF4FB] px-5 py-4 text-xs dark:border-[#2F415B] dark:bg-[#2A3A52]">
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
                       <div className="space-y-2 md:col-span-8">
                         <p className="text-xs leading-relaxed text-[#111317] dark:text-[#F3F4F6]">
@@ -463,7 +463,7 @@ export function BenchmarkSuiteView({
       </div>
 
       {/* Plain-English Testing Notes */}
-      <div className="mt-10 border-t border-[#E4E6EC] pt-8 dark:border-[#23262F]">
+      <div className="mt-10 border-t border-[#D1DFEE] pt-8 dark:border-[#2F415B]">
         <h2 className="font-display text-xl font-semibold text-[#111317] dark:text-[#F3F4F6]">
           How we test this
         </h2>

@@ -53,13 +53,13 @@ export function QuestionsTab({
     }
 
     return (
-      <ul className="divide-y divide-[#ECEEF4] dark:divide-[#23262F]">
+      <ul className="divide-y divide-[#DCE7F4] dark:divide-[#2F415B]">
         {list.map((q) => {
           const isEditing = editingId === q.id;
           return (
             <li
               key={q.id}
-              className="flex items-start justify-between gap-3 px-4 py-2.5 hover:bg-[#F8F9FB] dark:hover:bg-[#1B1E26]"
+              className="flex items-start justify-between gap-3 px-4 py-2.5 hover:bg-[#EDF4FB] dark:hover:bg-[#2B3C54]"
             >
               <div className="flex min-w-0 flex-1 items-start gap-3">
                 <input
@@ -67,7 +67,7 @@ export function QuestionsTab({
                   checked={q.included}
                   onChange={() => onToggleQuestion(q.id)}
                   aria-label={`Include question: ${q.question}`}
-                  className="mt-1 h-4 w-4 shrink-0 rounded border-[#C5CAD6] text-[#111317] focus:ring-[#111317] dark:border-[#353A47] dark:bg-[#0E1015]"
+                  className="mt-1 h-4 w-4 shrink-0 rounded border-[#C5CAD6] text-[#111317] focus:ring-[#111317] dark:border-[#353A47] dark:bg-[#182435]"
                 />
                 <div className="min-w-0 flex-1">
                   {isEditing ? (
@@ -84,7 +84,7 @@ export function QuestionsTab({
                           if (e.key === 'Escape') setEditingId(null);
                         }}
                         aria-label="Edit client question"
-                        className="w-full rounded-md border border-[#111317] bg-white px-2.5 py-1 text-sm text-[#111317] focus:outline-none dark:border-[#9CA3AF] dark:bg-[#0E1015] dark:text-[#F3F4F6]"
+                        className="w-full rounded-md border border-[#111317] bg-white px-2.5 py-1 text-sm text-[#111317] focus:outline-none dark:border-[#9CA3AF] dark:bg-[#182435] dark:text-[#F3F4F6]"
                         autoFocus
                       />
                       <button
@@ -126,7 +126,7 @@ export function QuestionsTab({
                       setEditDraft(q.question);
                     }}
                     aria-label={`Edit question: ${q.question}`}
-                    className="rounded p-1.5 text-[#6E7482] hover:bg-[#ECEEF4] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:bg-[#23262F] dark:hover:text-[#F3F4F6]"
+                    className="rounded p-1.5 text-[#6E7482] hover:bg-[#DCE7F4] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:bg-[#23262F] dark:hover:text-[#F3F4F6]"
                   >
                     <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -150,8 +150,8 @@ export function QuestionsTab({
   return (
     <div className="space-y-4">
       {/* Ask First: Needed Before Quoting */}
-      <div className="rounded-xl border border-[#E4E6EC] bg-white dark:border-[#262A34] dark:bg-[#15171C]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECEEF4] px-4 py-2.5 dark:border-[#23262F]">
+      <div className="rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] dark:border-[#344866] dark:bg-[#233146]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE7F4] px-4 py-2.5 dark:border-[#2F415B]">
           <div>
             <h3 className="text-[13px] font-semibold text-[#111317] dark:text-[#F3F4F6]">
               Ask First — Needed Before Quoting
@@ -171,8 +171,8 @@ export function QuestionsTab({
       </div>
 
       {/* Ask Next: Helpful Before Starting */}
-      <div className="rounded-xl border border-[#E4E6EC] bg-white dark:border-[#262A34] dark:bg-[#15171C]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECEEF4] px-4 py-2.5 dark:border-[#23262F]">
+      <div className="rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] dark:border-[#344866] dark:bg-[#233146]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE7F4] px-4 py-2.5 dark:border-[#2F415B]">
           <div>
             <h3 className="text-[13px] font-semibold text-[#111317] dark:text-[#F3F4F6]">
               Ask Next — Helpful Before Starting
@@ -195,7 +195,7 @@ export function QuestionsTab({
             onAddQuestion(newQuestionText.trim(), newPriority);
             setNewQuestionText('');
           }}
-          className="flex flex-col gap-2 border-t border-[#ECEEF4] bg-[#F8F9FB] px-5 py-3.5 sm:flex-row sm:items-center dark:border-[#23262F] dark:bg-[#1B1E26]"
+          className="flex flex-col gap-2 border-t border-[#DCE7F4] bg-[#EDF4FB] px-5 py-3.5 sm:flex-row sm:items-center dark:border-[#2F415B] dark:bg-[#2A3A52]"
         >
           <label htmlFor="custom-question-input" className="sr-only">
             Add your own question
@@ -206,7 +206,7 @@ export function QuestionsTab({
             value={newQuestionText}
             onChange={(e) => setNewQuestionText(e.target.value)}
             placeholder="Add your own question for the client…"
-            className="min-w-0 flex-1 rounded-lg border border-[#D4D8E2] bg-white px-3 py-2 text-sm text-[#111317] placeholder:text-[#8E96A8] focus:border-[#111317] focus:outline-none dark:border-[#2A2E3A] dark:bg-[#0E1015] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-[#9CA3AF]"
+            className="min-w-0 flex-1 rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] px-3 py-2 text-sm text-[#111317] placeholder:text-[#8E96A8] focus:border-[#111317] focus:outline-none dark:border-[#3A5070] dark:bg-[#182435] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-[#9CA3AF]"
           />
           <select
             aria-label="New question priority"
@@ -214,7 +214,7 @@ export function QuestionsTab({
             onChange={(e) =>
               setNewPriority(e.target.value as 'quote_blocker' | 'execution_detail')
             }
-            className="rounded-lg border border-[#D4D8E2] bg-white px-2.5 py-2 text-xs font-medium text-[#3D424D] focus:border-[#111317] focus:outline-none dark:border-[#2A2E3A] dark:bg-[#0E1015] dark:text-[#D1D5DB] dark:focus:border-[#9CA3AF]"
+            className="rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] px-2.5 py-2 text-xs font-medium text-[#3D424D] focus:border-[#111317] focus:outline-none dark:border-[#3A5070] dark:bg-[#182435] dark:text-[#D1D5DB] dark:focus:border-[#9CA3AF]"
           >
             <option value="quote_blocker">Ask First (Before Quoting)</option>
             <option value="execution_detail">Ask Next (Before Starting)</option>
@@ -231,8 +231,8 @@ export function QuestionsTab({
       </div>
 
       {/* Ready-to-Send Client Reply Composer */}
-      <div className="rounded-xl border border-[#E4E6EC] bg-white dark:border-[#262A34] dark:bg-[#15171C]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECEEF4] px-4 py-2.5 dark:border-[#23262F]">
+      <div className="rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] dark:border-[#344866] dark:bg-[#233146]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE7F4] px-4 py-2.5 dark:border-[#2F415B]">
           <div>
             <h3 className="text-[13px] font-semibold text-[#111317] dark:text-[#F3F4F6]">
               Ready-to-Send Client Message
@@ -244,7 +244,7 @@ export function QuestionsTab({
           </div>
 
           <div
-            className="inline-flex items-center gap-1 rounded-lg bg-[#ECEEF4] p-1 dark:bg-[#1B1E26]"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#DCE7F4] p-1 dark:bg-[#2A3A52]"
             role="group"
             aria-label="Select message style"
           >
@@ -261,7 +261,7 @@ export function QuestionsTab({
                 <motion.span
                   layoutId="tone-thumb"
                   transition={{ type: 'spring', stiffness: 580, damping: 40 }}
-                  className="absolute inset-0 rounded-md bg-white shadow-xs dark:bg-[#262A34]"
+                  className="absolute inset-0 rounded-md bg-white shadow-xs dark:bg-[#324663]"
                   aria-hidden="true"
                 />
               )}
@@ -280,7 +280,7 @@ export function QuestionsTab({
                 <motion.span
                   layoutId="tone-thumb"
                   transition={{ type: 'spring', stiffness: 580, damping: 40 }}
-                  className="absolute inset-0 rounded-md bg-white shadow-xs dark:bg-[#262A34]"
+                  className="absolute inset-0 rounded-md bg-white shadow-xs dark:bg-[#324663]"
                   aria-hidden="true"
                 />
               )}
@@ -292,7 +292,7 @@ export function QuestionsTab({
         <div className="p-5">
           <pre
             data-testid="client-message-preview"
-            className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg border border-[#ECEEF4] bg-[#F8F9FB] p-4 font-sans text-sm leading-relaxed text-[#111317] dark:border-[#23262F] dark:bg-[#0E1015] dark:text-[#E5E7EB]"
+            className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg border border-[#DCE7F4] bg-[#EDF4FB] p-4 font-sans text-sm leading-relaxed text-[#111317] dark:border-[#2F415B] dark:bg-[#182435] dark:text-[#E5E7EB]"
           >
             {formattedMessage}
           </pre>

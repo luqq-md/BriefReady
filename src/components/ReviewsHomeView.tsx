@@ -226,7 +226,7 @@ export function ReviewsHomeView({
                     resetSample: true,
                   })
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D8E2] bg-white px-3.5 py-2.5 text-[13px] font-medium text-[#111317] transition-all hover:border-[#111317] hover:bg-[#F3F4F8] active:scale-[0.985] dark:border-[#2A2E3A] dark:bg-[#15171C] dark:text-[#F3F4F6] dark:hover:border-[#6E7482] dark:hover:bg-[#1B1E26] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] px-3.5 py-2.5 text-[13px] font-medium text-[#111317] transition-all hover:border-[#111317] hover:bg-[#E4EEF8] active:scale-[0.985] dark:border-[#3A5070] dark:bg-[#233146] dark:text-[#F3F4F6] dark:hover:border-[#6E7482] dark:hover:bg-[#2B3C54] whitespace-nowrap shrink-0"
               >
                 Try live demo
               </button>
@@ -234,7 +234,7 @@ export function ReviewsHomeView({
           </div>
 
           {/* Crisp 3-Metric Proof Ledger */}
-          <div className="mt-5 grid grid-cols-3 gap-3 border-t border-[#E4E6EC] pt-3.5 dark:border-[#23262F]">
+          <div className="mt-5 grid grid-cols-3 gap-3 border-t border-[#D1DFEE] pt-3.5 dark:border-[#2F415B]">
             <div>
               <p className="font-mono text-base font-semibold text-[#111317] tabular-nums sm:text-lg dark:text-[#F3F4F6]">
                 100%
@@ -273,7 +273,7 @@ export function ReviewsHomeView({
       {/* Zone 2: Unified Briefs Directory */}
       <section
         aria-label="Briefs directory"
-        className="mt-7 border-t border-[#E4E6EC] pt-5 dark:border-[#23262F]"
+        className="mt-7 border-t border-[#D1DFEE] pt-5 dark:border-[#2F415B]"
       >
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
@@ -312,7 +312,7 @@ export function ReviewsHomeView({
                 <button
                   type="button"
                   onClick={() => setConfirmClearAll(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#E4E6EC] bg-white px-2.5 py-1 text-xs font-medium text-[#525763] transition-colors hover:border-red-300 hover:text-red-700 dark:border-[#262A34] dark:bg-[#15171C] dark:text-[#A1A7B5] dark:hover:border-red-500/40 dark:hover:text-red-400 whitespace-nowrap"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#D1DFEE] bg-[#F7FAFE] px-2.5 py-1 text-xs font-medium text-[#525763] transition-colors hover:border-red-300 hover:text-red-700 dark:border-[#344866] dark:bg-[#233146] dark:text-[#A1A7B5] dark:hover:border-red-500/40 dark:hover:text-red-400 whitespace-nowrap"
                 >
                   <Trash2 className="h-3 w-3" aria-hidden="true" />
                   Clear saved
@@ -325,7 +325,7 @@ export function ReviewsHomeView({
         {/* Unified Filter + Search Toolbar */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
           <div
-            className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-[#ECEEF4] p-1 dark:bg-[#1B1E26]"
+            className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-[#DCE7F4] p-1 dark:bg-[#2A3A52]"
             role="group"
             aria-label="Filter briefs"
           >
@@ -346,7 +346,7 @@ export function ReviewsHomeView({
                     <motion.span
                       layoutId="home-unified-filter"
                       transition={{ type: 'spring', stiffness: 580, damping: 40 }}
-                      className="absolute inset-0 rounded-md bg-white shadow-xs dark:bg-[#262A34]"
+                      className="absolute inset-0 rounded-md bg-white shadow-xs dark:bg-[#324663]"
                       aria-hidden="true"
                     />
                   )}
@@ -370,7 +370,7 @@ export function ReviewsHomeView({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search briefs…"
-              className="w-full rounded-lg border border-[#D4D8E2] bg-white py-1.5 pr-3 pl-8 text-xs text-[#111317] placeholder:text-[#8E96A8] focus:border-[#111317] focus:outline-none dark:border-[#2A2E3A] dark:bg-[#15171C] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-[#9CA3AF]"
+              className="w-full rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] py-1.5 pr-3 pl-8 text-xs text-[#111317] placeholder:text-[#8E96A8] focus:border-[#111317] focus:outline-none dark:border-[#3A5070] dark:bg-[#233146] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-[#9CA3AF]"
             />
           </div>
         </div>
@@ -378,14 +378,14 @@ export function ReviewsHomeView({
         {/* Unified Fluid List Container */}
         <div
           data-testid="unified-briefs-list"
-          className="mt-3 overflow-hidden rounded-xl border border-[#E4E6EC] bg-white shadow-xs dark:border-[#262A34] dark:bg-[#15171C]"
+          className="mt-3 overflow-hidden rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] shadow-xs dark:border-[#344866] dark:bg-[#233146]"
         >
           {filteredItems.length === 0 ? (
             <div className="px-4 py-8 text-center text-xs text-[#6E7482] dark:text-[#8E96A8]">
               No briefs match &ldquo;{query}&rdquo;. Try clearing your search or switching filters.
             </div>
           ) : (
-            <ul className="divide-y divide-[#ECEEF4] dark:divide-[#23262F]">
+            <ul className="divide-y divide-[#DCE7F4] dark:divide-[#2F415B]">
               {filteredItems.map((item) => {
                 const openItem = () => {
                   if (item.source === 'saved') {
@@ -398,7 +398,7 @@ export function ReviewsHomeView({
                 return (
                   <li
                     key={item.key}
-                    className="group flex flex-col gap-2.5 px-4 py-3 transition-colors hover:bg-[#F3F4F8] sm:flex-row sm:items-center sm:justify-between sm:gap-4 dark:hover:bg-[#1B1E26]"
+                    className="group flex flex-col gap-2.5 px-4 py-3 transition-colors hover:bg-[#E4EEF8] sm:flex-row sm:items-center sm:justify-between sm:gap-4 dark:hover:bg-[#2B3C54]"
                   >
                     <button
                       type="button"
@@ -449,7 +449,7 @@ export function ReviewsHomeView({
                         <button
                           type="button"
                           onClick={openItem}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#D4D8E2] bg-white px-2.5 py-1 text-xs font-medium text-[#111317] transition-all hover:border-[#111317] hover:bg-[#111317] hover:text-white active:scale-[0.98] dark:border-[#2A2E3A] dark:bg-[#1B1E26] dark:text-[#F3F4F6] dark:hover:border-[#F3F4F6] dark:hover:bg-[#F3F4F6] dark:hover:text-[#111317] whitespace-nowrap"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#C5D6E8] bg-[#F7FAFE] px-2.5 py-1 text-xs font-medium text-[#111317] transition-all hover:border-[#111317] hover:bg-[#111317] hover:text-white active:scale-[0.98] dark:border-[#3A5070] dark:bg-[#2A3A52] dark:text-[#F3F4F6] dark:hover:border-[#F3F4F6] dark:hover:bg-[#F3F4F6] dark:hover:text-[#111317] whitespace-nowrap"
                         >
                           Open
                           <ArrowUpRight className="h-3 w-3" aria-hidden="true" />

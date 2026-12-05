@@ -127,7 +127,7 @@ export function AuditTab({
         className={`px-4 py-3.5 transition-colors ${
           isSelected
             ? 'bg-[#EEF1F7] dark:bg-[#1E2330] highlight-flash'
-            : 'hover:bg-[#F9FAFC] dark:hover:bg-[#1A1D24]'
+            : 'hover:bg-[#EEF4FB] dark:hover:bg-[#1A1D24]'
         }`}
       >
         {/* Top Row: Clean, Non-Repetitive Problem Header */}
@@ -159,7 +159,7 @@ export function AuditTab({
         </p>
 
         {/* Bottom Row: Paired Copy-Ready Question + Direct Inline Fix */}
-        <div className="mt-2.5 flex flex-col gap-2 rounded-lg bg-[#F3F4F8] px-3 py-2.5 dark:bg-[#1B1E26] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <div className="mt-2.5 flex flex-col gap-2 rounded-lg bg-[#E4EEF8] px-3 py-2.5 dark:bg-[#2A3A52] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-xs leading-relaxed text-[#111317] dark:text-[#E5E7EB]">
               <span className="mr-1.5 text-[11px] font-medium text-[#707685] dark:text-[#8E96A8]">
@@ -173,7 +173,7 @@ export function AuditTab({
             <button
               type="button"
               onClick={() => handleCopyQuestion(card.id, card.solutionQuestion)}
-              className="inline-flex items-center gap-1 rounded-md border border-[#DCDFE8] bg-white px-2.5 py-1 text-[11px] font-medium text-[#343844] transition-all hover:border-[#111317] hover:text-[#111317] active:scale-[0.98] whitespace-nowrap dark:border-[#2E3340] dark:bg-[#15171C] dark:text-[#D1D5DB] dark:hover:border-[#525A6E] dark:hover:text-white"
+              className="inline-flex items-center gap-1 rounded-md border border-[#C9D9EA] bg-white px-2.5 py-1 text-[11px] font-medium text-[#343844] transition-all hover:border-[#111317] hover:text-[#111317] active:scale-[0.98] whitespace-nowrap dark:border-[#3E5576] dark:bg-[#233146] dark:text-[#D1D5DB] dark:hover:border-[#525A6E] dark:hover:text-white"
             >
               {copiedId === card.id ? (
                 <>
@@ -243,7 +243,7 @@ export function AuditTab({
                   }
                 }}
                 autoFocus
-                className="min-w-0 flex-1 rounded-md border border-[#111317] bg-white px-2.5 py-1.5 text-xs text-[#111317] placeholder:text-[#8B91A0] focus:outline-none dark:border-[#9CA3AF] dark:bg-[#111318] dark:text-[#F3F4F6] dark:placeholder:text-[#6B7280]"
+                className="min-w-0 flex-1 rounded-md border border-[#111317] bg-white px-2.5 py-1.5 text-xs text-[#111317] placeholder:text-[#8B91A0] focus:outline-none dark:border-[#9CA3AF] dark:bg-[#1E2B3E] dark:text-[#F3F4F6] dark:placeholder:text-[#6B7280]"
               />
               <div className="flex items-center gap-1.5">
                 <button
@@ -260,7 +260,7 @@ export function AuditTab({
                     setSolvingCardId(null);
                     setSolveDraft('');
                   }}
-                  className="rounded-md border border-[#DCDFE8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#525763] transition-colors hover:bg-[#F3F4F7] dark:border-[#2E3340] dark:bg-[#15171C] dark:text-[#A1A7B5] dark:hover:bg-[#1E222B]"
+                  className="rounded-md border border-[#C9D9EA] bg-white px-2.5 py-1.5 text-xs font-medium text-[#525763] transition-colors hover:bg-[#E4EEF8] dark:border-[#3E5576] dark:bg-[#233146] dark:text-[#A1A7B5] dark:hover:bg-[#2F415C]"
                 >
                   Cancel
                 </button>
@@ -339,7 +339,7 @@ export function AuditTab({
         <section
           aria-label="Scope and timeline clashes"
           data-testid="module-clashes"
-          className="overflow-hidden rounded-xl border border-amber-300/90 bg-white shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-amber-500/40 dark:bg-[#15171C]"
+          className="overflow-hidden rounded-xl border border-amber-300/90 bg-white shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-amber-500/40 dark:bg-[#233146]"
         >
           <div className="flex items-center justify-between gap-2 border-b border-amber-200/80 bg-amber-50/70 px-4 py-2.5 dark:border-amber-500/30 dark:bg-amber-500/10">
             <div className="flex items-center gap-1.5">
@@ -356,7 +356,7 @@ export function AuditTab({
             </span>
           </div>
 
-          <div className="divide-y divide-[#ECEEF4] dark:divide-[#23262F]">
+          <div className="divide-y divide-[#DCE7F4] dark:divide-[#2F415B]">
             {modules.clashes.map((clash) => (
               <div key={clash.id} className="px-4 py-3.5">
                 <h4 className="text-[13px] font-semibold text-[#111317] dark:text-[#F3F4F6]">
@@ -366,7 +366,7 @@ export function AuditTab({
                   {clash.tension.detail}
                 </p>
 
-                <div className="mt-2.5 flex flex-col gap-2 rounded-lg bg-[#F3F4F8] px-3 py-2.5 dark:bg-[#1B1E26] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                <div className="mt-2.5 flex flex-col gap-2 rounded-lg bg-[#E4EEF8] px-3 py-2.5 dark:bg-[#2A3A52] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                   <p className="min-w-0 flex-1 text-xs leading-relaxed text-[#111317] dark:text-[#E5E7EB]">
                     <span className="mr-1.5 text-[11px] font-medium text-[#707685] dark:text-[#8E96A8]">
                       Ask client
@@ -377,7 +377,7 @@ export function AuditTab({
                     <button
                       type="button"
                       onClick={() => handleCopyQuestion(clash.id, clash.solutionQuestion)}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#DCDFE8] bg-white px-2.5 py-1 text-[11px] font-medium text-[#343844] transition-all hover:border-[#111317] hover:text-[#111317] active:scale-[0.98] whitespace-nowrap dark:border-[#2E3340] dark:bg-[#15171C] dark:text-[#D1D5DB] dark:hover:border-[#525A6E] dark:hover:text-white"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#C9D9EA] bg-white px-2.5 py-1 text-[11px] font-medium text-[#343844] transition-all hover:border-[#111317] hover:text-[#111317] active:scale-[0.98] whitespace-nowrap dark:border-[#3E5576] dark:bg-[#233146] dark:text-[#D1D5DB] dark:hover:border-[#525A6E] dark:hover:text-white"
                     >
                       {copiedId === clash.id ? (
                         <>
@@ -417,9 +417,9 @@ export function AuditTab({
         <section
           aria-label="Vague wording problems and solutions"
           data-testid="module-vague"
-          className="overflow-hidden rounded-xl border border-[#E4E6EC] bg-white shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#262A34] dark:bg-[#15171C]"
+          className="overflow-hidden rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#344866] dark:bg-[#233146]"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-[#ECEEF4] px-4 py-2.5 dark:border-[#23262F]">
+          <div className="flex items-center justify-between gap-2 border-b border-[#DCE7F4] px-4 py-2.5 dark:border-[#2F415B]">
             <h3 className="text-xs font-semibold text-[#111317] dark:text-[#F3F4F6]">
               Vague words to clarify
             </h3>
@@ -428,7 +428,7 @@ export function AuditTab({
               {modules.vagueProblems.length === 1 ? 'term' : 'terms'}
             </span>
           </div>
-          <div className="divide-y divide-[#ECEEF4] dark:divide-[#23262F]">
+          <div className="divide-y divide-[#DCE7F4] dark:divide-[#2F415B]">
             {modules.vagueProblems.map(renderProblemRow)}
           </div>
         </section>
@@ -439,9 +439,9 @@ export function AuditTab({
         <section
           aria-label="Missing detail problems and solutions"
           data-testid="module-missing"
-          className="overflow-hidden rounded-xl border border-[#E4E6EC] bg-white shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#262A34] dark:bg-[#15171C]"
+          className="overflow-hidden rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#344866] dark:bg-[#233146]"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-[#ECEEF4] px-4 py-2.5 dark:border-[#23262F]">
+          <div className="flex items-center justify-between gap-2 border-b border-[#DCE7F4] px-4 py-2.5 dark:border-[#2F415B]">
             <h3 className="text-xs font-semibold text-[#111317] dark:text-[#F3F4F6]">
               Missing details to confirm
             </h3>
@@ -449,7 +449,7 @@ export function AuditTab({
               {modules.missingProblems.length} open
             </span>
           </div>
-          <div className="divide-y divide-[#ECEEF4] dark:divide-[#23262F]">
+          <div className="divide-y divide-[#DCE7F4] dark:divide-[#2F415B]">
             {modules.missingProblems.map(renderProblemRow)}
           </div>
         </section>
@@ -460,9 +460,9 @@ export function AuditTab({
         <section
           aria-label="Confirmed facts from client message"
           data-testid="module-confirmed"
-          className="overflow-hidden rounded-xl border border-[#E4E6EC] bg-white shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#262A34] dark:bg-[#15171C]"
+          className="overflow-hidden rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#344866] dark:bg-[#233146]"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-[#ECEEF4] px-4 py-2.5 dark:border-[#23262F]">
+          <div className="flex items-center justify-between gap-2 border-b border-[#DCE7F4] px-4 py-2.5 dark:border-[#2F415B]">
             <h3 className="text-xs font-semibold text-[#111317] dark:text-[#F3F4F6]">
               Confirmed facts
             </h3>
@@ -471,7 +471,7 @@ export function AuditTab({
             </span>
           </div>
 
-          <div className="divide-y divide-[#ECEEF4] dark:divide-[#23262F]">
+          <div className="divide-y divide-[#DCE7F4] dark:divide-[#2F415B]">
             {modules.confirmedItems.map((item) => {
               const isSelected = activeAuditId === item.id;
               return (
@@ -482,7 +482,7 @@ export function AuditTab({
                   className={`flex flex-wrap items-center justify-between gap-2.5 px-4 py-3 transition-colors ${
                     isSelected
                       ? 'bg-[#EEF1F7] dark:bg-[#1E2330] highlight-flash'
-                      : 'hover:bg-[#F9FAFC] dark:hover:bg-[#1A1D24]'
+                      : 'hover:bg-[#EEF4FB] dark:hover:bg-[#1A1D24]'
                   }`}
                 >
                   <div className="min-w-0 flex-1">

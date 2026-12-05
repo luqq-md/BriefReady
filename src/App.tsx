@@ -571,15 +571,15 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="studio-canvas flex min-h-screen flex-col text-[#111317] transition-colors duration-150 dark:text-[#F3F4F6]">
+      <div className="studio-canvas flex min-h-screen flex-col text-[#142030] transition-colors duration-150 dark:text-[#F0F5FC]">
         {/* Clean 3-Zone Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-[#E4E6EC] bg-white/95 backdrop-blur-md transition-colors duration-150 dark:border-[#23262F] dark:bg-[#0C0D10]/92 no-print">
+        <header className="sticky top-0 z-30 border-b border-[#D1DFEE] bg-[#EBF2F8]/88 backdrop-blur-md transition-colors duration-150 dark:border-[#2F415B] dark:bg-[#1B2638]/88 no-print">
           <div className="mx-auto flex h-12 max-w-[1180px] items-center justify-between gap-2 px-3 sm:gap-6 sm:px-6">
             {/* Zone 1: Brand Wordmark */}
             <button
               type="button"
               onClick={() => setPage('reviews')}
-              className="font-display text-base font-semibold tracking-tight text-[#111317] transition-opacity hover:opacity-80 whitespace-nowrap shrink-0 dark:text-[#F3F4F6] sm:text-[17px]"
+              className="font-display text-base font-semibold tracking-tight text-[#142030] transition-opacity hover:opacity-80 whitespace-nowrap shrink-0 dark:text-[#F0F5FC] sm:text-[17px]"
             >
               BriefReady
             </button>
@@ -595,8 +595,8 @@ export default function App() {
                 aria-current={page === 'reviews' || page === 'review' ? 'page' : undefined}
                 className={`relative py-3 transition-colors whitespace-nowrap shrink-0 ${
                   page === 'reviews' || page === 'review'
-                    ? 'text-[#111317] dark:text-white'
-                    : 'text-[#5C6170] hover:text-[#111317] dark:text-[#98A0B0] dark:hover:text-white'
+                    ? 'text-[#142030] dark:text-[#F8FBFF]'
+                    : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
                 }`}
               >
                 Reviews
@@ -604,7 +604,7 @@ export default function App() {
                   <motion.span
                     layoutId="top-nav-indicator"
                     transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                    className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#111317] dark:bg-[#F3F4F6]"
+                    className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#1E2E45] dark:bg-[#DCEAF9]"
                     aria-hidden="true"
                   />
                 )}
@@ -615,8 +615,8 @@ export default function App() {
                 aria-current={page === 'results' ? 'page' : undefined}
                 className={`relative py-3 transition-colors whitespace-nowrap shrink-0 ${
                   page === 'results'
-                    ? 'text-[#111317] dark:text-white'
-                    : 'text-[#5C6170] hover:text-[#111317] dark:text-[#98A0B0] dark:hover:text-white'
+                    ? 'text-[#142030] dark:text-[#F8FBFF]'
+                    : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
                 }`}
               >
                 Results
@@ -624,7 +624,7 @@ export default function App() {
                   <motion.span
                     layoutId="top-nav-indicator"
                     transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                    className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#111317] dark:bg-[#F3F4F6]"
+                    className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#1E2E45] dark:bg-[#DCEAF9]"
                     aria-hidden="true"
                   />
                 )}
@@ -635,8 +635,8 @@ export default function App() {
                 aria-current={page === 'how' ? 'page' : undefined}
                 className={`relative py-3 transition-colors whitespace-nowrap shrink-0 ${
                   page === 'how'
-                    ? 'text-[#111317] dark:text-white'
-                    : 'text-[#5C6170] hover:text-[#111317] dark:text-[#98A0B0] dark:hover:text-white'
+                    ? 'text-[#142030] dark:text-[#F8FBFF]'
+                    : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
                 }`}
               >
                 <span className="hidden sm:inline">How it works</span>
@@ -645,7 +645,7 @@ export default function App() {
                   <motion.span
                     layoutId="top-nav-indicator"
                     transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                    className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#111317] dark:bg-[#F3F4F6]"
+                    className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#1E2E45] dark:bg-[#DCEAF9]"
                     aria-hidden="true"
                   />
                 )}
@@ -659,16 +659,16 @@ export default function App() {
                 onClick={toggleTheme}
                 aria-label={theme === 'dark' ? 'Switch to bright mode' : 'Switch to dark mode'}
                 data-testid="theme-toggle-button"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDFE8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111317] transition-all hover:border-[#111317] hover:bg-[#F3F4F7] active:scale-[0.97] whitespace-nowrap shrink-0 dark:border-[#2B303C] dark:bg-[#161920] dark:text-[#E5E7EB] dark:hover:border-[#525A6E] dark:hover:bg-[#1E222C]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6D6E8] bg-[#F6FAFF] px-2.5 py-1.5 text-xs font-medium text-[#142030] transition-all hover:border-[#1E2E45] hover:bg-[#E4EEF9] active:scale-[0.97] whitespace-nowrap shrink-0 dark:border-[#364B68] dark:bg-[#233146] dark:text-[#EAF2FB] dark:hover:border-[#5D779C] dark:hover:bg-[#2B3D57]"
               >
                 {theme === 'dark' ? (
                   <>
-                    <Sun className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                    <Sun className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
                     <span className="hidden sm:inline">Bright</span>
                   </>
                 ) : (
                   <>
-                    <Moon className="h-3.5 w-3.5 text-[#525763]" aria-hidden="true" />
+                    <Moon className="h-3.5 w-3.5 text-[#3B516E]" aria-hidden="true" />
                     <span className="hidden sm:inline">Dark</span>
                   </>
                 )}
@@ -677,7 +677,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleOpenNewReview()}
-                className="rounded-lg bg-[#111317] px-2.5 py-1.5 text-xs font-medium text-white transition-all hover:bg-[#272A33] active:scale-[0.98] whitespace-nowrap shrink-0 dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white sm:px-3.5 sm:py-1.5"
+                className="rounded-lg bg-[#1B2B40] px-2.5 py-1.5 text-xs font-medium text-[#F4F8FD] transition-all hover:bg-[#263B57] active:scale-[0.98] whitespace-nowrap shrink-0 dark:bg-[#EAF2FB] dark:text-[#142030] dark:hover:bg-[#F7FAFE] sm:px-3.5 sm:py-1.5"
               >
                 New<span className="hidden sm:inline"> brief</span>
               </button>
@@ -794,7 +794,7 @@ export default function App() {
               className="mx-auto flex w-full max-w-[1320px] flex-col px-3.5 pt-2.5 pb-5 sm:px-5 md:h-[calc(100vh-3rem)] md:overflow-hidden md:pb-0"
             >
               {/* Compact Single-Line Editorial Breadcrumb Header */}
-              <div className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#E4E6EC] pb-2 dark:border-[#23262F] no-print">
+              <div className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#D1DFEE] pb-2 dark:border-[#2F415B] no-print">
                 <div className="flex min-w-0 items-center gap-2">
                   <button
                     type="button"
@@ -953,7 +953,7 @@ export default function App() {
                   <div
                     role="tablist"
                     aria-label="Brief review sections"
-                    className="flex items-center gap-5 overflow-x-auto border-b border-[#E4E6EC] dark:border-[#23262F] no-print"
+                    className="flex items-center gap-5 overflow-x-auto border-b border-[#D1DFEE] dark:border-[#2F415B] no-print"
                   >
                     <button
                       type="button"
@@ -1184,7 +1184,7 @@ export default function App() {
 
         {/* Quiet Editorial Footer (hidden on desktop split-pane review so right pane owns full height) */}
         <footer
-          className={`border-t border-[#E4E6EC] bg-[#F8F9FB] py-5 text-xs text-[#6E7482] transition-colors duration-150 dark:border-[#23262F] dark:bg-[#0C0D10] dark:text-[#868E9E] no-print ${
+          className={`border-t border-[#D1DFEE] bg-[#EDF4FB] py-5 text-xs text-[#6E7482] transition-colors duration-150 dark:border-[#2F415B] dark:bg-[#1B2638] dark:text-[#868E9E] no-print ${
             page === 'review' ? 'md:hidden' : ''
           }`}
         >

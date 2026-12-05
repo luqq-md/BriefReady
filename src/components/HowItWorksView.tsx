@@ -12,7 +12,7 @@ export function HowItWorksView({
 }: HowItWorksViewProps) {
   return (
     <article className="mx-auto w-full max-w-[920px] px-4 py-10 sm:px-6 md:py-14">
-      <header className="border-b border-[#E4E6EC] pb-7 dark:border-[#23262F]">
+      <header className="border-b border-[#D1DFEE] pb-7 dark:border-[#2F415B]">
         <p className="text-xs font-medium tracking-wide text-[#6E7482] dark:text-[#8E96A8]">
           Simple guide &amp; grading rules
         </p>
@@ -35,7 +35,7 @@ export function HowItWorksView({
         <h2 className="font-display text-xl font-semibold text-[#111317] dark:text-[#F3F4F6]">
           What happens in 4 quick steps
         </h2>
-        <div className="mt-5 divide-y divide-[#ECEEF4] rounded-xl border border-[#E4E6EC] bg-white dark:divide-[#23262F] dark:border-[#262A34] dark:bg-[#15171C]">
+        <div className="mt-5 divide-y divide-[#DCE7F4] rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] dark:divide-[#2F415B] dark:border-[#344866] dark:bg-[#233146]">
           {[
             {
               step: 'Step 1',
@@ -74,7 +74,7 @@ export function HowItWorksView({
       </section>
 
       {/* Simple 100-Point Grading Guide */}
-      <section className="mt-10 border-t border-[#E4E6EC] pt-9 dark:border-[#23262F]">
+      <section className="mt-10 border-t border-[#D1DFEE] pt-9 dark:border-[#2F415B]">
         <h2 className="font-display text-xl font-semibold text-[#111317] dark:text-[#F3F4F6]">
           How the A–F grade is calculated
         </h2>
@@ -83,7 +83,7 @@ export function HowItWorksView({
         </p>
 
         <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-[#E4E6EC] bg-white p-5 dark:border-[#262A34] dark:bg-[#15171C]">
+          <div className="rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] p-5 dark:border-[#344866] dark:bg-[#233146]">
             <p className="font-mono text-xs text-[#6E7482] dark:text-[#8E96A8]">60 points</p>
             <h3 className="mt-1 text-sm font-semibold text-[#111317] dark:text-[#F3F4F6]">
               Key project details
@@ -93,7 +93,7 @@ export function HowItWorksView({
               confirmed by you later.
             </p>
           </div>
-          <div className="rounded-xl border border-[#E4E6EC] bg-white p-5 dark:border-[#262A34] dark:bg-[#15171C]">
+          <div className="rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] p-5 dark:border-[#344866] dark:bg-[#233146]">
             <p className="font-mono text-xs text-[#6E7482] dark:text-[#8E96A8]">25 points</p>
             <h3 className="mt-1 text-sm font-semibold text-[#111317] dark:text-[#F3F4F6]">
               Clear wording
@@ -104,7 +104,7 @@ export function HowItWorksView({
               &ldquo;ASAP&rdquo;.
             </p>
           </div>
-          <div className="rounded-xl border border-[#E4E6EC] bg-white p-5 dark:border-[#262A34] dark:bg-[#15171C]">
+          <div className="rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] p-5 dark:border-[#344866] dark:bg-[#233146]">
             <p className="font-mono text-xs text-[#6E7482] dark:text-[#8E96A8]">15 points</p>
             <h3 className="mt-1 text-sm font-semibold text-[#111317] dark:text-[#F3F4F6]">
               Realistic scope
@@ -116,7 +116,7 @@ export function HowItWorksView({
           </div>
         </div>
 
-        <div className="mt-5 rounded-xl border border-[#E4E6EC] bg-white p-5 dark:border-[#262A34] dark:bg-[#15171C]">
+        <div className="mt-5 rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] p-5 dark:border-[#344866] dark:bg-[#233146]">
           <h3 className="text-xs font-semibold text-[#111317] dark:text-[#F3F4F6]">
             The 6 essential details checked on every message
           </h3>
@@ -138,7 +138,7 @@ export function HowItWorksView({
       </section>
 
       {/* Privacy & Control */}
-      <section className="mt-10 border-t border-[#E4E6EC] pt-9 dark:border-[#23262F]">
+      <section className="mt-10 border-t border-[#D1DFEE] pt-9 dark:border-[#2F415B]">
         <h2 className="font-display text-xl font-semibold text-[#111317] dark:text-[#F3F4F6]">
           Private and always under your control
         </h2>
