@@ -389,4 +389,64 @@ test('Problem-to-Solution module builder pairs every clash, vague word, and miss
   assert.ok(completeMods.confirmedItems.length >= 6);
 });
 
+test('Catches ALL vague words and slang phrases in "make it smooth and quick asf" with tailored questions', async () => {
+  const { buildProblemSolutionModules } = await import('./problemSolutions');
+
+  const input = 'make it smooth and quick asf';
+  const ml = runStage1MLClassifier(input);
+  const terms = ml.lexiconMatches.map((m) => m.term.toLowerCase());
+
+  assert.ok(terms.includes('smooth'), `Expected "smooth" in ${JSON.stringify(terms)}`);
+  assert.ok(terms.includes('quick asf'), `Expected "quick asf" in ${JSON.stringify(terms)}`);
+  assert.equal(ml.lexiconMatches.length, 2, 'Compound phrase "quick asf" should not double-count');
+
+  const analysis = runOfflineBriefEngine({ rawRequest: input, domainLens: 'Auto' });
+  assert.equal(analysis.grounding.groundingAccuracyPct, 100);
+  const unclearQuotes = analysis.auditItems
+    .filter((i) => i.status === 'unclear')
+    .map((i) => (i.sourceQuote ?? '').toLowerCase());
+  assert.ok(unclearQuotes.includes('smooth'));
+  assert.ok(unclearQuotes.includes('quick asf'));
+
+  const modules = buildProblemSolutionModules(analysis);
+  assert.equal(modules.vagueProblems.length, 2);
+
+  const smoothMod = modules.vagueProblems.find(
+    (m) => (m.auditItem.sourceQuote ?? '').toLowerCase() === 'smooth',
+  )!;
+  const quickMod = modules.vagueProblems.find(
+    (m) => (m.auditItem.sourceQuote ?? '').toLowerCase() === 'quick asf',
+  )!;
+  assert.ok(smoothMod.canInlineSolve);
+  assert.ok(quickMod.canInlineSolve);
+  assert.ok(
+    smoothMod.solutionQuestion.toLowerCase().includes('smooth'),
+    `Expected tailored smooth question, got: ${smoothMod.solutionQuestion}`,
+  );
+  assert.ok(
+    !smoothMod.solutionQuestion.toLowerCase().includes('handover format'),
+    'Vague word "smooth" must not inherit unrelated handover question',
+  );
+  assert.ok(
+    quickMod.solutionQuestion.toLowerCase().includes('quick asf'),
+    `Expected tailored quick asf question, got: ${quickMod.solutionQuestion}`,
+  );
+});
+
+test('Catches casual adjectives, slang intensifiers, and vague timing across informal briefs', () => {
+  const casual = 'Need a super clean, snappy, affordable app that looks dope, maybe soonish';
+  const ml = runStage1MLClassifier(casual);
+  const terms = ml.lexiconMatches.map((m) => m.term.toLowerCase());
+
+  assert.ok(terms.includes('super clean'), `Missed "super clean" in ${JSON.stringify(terms)}`);
+  assert.ok(terms.includes('snappy'), `Missed "snappy" in ${JSON.stringify(terms)}`);
+  assert.ok(terms.includes('affordable'), `Missed "affordable" in ${JSON.stringify(terms)}`);
+  assert.ok(terms.includes('dope'), `Missed "dope" in ${JSON.stringify(terms)}`);
+  assert.ok(terms.includes('soonish'), `Missed "soonish" in ${JSON.stringify(terms)}`);
+  for (const m of ml.lexiconMatches) {
+    assert.equal(casual.slice(m.start, m.end), m.term);
+  }
+});
+
+
 

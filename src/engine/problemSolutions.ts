@@ -65,7 +65,15 @@ const DEFAULT_DIMENSION_SOLUTIONS: Record<
 function findMatchingQuestion(
   item: AuditItem,
   questions: ClientQuestion[],
+  preferQuoteFirst = false,
 ): string | null {
+  if (preferQuoteFirst && item.sourceQuote) {
+    const quoteLower = item.sourceQuote.toLowerCase();
+    const byQuote = questions.find((q) => q.question.toLowerCase().includes(quoteLower));
+    if (byQuote) return byQuote.question;
+    return null;
+  }
+
   if (item.dimensionKey) {
     const byDim = questions.find((q) => q.dimensionKey === item.dimensionKey);
     if (byDim) return byDim.question;
@@ -93,7 +101,7 @@ function buildVagueSolution(
   item: AuditItem,
   questions: ClientQuestion[],
 ): { tip: string; question: string } {
-  const matched = findMatchingQuestion(item, questions);
+  const matched = findMatchingQuestion(item, questions, true);
   const quote = item.sourceQuote ? `“${item.sourceQuote}”` : 'this phrase';
 
   switch (item.ambiguityCategory) {
@@ -106,10 +114,10 @@ function buildVagueSolution(
       };
     case 'vague_timeline':
       return {
-        tip: `Pin ${quote} to an exact calendar launch date before committing.`,
+        tip: `Pin ${quote} to an exact calendar launch date or target speed benchmark before committing.`,
         question:
           matched ??
-          `What exact target date do you have in mind for ${quote}?`,
+          `When you say ${quote}, do you have an exact target launch date or a specific speed benchmark in mind?`,
       };
     case 'unbounded_scope':
       return {
@@ -123,14 +131,14 @@ function buildVagueSolution(
         tip: `Clarify the measurable goal behind ${quote} so success is clear at handover.`,
         question:
           matched ??
-          `How will we measure ${quote} — is there a specific goal or metric you want to track?`,
+          `How will we measure ${quote} — is there a specific speed target, benchmark, or outcome you want to verify?`,
       };
     default:
       return {
         tip: `Clarify ${quote} in concrete, testable terms before estimating.`,
         question:
           matched ??
-          `Could you clarify what ${quote} includes so we can estimate accurately?`,
+          `Could you clarify what ${quote} means in concrete terms so we can estimate accurately?`,
       };
   }
 }
@@ -142,10 +150,6 @@ function buildVagueSolution(
 export function buildProblemSolutionModules(
   analysis: BriefAnalysis,
 ): ProblemSolutionModules {
-  const confirmedFieldKeys = new Set(
-    analysis.briefFields.filter((f) => f.status === 'confirmed').map((f) => f.key),
-  );
-
   const clashes: ClashSolutionItem[] = analysis.tensions.map((tension) => {
     const timelineQ =
       analysis.questions.find((q) => q.dimensionKey === 'target_deadline')?.question ??
@@ -165,7 +169,6 @@ export function buildProblemSolutionModules(
     .filter((item) => item.status === 'unclear')
     .map((item) => {
       const sol = buildVagueSolution(item, analysis.questions);
-      const canInlineSolve = Boolean(item.dimensionKey && !confirmedFieldKeys.has(item.dimensionKey));
 
       return {
         id: `prob-${item.id}`,
@@ -174,7 +177,7 @@ export function buildProblemSolutionModules(
         solutionLabel: 'How to clarify',
         solutionTip: sol.tip,
         solutionQuestion: sol.question,
-        canInlineSolve,
+        canInlineSolve: true,
       };
     });
 

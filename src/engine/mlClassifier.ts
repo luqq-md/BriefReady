@@ -23,6 +23,32 @@ const CATEGORY_LABELS: Record<AmbiguityCategory, string> = {
 };
 
 const AMBIGUITY_LEXICON: LexiconRule[] = [
+  // 0. Compound slang & intensified vague phrases (matched FIRST so full phrase like "quick asf" is captured cleanly)
+  {
+    pattern: /\b((?:quick|fast|speedy|rapid|urgent)\s+(?:asf|af|as\s+hell|as\s+f\*?ck|pls|please))\b/gi,
+    category: 'vague_timeline',
+    unsettledDecision: 'Informal urgency or speed demand — clarify whether this means a hard launch deadline or target page/API response speed in milliseconds.',
+    weight: 0.48,
+  },
+  {
+    pattern: /\b((?:smooth|clean|sleek|slick|simple|minimal|modern|cheap|basic|easy|dope|fire|nice|good|cool|fresh)\s+(?:asf|af|as\s+hell|as\s+f\*?ck))\b/gi,
+    category: 'subjective_aesthetic',
+    unsettledDecision: 'Intensified subjective quality phrase — needs concrete visual examples or measurable acceptance criteria.',
+    weight: 0.44,
+  },
+  {
+    pattern: /\b((?:super|really|very|ultra|crazy|insanely|blazing|lightning|wicked|real)\s+(?:quick|fast|speedy|snappy|zippy|responsive|rapid))\b/gi,
+    category: 'unmeasured_outcome',
+    unsettledDecision: 'Unquantified speed or turnaround expectation — specify either an exact calendar date or target load-time budget (e.g., < 1.5s).',
+    weight: 0.44,
+  },
+  {
+    pattern: /\b((?:super|really|very|ultra|extra|crazy|insanely|buttery)\s+(?:smooth|clean|sleek|slick|modern|simple|nice|cool|good|easy|polished|minimal|sharp|intuitive|reliable|user[- ]?friendly))\b/gi,
+    category: 'subjective_aesthetic',
+    unsettledDecision: 'Subjective quality intensifier — lacks concrete references or measurable acceptance thresholds.',
+    weight: 0.42,
+  },
+
   // 1. Subjective Aesthetic / Quality
   {
     pattern: /\b(modern)\b/gi,
@@ -31,19 +57,19 @@ const AMBIGUITY_LEXICON: LexiconRule[] = [
     weight: 0.42,
   },
   {
-    pattern: /\b(clean|sleek|minimal|minimalist|fresh|polished)\b/gi,
+    pattern: /\b(clean|sleek|slick|minimal|minimalist|fresh|polished|crispy|classy|fancy|trendy|aesthetic|vibe|vibes|stylish|sharp|bold|vibrant|elevated|refined)\b/gi,
     category: 'subjective_aesthetic',
     unsettledDecision: 'Subjective design style — requires visual references or an existing design system.',
     weight: 0.34,
   },
   {
-    pattern: /\b(professional|premium|high[- ]end|luxury|world[- ]class|top[- ]notch|attractive|nice|cool|stunning|beautiful|awesome|eye[- ]catching|catchy)\b/gi,
+    pattern: /\b(professional|premium|high[- ]end|luxury|world[- ]class|top[- ]notch|top[- ]tier|next[- ]level|attractive|nice|cool|stunning|beautiful|awesome|amazing|gorgeous|eye[- ]catching|catchy|dope|fire|lit|sick|killer|insane|crazy good|mind[- ]?blowing|wow\s*factor|stand\s*out|impressive|engaging|great|best|decent|solid|proper)\b/gi,
     category: 'subjective_aesthetic',
     unsettledDecision: 'Subjective quality bar — needs concrete examples or acceptance criteria.',
     weight: 0.38,
   },
   {
-    pattern: /\b(good[- ]looking|better design|refresh|revamp|upgrade look|make it pop)\b/gi,
+    pattern: /\b(good[- ]looking|better design|better look|looks? good|look good|look great|refresh|revamp|upgrade look|make it pop|make it better|level up|spruce up|facelift)\b/gi,
     category: 'subjective_aesthetic',
     unsettledDecision: 'Open-ended visual change — unclear what stays vs. what is redesigned from scratch.',
     weight: 0.36,
@@ -51,31 +77,31 @@ const AMBIGUITY_LEXICON: LexiconRule[] = [
 
   // 2. Unbounded Scope / Complexity
   {
-    pattern: /\b(simple|basic|small|lightweight|mini)\b/gi,
+    pattern: /\b(simple|basic|small|lightweight|mini|straightforward|minimalistic|barebones)\b/gi,
     category: 'unbounded_scope',
     unsettledDecision: 'Relative complexity qualifier — exact page/screen count, features, and exclusions are unspecified.',
     weight: 0.4,
   },
   {
-    pattern: /\b(full|complete|comprehensive|end[- ]to[- ]end|all[- ]in[- ]one|everything)\b/gi,
+    pattern: /\b(full|complete|comprehensive|end[- ]to[- ]end|all[- ]in[- ]one|everything|whole thing|full[- ]featured|feature[- ]rich)\b/gi,
     category: 'unbounded_scope',
     unsettledDecision: 'Open-ended scope boundary — exact list of included vs. excluded modules is undefined.',
     weight: 0.42,
   },
   {
-    pattern: /\b(standard features|usual stuff|normal features|common features|etc\.?|and more|and stuff|things like that)\b/gi,
+    pattern: /\b(standard features|usual stuff|normal features|common features|typical features|all the usual|etc\.?|and more|and stuff|things like that|stuff like that|whatever (?:works|else|you think)|you decide|up to you|somehow)\b/gi,
     category: 'unbounded_scope',
     unsettledDecision: 'Implicit catch-all phrase — leaves required features unenumerated.',
     weight: 0.45,
   },
   {
-    pattern: /\b(like\s+(?:amazon|uber|airbnb|netflix|spotify|shopify|notion|instagram|whatsapp|stripe|swiggy|zomato))\b/gi,
+    pattern: /\b(like\s+(?:amazon|uber|airbnb|netflix|spotify|shopify|notion|instagram|whatsapp|stripe|swiggy|zomato|apple|linear|figma|tiktok|youtube|slack|discord))\b/gi,
     category: 'unbounded_scope',
     unsettledDecision: 'Brand-comparison shorthand — unclear which tiny MVP subset of that platform is actually needed.',
     weight: 0.48,
   },
   {
-    pattern: /\b(scalable|robust|flexible|future[- ]proof|enterprise[- ]grade)\b/gi,
+    pattern: /\b(scalable|robust|flexible|future[- ]proof|enterprise[- ]grade|production[- ]ready|high[- ]quality|well[- ]built|modular|powerful|advanced|smart)\b/gi,
     category: 'unbounded_scope',
     unsettledDecision: 'Unquantified engineering requirement — no concurrency, traffic, or uptime targets specified.',
     weight: 0.34,
@@ -83,13 +109,13 @@ const AMBIGUITY_LEXICON: LexiconRule[] = [
 
   // 3. Vague Timeline / Urgency
   {
-    pattern: /\b(quickly|fast|asap|a\.s\.a\.p\.|urgent|urgently|immediately|right away|as soon as possible)\b/gi,
+    pattern: /\b(quickly|quick|fast|speedy|rapid|rapidly|pronto|asap|a\.s\.a\.p\.|urgent|urgently|immediately|right away|as soon as possible|in no time|real quick|yesterday)\b/gi,
     category: 'vague_timeline',
-    unsettledDecision: 'No concrete calendar launch date or milestone schedule provided.',
+    unsettledDecision: 'Vague speed or urgency wording — clarify whether this refers to a concrete calendar launch date or measurable app performance.',
     weight: 0.45,
   },
   {
-    pattern: /\b(soon|shortly|next month|next week|this week|few days|couple of days|couple weeks|by friday|by monday|tight deadline|in a rush)\b/gi,
+    pattern: /\b(soon|soonish|shortly|sometime|whenever|next month|next week|this week|few days|couple of days|couple weeks|by friday|by monday|tight deadline|in a rush|rush job)\b/gi,
     category: 'vague_timeline',
     unsettledDecision: 'Relative or unanchored timeframe — needs an exact calendar target date and timezone.',
     weight: 0.38,
@@ -97,22 +123,28 @@ const AMBIGUITY_LEXICON: LexiconRule[] = [
 
   // 4. Unmeasured Outcome / Metric
   {
-    pattern: /\b(converts? better|higher conversion|boost sales|increase sales|more leads|more traffic|grow revenue|improve roi)\b/gi,
+    pattern: /\b(converts? better|higher conversion|boost sales|increase sales|more leads|more traffic|grow revenue|improve roi|drive engagement|scale fast)\b/gi,
     category: 'unmeasured_outcome',
     unsettledDecision: 'Unmeasured business metric — no baseline rate, target KPI, or analytics setup defined.',
     weight: 0.44,
   },
   {
-    pattern: /\b(user[- ]friendly|intuitive|seamless|smooth|easy to use|fast[- ]loading|seo[- ]friendly|high[- ]performing|viral)\b/gi,
+    pattern: /\b(user[- ]friendly|intuitive|seamless|smooth|buttery|fluid|snappy|zippy|lag[- ]?free|zero[- ]?lag|no lag|easy to use|effortless|frictionless|hassle[- ]?free|fast[- ]loading|seo[- ]friendly|mobile[- ]friendly|high[- ]performing|performant|optimized|efficient|reliable|bug[- ]?free|viral|responsive)\b/gi,
     category: 'unmeasured_outcome',
-    unsettledDecision: 'Unmeasured usability or performance claim — lacks testable acceptance thresholds.',
+    unsettledDecision: 'Unmeasured usability or performance claim — lacks testable acceptance thresholds (e.g., load time, target devices, or QA bar).',
     weight: 0.34,
   },
   {
-    pattern: /\b(reasonable budget|affordable|cheap|budget[- ]friendly|low cost|good price)\b/gi,
+    pattern: /\b(reasonable budget|affordable|cheap|budget[- ]friendly|low cost|good price|not too expensive|fair price|pocket[- ]friendly)\b/gi,
     category: 'unmeasured_outcome',
     unsettledDecision: 'Subjective budget wording — no concrete price range or currency specified.',
     weight: 0.38,
+  },
+  {
+    pattern: /\b(asf|af|as\s+hell|as\s+f\*?ck)\b/gi,
+    category: 'unmeasured_outcome',
+    unsettledDecision: 'Informal slang intensifier — replace with specific, testable expectations before quoting.',
+    weight: 0.32,
   },
 ];
 
@@ -150,7 +182,7 @@ const HIGH_SCOPE_SIGNALS: Array<{ pattern: RegExp; label: string }> = [
 
 const TIGHT_CONSTRAINT_SIGNALS: Array<{ pattern: RegExp; label: string; severity: 'high' | 'moderate' }> = [
   { pattern: /\b(by friday|by monday|by tomorrow|this week|few days|couple of days|48 hours|24 hours|in a week)\b/gi, label: 'compressed deadline', severity: 'high' },
-  { pattern: /\b(asap|urgent|urgently|quickly|immediately|fast)\b/gi, label: 'unanchored urgency', severity: 'moderate' },
+  { pattern: /\b(asap|urgent|urgently|quickly|quick|immediately|fast|pronto)\b/gi, label: 'unanchored urgency', severity: 'moderate' },
   { pattern: /\b(keep it simple|simple|basic|small budget|cheap|low budget|reasonable budget|affordable|budget[- ]friendly|under \$?\d{2,3}\b)\b/gi, label: 'simplified/low-cost expectation', severity: 'high' },
   { pattern: /\b(next month)\b/gi, label: 'short relative timeline', severity: 'moderate' },
 ];
@@ -163,7 +195,7 @@ const QUANTITATIVE_ANCHOR_PATTERNS = [
   /\bhttps?:\/\/\S+/i,
 ];
 
-const HEDGE_PATTERNS = /\b(maybe|probably|roughly|something like|sort of|kind of|not sure|whatever works|you decide|up to you|etc\.?)\b/gi;
+const HEDGE_PATTERNS = /\b(maybe|probably|roughly|something like|sort of|kind of|not sure|whatever works|you decide|up to you|etc\.?|idk|tbh|ngl)\b/gi;
 
 function sigmoid(x: number): number {
   return 1 / (1 + Math.exp(-x));

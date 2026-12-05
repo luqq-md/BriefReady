@@ -115,7 +115,7 @@ export interface GroundingReport {
   blockedCount: number;
   reflectionTriggered: boolean;
   groundingAccuracyPct: number;
-  engineUsed: 'hybrid_gemini' | 'offline_ml';
+  engineUsed: 'hybrid_groq' | 'hybrid_gemini' | 'offline_ml';
   latencyMs: number;
 }
 
@@ -157,7 +157,7 @@ export interface ReplyReconciliationResult {
   resolutions: ReplyResolutionItem[];
   newDeliverables: Array<{ text: string; sourceQuote: string }>;
   ungroundedBlockedCount: number;
-  engineUsed: 'hybrid_gemini' | 'offline_ml';
+  engineUsed: 'hybrid_groq' | 'hybrid_gemini' | 'offline_ml';
 }
 
 export const AnalyzeRequestSchema = z.object({

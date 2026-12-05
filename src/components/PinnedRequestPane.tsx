@@ -6,6 +6,7 @@ import {
   Edit3,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -16,7 +17,11 @@ interface PinnedRequestPaneProps {
   activeAuditId: string | null;
   onSelectSpanFromRequest: (auditId: string) => void;
   onChangeDomainLens: (lens: DomainLensOption) => void;
-  onReanalyzeRequest: (updatedText: string, lens: DomainLensOption) => void;
+  onReanalyzeRequest: (
+    updatedText: string,
+    lens: DomainLensOption,
+    forceMode?: 'hybrid' | 'offline_ml',
+  ) => void;
   isReanalyzing: boolean;
 }
 
@@ -106,39 +111,55 @@ export function PinnedRequestPane({
   const confirmedCount = analysis.auditItems.filter((i) => i.status === 'confirmed').length;
   const unclearCount = analysis.auditItems.filter((i) => i.status === 'unclear').length;
   const vaguenessPct = Math.round(analysis.mlSummary.overallAmbiguityScore * 100);
+  const isOfflineOnly = analysis.grounding.engineUsed === 'offline_ml';
 
   return (
     <aside aria-label="Client original message">
-      {/* Single Cohesive Editorial Message Card (No stacked clutter) */}
-      <div className="overflow-hidden rounded-xl border border-[#E5E2D9] bg-white shadow-[0_1px_3px_rgba(20,20,18,0.04)]">
+      <div className="overflow-hidden rounded-xl border border-[#E4E6EC] bg-white shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#262A34] dark:bg-[#15171C]">
         {/* Quiet Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-[#F0EDE6] px-4 py-2.5">
-          <h2 className="text-xs font-semibold tracking-tight text-[#141413]">
+        <div className="flex items-center justify-between gap-2 border-b border-[#ECEEF4] px-4 py-2.5 dark:border-[#23262F]">
+          <h2 className="text-xs font-semibold tracking-tight text-[#111317] dark:text-[#F3F4F6]">
             Client&apos;s message
           </h2>
 
-          {!isEditingOriginal ? (
-            <button
-              type="button"
-              onClick={() => {
-                setDraftRequestText(analysis.originalRequest);
-                setIsEditingOriginal(true);
-              }}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-[#5D5A52] transition-colors hover:bg-[#F4F2EC] hover:text-[#141413] whitespace-nowrap shrink-0"
-            >
-              <Edit3 className="h-3 w-3" aria-hidden="true" />
-              Edit
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setIsEditingOriginal(false)}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-[#5D5A52] hover:bg-[#F4F2EC] hover:text-[#141413]"
-            >
-              <X className="h-3 w-3" aria-hidden="true" />
-              Cancel
-            </button>
-          )}
+          <div className="flex items-center gap-1">
+            {!isEditingOriginal && isOfflineOnly && (
+              <button
+                type="button"
+                disabled={isReanalyzing}
+                onClick={() =>
+                  onReanalyzeRequest(analysis.originalRequest, analysis.selectedDomain, 'hybrid')
+                }
+                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-emerald-700 transition-colors hover:bg-emerald-50 disabled:opacity-50 whitespace-nowrap shrink-0 dark:text-emerald-400 dark:hover:bg-emerald-500/15"
+              >
+                <Sparkles className="h-3 w-3" aria-hidden="true" />
+                {isReanalyzing ? 'Checking…' : 'AI check'}
+              </button>
+            )}
+
+            {!isEditingOriginal ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftRequestText(analysis.originalRequest);
+                  setIsEditingOriginal(true);
+                }}
+                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-[#5C6170] transition-colors hover:bg-[#F3F4F7] hover:text-[#111317] whitespace-nowrap shrink-0 dark:text-[#98A0B0] dark:hover:bg-[#1E222B] dark:hover:text-white"
+              >
+                <Edit3 className="h-3 w-3" aria-hidden="true" />
+                Edit
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsEditingOriginal(false)}
+                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-[#5C6170] hover:bg-[#F3F4F7] hover:text-[#111317] dark:text-[#98A0B0] dark:hover:bg-[#1E222B] dark:hover:text-white"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+                Cancel
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Message Body */}
@@ -153,13 +174,13 @@ export function PinnedRequestPane({
                 value={draftRequestText}
                 onChange={(e) => setDraftRequestText(e.target.value)}
                 rows={4}
-                className="w-full rounded-lg border border-[#DCD8CD] bg-[#FCFBF8] px-3 py-2 text-xs leading-relaxed text-[#141413] focus:border-[#141413] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[#DCDFE8] bg-[#F9FAFC] px-3 py-2 text-xs leading-relaxed text-[#111317] focus:border-[#111317] focus:bg-white focus:outline-none dark:border-[#2E3340] dark:bg-[#101217] dark:text-[#F3F4F6] dark:focus:border-[#9CA3AF]"
               />
               <div className="flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsEditingOriginal(false)}
-                  className="rounded-md border border-[#E5E2D9] px-2.5 py-1 text-xs font-medium text-[#524F48] hover:bg-[#FAF9F5]"
+                  className="rounded-md border border-[#E4E6EC] px-2.5 py-1 text-xs font-medium text-[#525763] hover:bg-[#F3F4F7] dark:border-[#2E3340] dark:text-[#A1A7B5] dark:hover:bg-[#1E222B]"
                 >
                   Cancel
                 </button>
@@ -168,9 +189,9 @@ export function PinnedRequestPane({
                   disabled={isReanalyzing || draftRequestText.trim().length < 3}
                   onClick={() => {
                     setIsEditingOriginal(false);
-                    onReanalyzeRequest(draftRequestText, analysis.selectedDomain);
+                    onReanalyzeRequest(draftRequestText, analysis.selectedDomain, 'hybrid');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#141413] px-3 py-1 text-xs font-medium text-white hover:bg-[#2C2B27] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#111317] px-3 py-1 text-xs font-medium text-white hover:bg-[#272A33] disabled:opacity-50 dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white"
                 >
                   <RefreshCw className="h-3 w-3" aria-hidden="true" />
                   {isReanalyzing ? 'Checking…' : 'Check again'}
@@ -180,7 +201,7 @@ export function PinnedRequestPane({
           ) : (
             <div
               data-testid="pinned-request-body"
-              className="max-h-56 overflow-y-auto text-[14px] leading-7 text-[#141413] whitespace-pre-wrap break-words pane-scroll"
+              className="max-h-56 overflow-y-auto text-[14px] leading-7 text-[#111317] whitespace-pre-wrap break-words dark:text-[#F3F4F6] pane-scroll"
             >
               {segments.map((seg, idx) => {
                 if (!seg.linkedItem) {
@@ -199,9 +220,9 @@ export function PinnedRequestPane({
                     aria-label={`${isConfirmed ? 'Confirmed' : 'Vague'} quote: ${seg.text}. Jump to review note.`}
                     className={`inline rounded-sm px-1 py-0.5 text-left font-medium transition-colors ${
                       isConfirmed
-                        ? 'border-b-2 border-emerald-700 bg-emerald-50 text-emerald-950 hover:bg-emerald-100'
-                        : 'border-b-2 border-amber-600 bg-amber-50 text-amber-950 hover:bg-amber-100'
-                    } ${isSelected ? 'ring-2 ring-[#141413] ring-offset-1 highlight-flash' : ''}`}
+                        ? 'border-b-2 border-emerald-600 bg-emerald-50 text-emerald-950 hover:bg-emerald-100 dark:border-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-200 dark:hover:bg-emerald-500/30'
+                        : 'border-b-2 border-amber-500 bg-amber-50 text-amber-950 hover:bg-amber-100 dark:border-amber-400 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30'
+                    } ${isSelected ? 'ring-2 ring-[#111317] ring-offset-1 dark:ring-[#F3F4F6] dark:ring-offset-[#15171C] highlight-flash' : ''}`}
                   >
                     {seg.text}
                   </button>
@@ -211,18 +232,24 @@ export function PinnedRequestPane({
           )}
 
           {/* Compact Legend + Project Type Row */}
-          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#F0EDE6] pt-2.5 text-[11px] text-[#6E6A60]">
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#ECEEF4] pt-2.5 text-[11px] text-[#6E7482] dark:border-[#23262F] dark:text-[#8E96A8]">
             <div className="flex items-center gap-3">
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-2 w-2 rounded-xs bg-emerald-600" />
+                <span className="inline-block h-2 w-2 rounded-xs bg-emerald-500" />
                 <span>
-                  Clear <span className="font-mono text-[#141413] tabular-nums">{confirmedCount}</span>
+                  Clear{' '}
+                  <span className="font-mono text-[#111317] dark:text-[#F3F4F6] tabular-nums">
+                    {confirmedCount}
+                  </span>
                 </span>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="inline-block h-2 w-2 rounded-xs bg-amber-500" />
                 <span>
-                  Vague <span className="font-mono text-[#141413] tabular-nums">{unclearCount}</span>
+                  Vague{' '}
+                  <span className="font-mono text-[#111317] dark:text-[#F3F4F6] tabular-nums">
+                    {unclearCount}
+                  </span>
                 </span>
               </span>
             </div>
@@ -237,7 +264,7 @@ export function PinnedRequestPane({
                 value={analysis.selectedDomain}
                 disabled={isReanalyzing}
                 onChange={(e) => onChangeDomainLens(e.target.value as DomainLensOption)}
-                className="rounded-md border border-[#E2DFD5] bg-[#FCFBF8] px-2 py-0.5 text-[11px] font-medium text-[#141413] focus:border-[#141413] focus:outline-none"
+                className="rounded-md border border-[#DCDFE8] bg-[#F9FAFC] px-2 py-0.5 text-[11px] font-medium text-[#111317] focus:border-[#111317] focus:outline-none dark:border-[#2E3340] dark:bg-[#1B1E26] dark:text-[#F3F4F6] dark:focus:border-[#9CA3AF]"
               >
                 {DOMAIN_LENSES.map((lens) => (
                   <option key={lens} value={lens}>
@@ -249,7 +276,7 @@ export function PinnedRequestPane({
           </div>
 
           {analysis.piiRedacted && analysis.piiRedactionCount > 0 && (
-            <p className="mt-2 inline-flex items-center gap-1 text-[11px] text-emerald-800">
+            <p className="mt-2 inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400">
               <ShieldCheck className="h-3 w-3" aria-hidden="true" />
               <span className="font-mono tabular-nums">{analysis.piiRedactionCount}</span> contact{' '}
               {analysis.piiRedactionCount === 1 ? 'detail' : 'details'} hidden
@@ -258,35 +285,35 @@ export function PinnedRequestPane({
 
           {/* Latest Client Follow-Up Reply (when present) */}
           {analysis.replyHistory.length > 0 && (
-            <div className="mt-3 border-t border-[#F0EDE6] pt-2.5">
+            <div className="mt-3 border-t border-[#ECEEF4] pt-2.5 dark:border-[#23262F]">
               <div className="flex items-center justify-between gap-2 text-[11px]">
-                <span className="font-semibold text-[#141413]">Client reply</span>
-                <span className="font-mono text-emerald-800 tabular-nums">
+                <span className="font-semibold text-[#111317] dark:text-[#F3F4F6]">Client reply</span>
+                <span className="font-mono text-emerald-700 dark:text-emerald-400 tabular-nums">
                   +{analysis.replyHistory[0].resolvedDimensions.length} confirmed
                 </span>
               </div>
-              <p className="mt-1 max-h-24 overflow-y-auto text-xs leading-relaxed text-[#4E4B44] pane-scroll">
+              <p className="mt-1 max-h-24 overflow-y-auto text-xs leading-relaxed text-[#525763] dark:text-[#A1A7B5] pane-scroll">
                 &ldquo;{analysis.replyHistory[0].replyText}&rdquo;
               </p>
             </div>
           )}
         </div>
 
-        {/* Integrated Collapsible Verification Footer (No separate floating card) */}
-        <div className="border-t border-[#F0EDE6] bg-[#FCFBF8] px-4 py-2.5">
+        {/* Integrated Collapsible Verification Footer */}
+        <div className="border-t border-[#ECEEF4] bg-[#F9FAFC] px-4 py-2.5 dark:border-[#23262F] dark:bg-[#111318]">
           <button
             type="button"
             onClick={() => setShowQuoteDetails((prev) => !prev)}
             aria-expanded={showQuoteDetails}
             className="flex w-full items-center justify-between gap-2 text-left text-[11px]"
           >
-            <span className="inline-flex items-center gap-1.5 font-medium text-emerald-800 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="font-mono tabular-nums">{analysis.grounding.groundingAccuracyPct}%</span>{' '}
               verbatim quotes
             </span>
 
-            <span className="inline-flex items-center gap-1 font-medium text-[#6E6A60] hover:text-[#141413] whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 font-medium text-[#6E7482] hover:text-[#111317] whitespace-nowrap dark:text-[#8E96A8] dark:hover:text-white">
               {showQuoteDetails ? 'Hide' : 'Details'}
               {showQuoteDetails ? (
                 <ChevronDown className="h-3 w-3" aria-hidden="true" />
@@ -302,41 +329,45 @@ export function PinnedRequestPane({
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-2.5 border-t border-[#EAE7DE] pt-2.5"
+                transition={{ duration: 0.13, ease: [0.16, 1, 0.3, 1] }}
+                className="mt-2.5 border-t border-[#E4E6EC] pt-2.5 dark:border-[#23262F]"
               >
                 <div className="grid grid-cols-3 gap-2 text-[11px]">
                   <div>
-                    <p className="text-[#78746A]">Vagueness</p>
-                    <p className="mt-0.5 font-mono font-semibold text-[#141413] tabular-nums">
+                    <p className="text-[#707685] dark:text-[#8E96A8]">Vagueness</p>
+                    <p className="mt-0.5 font-mono font-semibold text-[#111317] dark:text-[#F3F4F6] tabular-nums">
                       {vaguenessPct}%
                     </p>
                   </div>
                   <div>
-                    <p className="text-[#78746A]">Verified</p>
-                    <p className="mt-0.5 font-mono font-semibold text-[#141413] tabular-nums">
+                    <p className="text-[#707685] dark:text-[#8E96A8]">Verified</p>
+                    <p className="mt-0.5 font-mono font-semibold text-[#111317] dark:text-[#F3F4F6] tabular-nums">
                       {analysis.grounding.verifiedCount}/{analysis.grounding.totalClaimsChecked}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[#78746A]">Blocked</p>
-                    <p className="mt-0.5 font-mono font-semibold text-[#141413] tabular-nums">
+                    <p className="text-[#707685] dark:text-[#8E96A8]">Blocked</p>
+                    <p className="mt-0.5 font-mono font-semibold text-[#111317] dark:text-[#F3F4F6] tabular-nums">
                       {analysis.grounding.blockedCount}
                     </p>
                   </div>
                 </div>
 
                 {analysis.mlSummary.sentences.length > 0 && (
-                  <div className="mt-2 divide-y divide-[#EAE7DE] border-t border-[#EAE7DE]">
+                  <div className="mt-2 divide-y divide-[#E4E6EC] border-t border-[#E4E6EC] dark:divide-[#23262F] dark:border-[#23262F]">
                     {analysis.mlSummary.sentences.map((sent, idx) => (
                       <div
                         key={`${sent.start}-${idx}`}
                         className="flex items-start justify-between gap-2 py-1.5 text-[11px]"
                       >
-                        <p className="line-clamp-2 text-[#4E4B44]">&ldquo;{sent.text}&rdquo;</p>
+                        <p className="line-clamp-2 text-[#525763] dark:text-[#A1A7B5]">
+                          &ldquo;{sent.text}&rdquo;
+                        </p>
                         <span
                           className={`shrink-0 font-mono font-medium whitespace-nowrap tabular-nums ${
-                            sent.label === 'Subjective/Vague' ? 'text-amber-800' : 'text-emerald-800'
+                            sent.label === 'Subjective/Vague'
+                              ? 'text-amber-700 dark:text-amber-300'
+                              : 'text-emerald-700 dark:text-emerald-400'
                           }`}
                         >
                           {Math.round(sent.ambiguityScore * 100)}%

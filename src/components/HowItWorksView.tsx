@@ -12,132 +12,125 @@ export function HowItWorksView({
 }: HowItWorksViewProps) {
   return (
     <article className="mx-auto w-full max-w-[920px] px-4 py-10 sm:px-6 md:py-14">
-      <header className="border-b border-[#E5E2D9] pb-7">
-        <p className="text-xs font-medium tracking-wide text-[#6E6A60]">
+      <header className="border-b border-[#E4E6EC] pb-7 dark:border-[#23262F]">
+        <p className="text-xs font-medium tracking-wide text-[#6E7482] dark:text-[#8E96A8]">
           Simple guide &amp; grading rules
         </p>
-        <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#181816] sm:text-4xl">
+        <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#111317] sm:text-4xl dark:text-[#F3F4F6]">
           How BriefReady stops guesswork before you quote
         </h1>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#524F48]">
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
           Normal AI chatbots try to sound helpful by filling in page counts, features, and
           deadlines the client never agreed to. BriefReady takes the opposite approach: it only
           confirms what the client actually wrote, and locks everything else to{' '}
-          <strong className="font-semibold text-[#181816]">To be confirmed</strong>.
+          <strong className="font-semibold text-[#111317] dark:text-[#F3F4F6]">
+            To be confirmed
+          </strong>
+          .
         </p>
       </header>
 
       {/* Four Simple Steps */}
       <section className="mt-9">
-        <h2 className="font-display text-xl font-semibold text-[#181816]">
+        <h2 className="font-display text-xl font-semibold text-[#111317] dark:text-[#F3F4F6]">
           What happens in 4 quick steps
         </h2>
-        <div className="mt-5 divide-y divide-[#E5E2D9] rounded-xl border border-[#E5E2D9] bg-white">
-          <div className="grid grid-cols-1 gap-2 p-5 sm:grid-cols-12 sm:gap-6">
-            <div className="sm:col-span-4">
-              <p className="font-mono text-xs text-[#6E6A60]">Step 1</p>
-              <h3 className="mt-0.5 text-sm font-semibold text-[#181816]">
-                Reads your message
-              </h3>
+        <div className="mt-5 divide-y divide-[#ECEEF4] rounded-xl border border-[#E4E6EC] bg-white dark:divide-[#23262F] dark:border-[#262A34] dark:bg-[#15171C]">
+          {[
+            {
+              step: 'Step 1',
+              title: 'Reads your message',
+              body: 'Optionally hides emails and phone numbers right inside your browser, spots vague words and casual slang like “modern”, “smooth”, “quick asf”, or “ASAP”, checks for unrealistic deadlines, and figures out whether the project is a website, app, or design job.',
+            },
+            {
+              step: 'Step 2',
+              title: 'Pulls out stated facts',
+              body: 'Separates the client’s message safely from instructions and pulls out only clear facts — like page count, features, assets already ready, or real dates — paired with the client’s exact words.',
+            },
+            {
+              step: 'Step 3',
+              title: 'Spots missing details',
+              body: 'Checks the message against the 6 essential details every freelancer needs before quoting, lists what is still missing, and writes 5–7 short, non-repetitive questions ordered by what you need to know first.',
+            },
+            {
+              step: 'Step 4',
+              title: 'Checks every quote',
+              body: 'Before anything shows up as Confirmed, BriefReady double-checks that the exact quote truly appears in the client’s message. Anything that cannot be proven is blocked and kept as To be confirmed.',
+            },
+          ].map((item) => (
+            <div key={item.step} className="grid grid-cols-1 gap-2 p-5 sm:grid-cols-12 sm:gap-6">
+              <div className="sm:col-span-4">
+                <p className="font-mono text-xs text-[#6E7482] dark:text-[#8E96A8]">{item.step}</p>
+                <h3 className="mt-0.5 text-sm font-semibold text-[#111317] dark:text-[#F3F4F6]">
+                  {item.title}
+                </h3>
+              </div>
+              <p className="text-sm leading-relaxed text-[#525763] sm:col-span-8 dark:text-[#A1A7B5]">
+                {item.body}
+              </p>
             </div>
-            <p className="text-sm leading-relaxed text-[#524F48] sm:col-span-8">
-              Optionally hides emails and phone numbers right inside your browser, spots vague
-              words like &ldquo;modern&rdquo;, &ldquo;simple&rdquo;, or &ldquo;ASAP&rdquo;, checks
-              for unrealistic deadlines, and figures out whether the project is a website, app, or
-              design job.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2 p-5 sm:grid-cols-12 sm:gap-6">
-            <div className="sm:col-span-4">
-              <p className="font-mono text-xs text-[#6E6A60]">Step 2</p>
-              <h3 className="mt-0.5 text-sm font-semibold text-[#181816]">
-                Pulls out stated facts
-              </h3>
-            </div>
-            <p className="text-sm leading-relaxed text-[#524F48] sm:col-span-8">
-              Separates the client&apos;s message safely from instructions and pulls out only clear
-              facts — like page count, features, assets already ready, or real dates — paired with
-              the client&apos;s exact words.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2 p-5 sm:grid-cols-12 sm:gap-6">
-            <div className="sm:col-span-4">
-              <p className="font-mono text-xs text-[#6E6A60]">Step 3</p>
-              <h3 className="mt-0.5 text-sm font-semibold text-[#181816]">
-                Spots missing details
-              </h3>
-            </div>
-            <p className="text-sm leading-relaxed text-[#524F48] sm:col-span-8">
-              Checks the message against the 6 essential details every freelancer needs before
-              quoting, lists what is still missing, and writes 5–7 short, non-repetitive questions
-              ordered by what you need to know first.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2 p-5 sm:grid-cols-12 sm:gap-6">
-            <div className="sm:col-span-4">
-              <p className="font-mono text-xs text-[#6E6A60]">Step 4</p>
-              <h3 className="mt-0.5 text-sm font-semibold text-[#181816]">
-                Checks every quote
-              </h3>
-            </div>
-            <p className="text-sm leading-relaxed text-[#524F48] sm:col-span-8">
-              Before anything shows up as Confirmed, BriefReady double-checks that the exact quote
-              truly appears in the client&apos;s message. Anything that cannot be proven is blocked
-              and kept as <strong className="font-semibold text-[#181816]">To be confirmed</strong>.
-            </p>
-          </div>
+          ))}
         </div>
       </section>
 
       {/* Simple 100-Point Grading Guide */}
-      <section className="mt-10 border-t border-[#E5E2D9] pt-9">
-        <h2 className="font-display text-xl font-semibold text-[#181816]">
+      <section className="mt-10 border-t border-[#E4E6EC] pt-9 dark:border-[#23262F]">
+        <h2 className="font-display text-xl font-semibold text-[#111317] dark:text-[#F3F4F6]">
           How the A–F grade is calculated
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-[#524F48]">
+        <p className="mt-2 text-sm leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
           Every brief gets a clear score out of 100 from three simple parts — no hidden math:
         </p>
 
         <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-[#E5E2D9] bg-white p-5">
-            <p className="font-mono text-xs text-[#6E6A60]">60 points</p>
-            <h3 className="mt-1 text-sm font-semibold text-[#181816]">Key project details</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#524F48]">
+          <div className="rounded-xl border border-[#E4E6EC] bg-white p-5 dark:border-[#262A34] dark:bg-[#15171C]">
+            <p className="font-mono text-xs text-[#6E7482] dark:text-[#8E96A8]">60 points</p>
+            <h3 className="mt-1 text-sm font-semibold text-[#111317] dark:text-[#F3F4F6]">
+              Key project details
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
               10 points for each of the 6 essential details that is clearly stated by the client or
               confirmed by you later.
             </p>
           </div>
-          <div className="rounded-xl border border-[#E5E2D9] bg-white p-5">
-            <p className="font-mono text-xs text-[#6E6A60]">25 points</p>
-            <h3 className="mt-1 text-sm font-semibold text-[#181816]">Clear wording</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#524F48]">
+          <div className="rounded-xl border border-[#E4E6EC] bg-white p-5 dark:border-[#262A34] dark:bg-[#15171C]">
+            <p className="font-mono text-xs text-[#6E7482] dark:text-[#8E96A8]">25 points</p>
+            <h3 className="mt-1 text-sm font-semibold text-[#111317] dark:text-[#F3F4F6]">
+              Clear wording
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
               Full points for concrete requests; loses points for vague words like
-              &ldquo;modern&rdquo;, &ldquo;simple&rdquo;, or &ldquo;ASAP&rdquo;.
+              &ldquo;modern&rdquo;, &ldquo;smooth&rdquo;, &ldquo;quick asf&rdquo;, or
+              &ldquo;ASAP&rdquo;.
             </p>
           </div>
-          <div className="rounded-xl border border-[#E5E2D9] bg-white p-5">
-            <p className="font-mono text-xs text-[#6E6A60]">15 points</p>
-            <h3 className="mt-1 text-sm font-semibold text-[#181816]">Realistic scope</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#524F48]">
+          <div className="rounded-xl border border-[#E4E6EC] bg-white p-5 dark:border-[#262A34] dark:bg-[#15171C]">
+            <p className="font-mono text-xs text-[#6E7482] dark:text-[#8E96A8]">15 points</p>
+            <h3 className="mt-1 text-sm font-semibold text-[#111317] dark:text-[#F3F4F6]">
+              Realistic scope
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
               Full 15 points when the work fits the deadline and budget; drops to 0 if a huge build
               is requested &ldquo;by Friday&rdquo; or &ldquo;cheap&rdquo;.
             </p>
           </div>
         </div>
 
-        <div className="mt-5 rounded-xl border border-[#E5E2D9] bg-white p-5">
-          <h3 className="text-xs font-semibold text-[#181816]">
+        <div className="mt-5 rounded-xl border border-[#E4E6EC] bg-white p-5 dark:border-[#262A34] dark:bg-[#15171C]">
+          <h3 className="text-xs font-semibold text-[#111317] dark:text-[#F3F4F6]">
             The 6 essential details checked on every message
           </h3>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {CORE_BRIEF_DIMENSIONS.map((dim, index) => (
-              <div key={dim.key} className="text-xs leading-relaxed text-[#524F48]">
-                <span className="font-mono text-[#6E6A60]">{index + 1}.</span>{' '}
-                <strong className="font-semibold text-[#181816]">{dim.label}</strong> —{' '}
-                {dim.description}
+              <div
+                key={dim.key}
+                className="text-xs leading-relaxed text-[#525763] dark:text-[#A1A7B5]"
+              >
+                <span className="font-mono text-[#6E7482] dark:text-[#8E96A8]">{index + 1}.</span>{' '}
+                <strong className="font-semibold text-[#111317] dark:text-[#F3F4F6]">
+                  {dim.label}
+                </strong>{' '}
+                — {dim.description}
               </div>
             ))}
           </div>
@@ -145,23 +138,29 @@ export function HowItWorksView({
       </section>
 
       {/* Privacy & Control */}
-      <section className="mt-10 border-t border-[#E5E2D9] pt-9">
-        <h2 className="font-display text-xl font-semibold text-[#181816]">
+      <section className="mt-10 border-t border-[#E4E6EC] pt-9 dark:border-[#23262F]">
+        <h2 className="font-display text-xl font-semibold text-[#111317] dark:text-[#F3F4F6]">
           Private and always under your control
         </h2>
-        <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[#524F48]">
+        <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
           <li>
-            <strong className="font-semibold text-[#181816]">No sign-up, no database:</strong>{' '}
+            <strong className="font-semibold text-[#111317] dark:text-[#F3F4F6]">
+              No sign-up, no database:
+            </strong>{' '}
             Your reviews stay privately in your own browser, and you can delete them all in one
             click anytime.
           </li>
           <li>
-            <strong className="font-semibold text-[#181816]">Works instantly offline too:</strong>{' '}
-            Even without an AI connection, you can still run the instant built-in checker on any
-            message or client reply.
+            <strong className="font-semibold text-[#111317] dark:text-[#F3F4F6]">
+              Fast AI + instant local verification:
+            </strong>{' '}
+            AI checks run smoothly via your configured AI provider and fall back to the built-in
+            instant checker if offline.
           </li>
           <li>
-            <strong className="font-semibold text-[#181816]">You make the final call:</strong>{' '}
+            <strong className="font-semibold text-[#111317] dark:text-[#F3F4F6]">
+              You make the final call:
+            </strong>{' '}
             BriefReady organizes quotes, gaps, and questions — you stay in complete control of what
             you edit, quote, and send to your client.
           </li>
@@ -171,7 +170,7 @@ export function HowItWorksView({
           <button
             type="button"
             onClick={onStartNewReview}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#181816] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#2F2E2A]"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#111317] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#262A34] dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white"
           >
             Check a client message
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -179,7 +178,7 @@ export function HowItWorksView({
           <button
             type="button"
             onClick={onOpenMeasuredResults}
-            className="text-sm font-medium text-[#181816] underline decoration-[#C8C3B6] underline-offset-4 hover:decoration-[#181816]"
+            className="text-sm font-medium text-[#111317] underline decoration-[#C5CAD6] underline-offset-4 hover:decoration-[#111317] dark:text-[#F3F4F6] dark:decoration-[#353A47] dark:hover:decoration-white"
           >
             See all 20 tested examples
           </button>

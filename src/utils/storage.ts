@@ -1,6 +1,27 @@
 import type { BriefAnalysis } from '../engine/types';
 
 const STORAGE_KEY = 'briefready_workspace_v1';
+const THEME_STORAGE_KEY = 'briefready_theme_v1';
+
+export type AppTheme = 'dark' | 'bright';
+
+export function loadTheme(): AppTheme {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'bright' || saved === 'dark') return saved;
+  } catch {
+    // Ignore storage errors
+  }
+  return 'dark';
+}
+
+export function saveTheme(theme: AppTheme): void {
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export interface PersistedWorkspace {
   drafts: BriefAnalysis[];

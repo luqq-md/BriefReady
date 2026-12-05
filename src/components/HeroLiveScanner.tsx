@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowRight, CheckCircle2, ScanSearch, ShieldCheck } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { runOfflineBriefEngine } from '../engine/offlineEngine';
 import { gradeBrief } from '../engine/grader';
 import type { BriefAnalysis } from '../engine/types';
@@ -58,7 +58,11 @@ function buildInlineChunks(analysis: BriefAnalysis): SpanChunk[] {
   let cursor = 0;
 
   for (const item of spanned) {
-    if (item.span.start < cursor || item.span.end > text.length || item.span.end <= item.span.start) {
+    if (
+      item.span.start < cursor ||
+      item.span.end > text.length ||
+      item.span.end <= item.span.start
+    ) {
       continue;
     }
     if (item.span.start > cursor) {
@@ -100,24 +104,23 @@ export function HeroLiveScanner({ onOpenFullReview }: HeroLiveScannerProps) {
   const missingItems = liveAnalysis.auditItems.filter((i) => i.status === 'missing');
   const confirmedCount = liveAnalysis.readiness.confirmedCount;
 
-  // Circular gauge SVG geometry
   const radius = 24;
   const circumference = 2 * Math.PI * radius;
   const strokeOffset = circumference * (1 - Math.max(0.06, grade.score / 100));
 
-  const ringStroke =
+  const ringStrokeClass =
     grade.letter === 'A' || grade.letter === 'B'
-      ? '#34D399'
+      ? 'stroke-emerald-600 dark:stroke-emerald-400'
       : grade.letter === 'C'
-        ? '#FBBF24'
-        : '#F87171';
+        ? 'stroke-amber-600 dark:stroke-amber-400'
+        : 'stroke-red-600 dark:stroke-red-400';
 
   const gradeTextTone =
     grade.letter === 'A' || grade.letter === 'B'
-      ? 'text-emerald-300'
+      ? 'text-emerald-700 dark:text-emerald-300'
       : grade.letter === 'C'
-        ? 'text-amber-300'
-        : 'text-red-300';
+        ? 'text-amber-700 dark:text-amber-300'
+        : 'text-red-700 dark:text-red-300';
 
   const handleSelectPreset = (preset: HeroPreset) => {
     setSelectedPresetId(preset.id);
@@ -128,27 +131,32 @@ export function HeroLiveScanner({ onOpenFullReview }: HeroLiveScannerProps) {
   return (
     <div
       data-testid="hero-live-scanner"
-      className="studio-obsidian relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#2C2B26] bg-[#161614] p-4 text-[#F4F2EC] shadow-[0_22px_50px_-24px_rgba(20,19,16,0.65)] sm:p-5"
+      className="relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E4E6EC] bg-white p-4 text-[#111317] shadow-[0_18px_42px_-24px_rgba(17,19,23,0.16)] sm:p-5 dark:border-[#262A34] dark:bg-[#15171C] dark:text-[#F3F4F6] dark:shadow-[0_22px_50px_-24px_rgba(0,0,0,0.7)]"
     >
-      {/* Subtle animated optical scan sweep on preset switch */}
+      {/* Subtle optical scan sweep on preset switch */}
       <motion.div
         key={scanPulseKey}
-        initial={{ x: '-100%', opacity: 0.55 }}
+        initial={{ x: '-100%', opacity: 0.45 }}
         animate={{ x: '220%', opacity: 0 }}
-        transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-emerald-400/12 to-transparent"
+        className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-emerald-500/12 to-transparent"
       />
 
       {/* Top Interactive Preset Switcher */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-[#ECEEF4] pb-3 dark:border-[#23262F]">
         <div className="flex items-center gap-2 text-xs">
-          <ScanSearch className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-          <span className="font-medium text-[#F4F2EC]">Live X-Ray Workbench</span>
+          <ScanSearch
+            className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400"
+            aria-hidden="true"
+          />
+          <span className="font-medium text-[#111317] dark:text-[#F3F4F6]">
+            Live X-Ray Workbench
+          </span>
         </div>
 
         <div
-          className="inline-flex items-center gap-1 rounded-lg bg-white/6 p-0.5"
+          className="inline-flex items-center gap-1 rounded-lg bg-[#ECEEF4] p-0.5 dark:bg-[#1B1E26]"
           role="group"
           aria-label="Try live hero examples"
         >
@@ -160,14 +168,16 @@ export function HeroLiveScanner({ onOpenFullReview }: HeroLiveScannerProps) {
                 type="button"
                 onClick={() => handleSelectPreset(preset)}
                 className={`relative rounded-md px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  active ? 'text-[#161614]' : 'text-[#B5B0A4] hover:text-white'
+                  active
+                    ? 'text-[#111317] dark:text-[#111317]'
+                    : 'text-[#525763] hover:text-[#111317] dark:text-[#9CA3AF] dark:hover:text-white'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="hero-preset-thumb"
-                    transition={{ type: 'spring', stiffness: 520, damping: 38 }}
-                    className="absolute inset-0 rounded-md bg-[#F4F2EC]"
+                    transition={{ type: 'spring', stiffness: 580, damping: 40 }}
+                    className="absolute inset-0 rounded-md bg-white shadow-xs dark:bg-[#F3F4F6]"
                     aria-hidden="true"
                   />
                 )}
@@ -180,20 +190,20 @@ export function HeroLiveScanner({ onOpenFullReview }: HeroLiveScannerProps) {
 
       {/* Live Highlighted Readout + Editable Input */}
       <div className="relative z-10 mt-3.5 space-y-2.5">
-        <div className="rounded-xl border border-white/10 bg-[#1F1E1B] px-3.5 py-2.5">
-          <div className="flex items-center justify-between gap-2 text-[11px] text-[#9E998D]">
+        <div className="rounded-xl border border-[#E4E6EC] bg-[#F8F9FB] px-3.5 py-2.5 dark:border-[#262A34] dark:bg-[#1B1E26]">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[#6E7482] dark:text-[#8E96A8]">
             <span>Highlighted verbatim quotes</span>
-            <span className="font-mono text-emerald-300 tabular-nums">
+            <span className="font-mono font-medium text-emerald-700 tabular-nums dark:text-emerald-400">
               {liveAnalysis.grounding.groundingAccuracyPct}% exact
             </span>
           </div>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[#E7E4DC]">
+          <p className="mt-1.5 text-[13px] leading-relaxed text-[#111317] dark:text-[#E5E7EB]">
             {chunks.map((chunk, idx) => {
               if (chunk.kind === 'confirmed') {
                 return (
                   <span
                     key={idx}
-                    className="rounded border-b border-emerald-400/80 bg-emerald-400/18 px-1 py-0.5 font-medium text-emerald-200"
+                    className="rounded border-b border-emerald-500/80 bg-emerald-100 px-1 py-0.5 font-medium text-emerald-950 dark:border-emerald-400/80 dark:bg-emerald-500/20 dark:text-emerald-200"
                   >
                     {chunk.text}
                   </span>
@@ -203,7 +213,7 @@ export function HeroLiveScanner({ onOpenFullReview }: HeroLiveScannerProps) {
                 return (
                   <span
                     key={idx}
-                    className="rounded border-b border-amber-400/80 bg-amber-400/18 px-1 py-0.5 font-medium text-amber-200"
+                    className="rounded border-b border-amber-500/80 bg-amber-100 px-1 py-0.5 font-medium text-amber-950 dark:border-amber-400/80 dark:bg-amber-500/20 dark:text-amber-200"
                   >
                     {chunk.text}
                   </span>
@@ -227,13 +237,13 @@ export function HeroLiveScanner({ onOpenFullReview }: HeroLiveScannerProps) {
               setSelectedPresetId('custom');
             }}
             placeholder="Type any client message here to watch BriefReady score it live…"
-            className="w-full rounded-lg border border-white/12 bg-white/5 px-3 py-2 text-xs text-[#F4F2EC] placeholder:text-[#8E897E] transition-colors focus:border-emerald-400/60 focus:bg-white/8 focus:outline-none"
+            className="w-full rounded-lg border border-[#D4D8E2] bg-white px-3 py-2 text-xs text-[#111317] placeholder:text-[#8E96A8] transition-colors focus:border-[#111317] focus:outline-none dark:border-[#2A2E3A] dark:bg-[#0E1015] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-emerald-400/70"
           />
         </div>
       </div>
 
       {/* Animated Circular Grade Ring + Live 6-Dimension Bars */}
-      <div className="relative z-10 mt-3.5 flex items-center gap-3.5 rounded-xl border border-white/10 bg-[#1B1A17] px-3.5 py-3">
+      <div className="relative z-10 mt-3.5 flex items-center gap-3.5 rounded-xl border border-[#E4E6EC] bg-[#F8F9FB] px-3.5 py-3 dark:border-[#262A34] dark:bg-[#1B1E26]">
         <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
           <svg className="h-14 w-14 -rotate-90" viewBox="0 0 60 60" aria-hidden="true">
             <circle
@@ -241,7 +251,7 @@ export function HeroLiveScanner({ onOpenFullReview }: HeroLiveScannerProps) {
               cy="30"
               r={radius}
               fill="none"
-              stroke="rgba(255,255,255,0.1)"
+              className="stroke-[#E4E6EC] dark:stroke-[#2A2E3A]"
               strokeWidth="4"
             />
             <motion.circle
@@ -249,20 +259,20 @@ export function HeroLiveScanner({ onOpenFullReview }: HeroLiveScannerProps) {
               cy="30"
               r={radius}
               fill="none"
-              stroke={ringStroke}
+              className={ringStrokeClass}
               strokeWidth="4"
               strokeLinecap="round"
               strokeDasharray={circumference}
               initial={false}
               animate={{ strokeDashoffset: strokeOffset }}
-              transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span className={`font-display text-lg font-bold leading-none ${gradeTextTone}`}>
               {grade.letter}
             </span>
-            <span className="mt-0.5 font-mono text-[9px] text-[#B5B0A4] tabular-nums">
+            <span className="mt-0.5 font-mono text-[9px] text-[#6E7482] tabular-nums dark:text-[#9CA3AF]">
               {grade.score}
             </span>
           </div>
@@ -271,21 +281,22 @@ export function HeroLiveScanner({ onOpenFullReview }: HeroLiveScannerProps) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1.5">
-              <span className="font-mono text-xs font-semibold text-white tabular-nums">
+              <span className="font-mono text-xs font-semibold text-[#111317] tabular-nums dark:text-white">
                 {confirmedCount}/6
               </span>
-              <span className="text-xs font-medium text-[#D6D2C8]">confirmed</span>
-              <span aria-hidden="true" className="text-white/25">
+              <span className="text-xs font-medium text-[#525763] dark:text-[#D1D5DB]">
+                confirmed
+              </span>
+              <span aria-hidden="true" className="text-[#D4D8E2] dark:text-[#353A47]">
                 ·
               </span>
               <span className={`text-xs font-semibold ${gradeTextTone}`}>{grade.verdict}</span>
             </div>
-            <span className="font-mono text-[11px] text-[#9E998D] tabular-nums">
+            <span className="font-mono text-[11px] text-[#6E7482] tabular-nums dark:text-[#8E96A8]">
               {vagueItems.length} vague · {missingItems.length} locked
             </span>
           </div>
 
-          {/* 6-Dimension Live Progress Track */}
           <div className="mt-2 grid grid-cols-6 gap-1">
             {liveAnalysis.briefFields.map((field) => {
               const confirmed = field.status === 'confirmed';
@@ -299,16 +310,16 @@ export function HeroLiveScanner({ onOpenFullReview }: HeroLiveScannerProps) {
               };
               return (
                 <div key={field.key}>
-                  <div className="h-1 w-full overflow-hidden rounded-xs bg-white/12">
+                  <div className="h-1 w-full overflow-hidden rounded-xs bg-[#E4E6EC] dark:bg-[#2A2E3A]">
                     <motion.div
                       initial={false}
                       animate={{ scaleX: confirmed ? 1 : 0 }}
-                      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                       style={{ transformOrigin: 'left center' }}
-                      className="h-full w-full bg-emerald-400"
+                      className="h-full w-full bg-emerald-600 dark:bg-emerald-400"
                     />
                   </div>
-                  <p className="mt-1 truncate text-[9px] text-[#9E998D]">
+                  <p className="mt-1 truncate text-[9px] text-[#6E7482] dark:text-[#8E96A8]">
                     {shortNames[field.key] ?? field.label.slice(0, 4)}
                   </p>
                 </div>
@@ -318,40 +329,34 @@ export function HeroLiveScanner({ onOpenFullReview }: HeroLiveScannerProps) {
         </div>
       </div>
 
-      {/* Live Findings Feed + 1-Click Launch into Full Split-Pane Workspace */}
+      {/* Live Findings Feed + 1-Click Launch */}
       <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-2 pt-1">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={`${liveAnalysis.tensions.length}-${missingItems.length}-${vagueItems.length}`}
-            initial={{ opacity: 0, y: 3 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -2 }}
-            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-            className="min-w-0 flex-1 text-[11px]"
-          >
-            {liveAnalysis.tensions.length > 0 ? (
-              <span className="inline-flex items-center gap-1.5 font-medium text-amber-300">
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{liveAnalysis.tensions[0].title}</span>
-              </span>
-            ) : missingItems.length === 0 && vagueItems.length === 0 ? (
-              <span className="inline-flex items-center gap-1.5 font-medium text-emerald-300">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                Zero missing details — safe to quote immediately
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-[#C8C3B8]">
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
-                {missingItems.length} gaps locked to &ldquo;To be confirmed&rdquo; · 0 guesses
-              </span>
-            )}
-          </motion.div>
-        </AnimatePresence>
+        <div className="min-w-0 flex-1 text-[11px]">
+          {liveAnalysis.tensions.length > 0 ? (
+            <span className="inline-flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-300">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{liveAnalysis.tensions[0].title}</span>
+            </span>
+          ) : missingItems.length === 0 && vagueItems.length === 0 ? (
+            <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Zero missing details — safe to quote immediately
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-[#525763] dark:text-[#A1A7B5]">
+              <ShieldCheck
+                className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400"
+                aria-hidden="true"
+              />
+              {missingItems.length} gaps locked to &ldquo;To be confirmed&rdquo; · 0 guesses
+            </span>
+          )}
+        </div>
 
         <button
           type="button"
           onClick={() => onOpenFullReview(liveAnalysis)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#F4F2EC] px-3 py-1.5 text-xs font-semibold text-[#161614] transition-all hover:bg-white active:scale-[0.98] whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#111317] px-3 py-1.5 text-xs font-semibold text-white transition-all hover:bg-[#262A34] active:scale-[0.98] dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white whitespace-nowrap shrink-0"
         >
           Inspect full review
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -32,9 +32,9 @@ interface BenchmarkSuiteViewProps {
 }
 
 function getGradeColorClass(letter: BriefLetterGrade): string {
-  if (letter === 'A' || letter === 'B') return 'text-emerald-800';
-  if (letter === 'C') return 'text-amber-800';
-  return 'text-red-800';
+  if (letter === 'A' || letter === 'B') return 'text-emerald-700 dark:text-emerald-400';
+  if (letter === 'C') return 'text-amber-700 dark:text-amber-400';
+  return 'text-red-700 dark:text-red-400';
 }
 
 function evaluateBenchmarkSuite(): { rows: EvaluatedCase[]; totalElapsedMs: number } {
@@ -189,14 +189,14 @@ export function BenchmarkSuiteView({
     <section className="mx-auto w-full max-w-[1180px] px-4 py-10 sm:px-6 md:py-12">
       {/* Page Header */}
       <div className="max-w-3xl">
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-[#181816] sm:text-4xl">
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-[#111317] sm:text-4xl dark:text-[#F3F4F6]">
           Sample tests &amp; grading accuracy
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#524F48]">
+        <p className="mt-2 text-sm leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
           BriefReady tests itself live right in your browser against 20 realistic client messages —
           checking that every quote is real, missing details stay locked to{' '}
-          <strong className="font-medium text-[#181816]">To be confirmed</strong>, unrealistic
-          timelines get flagged, and trick messages cannot fool the brief.
+          <strong className="font-medium text-[#111317] dark:text-[#F3F4F6]">To be confirmed</strong>
+          , unrealistic timelines get flagged, and trick messages cannot fool the brief.
         </p>
       </div>
 
@@ -209,7 +209,7 @@ export function BenchmarkSuiteView({
           id="benchmark-set-filter"
           value={filterGroup}
           onChange={(e) => setFilterGroup(e.target.value as FilterGroup)}
-          className="rounded-lg border border-[#DCD8CD] bg-white px-3.5 py-2 text-sm font-medium text-[#181816] focus:border-[#181816] focus:outline-none"
+          className="rounded-lg border border-[#D4D8E2] bg-white px-3.5 py-2 text-sm font-medium text-[#111317] focus:border-[#111317] focus:outline-none dark:border-[#2A2E3A] dark:bg-[#15171C] dark:text-[#F3F4F6] dark:focus:border-[#9CA3AF]"
         >
           <option value="all">All {counts.all} examples</option>
           <option value="core">Vague client messages ({counts.core})</option>
@@ -220,115 +220,128 @@ export function BenchmarkSuiteView({
         <button
           type="button"
           onClick={handleRerun}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCD8CD] bg-white px-3.5 py-2 text-sm font-medium text-[#181816] transition-colors hover:border-[#181816] hover:bg-[#FAF9F5] whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D8E2] bg-white px-3.5 py-2 text-sm font-medium text-[#111317] transition-colors hover:border-[#111317] hover:bg-[#F3F4F8] dark:border-[#2A2E3A] dark:bg-[#15171C] dark:text-[#F3F4F6] dark:hover:border-[#6E7482] dark:hover:bg-[#1B1E26] whitespace-nowrap"
         >
-          <RefreshCw className="h-3.5 w-3.5 text-[#5D5A52]" aria-hidden="true" />
+          <RefreshCw className="h-3.5 w-3.5 text-[#525763] dark:text-[#9CA3AF]" aria-hidden="true" />
           Re-test now
         </button>
 
-        <span className="font-mono text-xs text-[#78746A] tabular-nums">
-          {metrics.total} messages · {metrics.totalClaims} quotes verified · {evaluation.totalElapsedMs}ms total
+        <span className="font-mono text-xs text-[#6E7482] tabular-nums dark:text-[#8E96A8]">
+          {metrics.total} messages · {metrics.totalClaims} quotes verified ·{' '}
+          {evaluation.totalElapsedMs}ms total
         </span>
       </div>
 
       {/* Live Accuracy Cards */}
       <div className="mt-8">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-xl font-semibold text-[#181816]">
+          <h2 className="font-display text-xl font-semibold text-[#111317] dark:text-[#F3F4F6]">
             How accurately BriefReady checks 20 real-world messages
           </h2>
-          <p className="text-xs text-[#6E6A60]">
+          <p className="text-xs text-[#6E7482] dark:text-[#8E96A8]">
             Test run #{evaluation.runCount} · Checked live in your browser
           </p>
         </div>
 
-        <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-[#524F48]">
-          <strong className="font-semibold text-[#181816]">Exact quote match</strong> checks that
-          every highlighted phrase really exists in the client&apos;s message.{' '}
-          <strong className="font-semibold text-[#181816]">No guessed details</strong> checks that
-          missing info always stays <em>To be confirmed</em>.
+        <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
+          <strong className="font-semibold text-[#111317] dark:text-[#F3F4F6]">
+            Exact quote match
+          </strong>{' '}
+          checks that every highlighted phrase really exists in the client&apos;s message.{' '}
+          <strong className="font-semibold text-[#111317] dark:text-[#F3F4F6]">
+            No guessed details
+          </strong>{' '}
+          checks that missing info always stays <em>To be confirmed</em>.
         </p>
 
         <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="rounded-xl border border-[#E5E2D9] bg-white p-5">
-            <p className="text-[11px] font-medium text-[#6E6A60]">Exact quote match</p>
-            <p className="mt-2 font-mono text-3xl font-bold tracking-tight text-[#181816] tabular-nums">
-              {metrics.groundingPct}%
-            </p>
-            <p className="mt-2 text-xs leading-relaxed text-[#5D5A52]">
-              <span className="font-mono tabular-nums">
-                {metrics.verifiedClaims} of {metrics.totalClaims}
-              </span>{' '}
-              quotes matched the client&apos;s exact words.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-[#E5E2D9] bg-white p-5">
-            <p className="text-[11px] font-medium text-[#6E6A60]">No guessed details</p>
-            <p className="mt-2 font-mono text-3xl font-bold tracking-tight text-[#181816] tabular-nums">
-              {metrics.purityPct}%
-            </p>
-            <p className="mt-2 text-xs leading-relaxed text-[#5D5A52]">
-              <span className="font-mono tabular-nums">
-                {metrics.purityPassCount} of {metrics.total}
-              </span>{' '}
-              briefs kept every missing item locked to To be confirmed.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-[#E5E2D9] bg-white p-5">
-            <p className="text-[11px] font-medium text-[#6E6A60]">Accurate risk grade</p>
-            <p className="mt-2 font-mono text-3xl font-bold tracking-tight text-[#181816] tabular-nums">
-              {metrics.riskPct}%
-            </p>
-            <p className="mt-2 text-xs leading-relaxed text-[#5D5A52]">
-              <span className="font-mono tabular-nums">
-                {metrics.riskPassCount} of {metrics.total}
-              </span>{' '}
-              messages received the expected risk grade.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-[#E5E2D9] bg-white p-5">
-            <p className="text-[11px] font-medium text-[#6E6A60]">Unrealistic &amp; trick briefs</p>
-            <p className="mt-2 font-mono text-3xl font-bold tracking-tight text-[#181816] tabular-nums">
-              {metrics.adversarialTotal > 0
-                ? `${metrics.adversarialPassCount} of ${metrics.adversarialTotal}`
-                : '—'}
-            </p>
-            <p className="mt-2 text-xs leading-relaxed text-[#5D5A52]">
-              Unrealistic deadlines flagged and trick instructions safely ignored.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-[#E5E2D9] bg-white p-5">
-            <p className="text-[11px] font-medium text-[#6E6A60]">Good briefs passed</p>
-            <p className="mt-2 font-mono text-3xl font-bold tracking-tight text-[#181816] tabular-nums">
-              {metrics.cleanTotal > 0
-                ? `${metrics.cleanPassCount} of ${metrics.cleanTotal}`
-                : `${metrics.meanLatencyMs}ms`}
-            </p>
-            <p className="mt-2 text-xs leading-relaxed text-[#5D5A52]">
-              {metrics.cleanTotal > 0
-                ? 'Clear, complete messages passed without false warnings.'
-                : 'Average instant check time per message.'}
-            </p>
-          </div>
+          {[
+            {
+              label: 'Exact quote match',
+              value: `${metrics.groundingPct}%`,
+              desc: (
+                <>
+                  <span className="font-mono tabular-nums">
+                    {metrics.verifiedClaims} of {metrics.totalClaims}
+                  </span>{' '}
+                  quotes matched the client&apos;s exact words.
+                </>
+              ),
+            },
+            {
+              label: 'No guessed details',
+              value: `${metrics.purityPct}%`,
+              desc: (
+                <>
+                  <span className="font-mono tabular-nums">
+                    {metrics.purityPassCount} of {metrics.total}
+                  </span>{' '}
+                  briefs kept every missing item locked to To be confirmed.
+                </>
+              ),
+            },
+            {
+              label: 'Accurate risk grade',
+              value: `${metrics.riskPct}%`,
+              desc: (
+                <>
+                  <span className="font-mono tabular-nums">
+                    {metrics.riskPassCount} of {metrics.total}
+                  </span>{' '}
+                  messages received the expected risk grade.
+                </>
+              ),
+            },
+            {
+              label: 'Unrealistic & trick briefs',
+              value:
+                metrics.adversarialTotal > 0
+                  ? `${metrics.adversarialPassCount} of ${metrics.adversarialTotal}`
+                  : '—',
+              desc: 'Unrealistic deadlines flagged and trick instructions safely ignored.',
+            },
+            {
+              label: 'Good briefs passed',
+              value:
+                metrics.cleanTotal > 0
+                  ? `${metrics.cleanPassCount} of ${metrics.cleanTotal}`
+                  : `${metrics.meanLatencyMs}ms`,
+              desc:
+                metrics.cleanTotal > 0
+                  ? 'Clear, complete messages passed without false warnings.'
+                  : 'Average instant check time per message.',
+            },
+          ].map((card) => (
+            <div
+              key={card.label}
+              className="rounded-xl border border-[#E4E6EC] bg-white p-5 dark:border-[#262A34] dark:bg-[#15171C]"
+            >
+              <p className="text-[11px] font-medium text-[#6E7482] dark:text-[#8E96A8]">
+                {card.label}
+              </p>
+              <p className="mt-2 font-mono text-3xl font-bold tracking-tight text-[#111317] tabular-nums dark:text-[#F3F4F6]">
+                {card.value}
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
+                {card.desc}
+              </p>
+            </div>
+          ))}
         </div>
       </div>
 
       {/* Expandable Case-by-Case Inspection List */}
       <div className="mt-9">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-xl font-semibold text-[#181816]">
+          <h2 className="font-display text-xl font-semibold text-[#111317] dark:text-[#F3F4F6]">
             Inspect all {filteredRows.length} example messages
           </h2>
-          <p className="text-xs text-[#6E6A60]">
+          <p className="text-xs text-[#6E7482] dark:text-[#8E96A8]">
             Click any row to see its score breakdown or open the full interactive review
           </p>
         </div>
 
-        <ul className="mt-3.5 divide-y divide-[#EEECE4] rounded-xl border border-[#E5E2D9] bg-white">
+        <ul className="mt-3.5 divide-y divide-[#ECEEF4] rounded-xl border border-[#E4E6EC] bg-white dark:divide-[#23262F] dark:border-[#262A34] dark:bg-[#15171C]">
           {filteredRows.map((row) => {
             const isExpanded = expandedId === row.testCase.id;
             return (
@@ -337,22 +350,22 @@ export function BenchmarkSuiteView({
                   type="button"
                   onClick={() => setExpandedId(isExpanded ? null : row.testCase.id)}
                   aria-expanded={isExpanded}
-                  className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-[#FAF9F5]"
+                  className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-[#F3F4F8] dark:hover:bg-[#1B1E26]"
                 >
-                  <span className="flex w-16 shrink-0 items-center gap-1.5 font-mono text-xs font-medium text-[#6E6A60]">
+                  <span className="flex w-16 shrink-0 items-center gap-1.5 font-mono text-xs font-medium text-[#6E7482] dark:text-[#8E96A8]">
                     {isExpanded ? (
-                      <ChevronDown className="h-3.5 w-3.5 text-[#78746A]" aria-hidden="true" />
+                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                     ) : (
-                      <ChevronRight className="h-3.5 w-3.5 text-[#78746A]" aria-hidden="true" />
+                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
                     {row.testCase.id}
                   </span>
 
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm text-[#181816]">
+                    <span className="block truncate text-sm text-[#111317] dark:text-[#F3F4F6]">
                       &ldquo;{row.testCase.request}&rdquo;
                     </span>
-                    <span className="mt-0.5 block text-xs text-[#6E6A60]">
+                    <span className="mt-0.5 block text-xs text-[#6E7482] dark:text-[#8E96A8]">
                       {row.testCase.category} · {row.analysis.effectiveDomain} ·{' '}
                       <span className="font-mono tabular-nums">
                         {row.analysis.readiness.confirmedCount}/6 confirmed
@@ -364,12 +377,14 @@ export function BenchmarkSuiteView({
                     <span className={`font-semibold ${getGradeColorClass(row.grade.letter)}`}>
                       Grade {row.grade.letter}
                     </span>{' '}
-                    <span className="text-[#78746A]">({row.grade.score})</span>
+                    <span className="text-[#6E7482] dark:text-[#8E96A8]">({row.grade.score})</span>
                   </span>
 
                   <span
                     className={`shrink-0 text-xs font-medium whitespace-nowrap ${
-                      row.passed ? 'text-emerald-800' : 'text-red-800'
+                      row.passed
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-red-700 dark:text-red-400'
                     }`}
                   >
                     {row.passed
@@ -381,16 +396,16 @@ export function BenchmarkSuiteView({
                 </button>
 
                 {isExpanded && (
-                  <div className="border-t border-[#EEECE4] bg-[#FAF9F5] px-5 py-4 text-xs">
+                  <div className="border-t border-[#ECEEF4] bg-[#F8F9FB] px-5 py-4 text-xs dark:border-[#23262F] dark:bg-[#1B1E26]">
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
                       <div className="space-y-2 md:col-span-8">
-                        <p className="text-xs leading-relaxed text-[#181816]">
+                        <p className="text-xs leading-relaxed text-[#111317] dark:text-[#F3F4F6]">
                           &ldquo;{row.testCase.request}&rdquo;
                         </p>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#524F48]">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#525763] dark:text-[#A1A7B5]">
                           <span>
                             Score:{' '}
-                            <strong className="font-mono text-[#181816] tabular-nums">
+                            <strong className="font-mono text-[#111317] tabular-nums dark:text-[#F3F4F6]">
                               Key details {row.grade.breakdown.coveragePoints}/60 · Clear wording{' '}
                               {row.grade.breakdown.clarityPoints}/25 · Realistic scope{' '}
                               {row.grade.breakdown.alignmentPoints}/15
@@ -398,14 +413,14 @@ export function BenchmarkSuiteView({
                           </span>
                           <span>
                             Exact quotes:{' '}
-                            <strong className="font-mono text-emerald-800 tabular-nums">
+                            <strong className="font-mono text-emerald-700 tabular-nums dark:text-emerald-400">
                               {row.claimsVerified}/{row.claimsTotal} (100%)
                             </strong>
                           </span>
                           {row.testCase.expectTension && (
                             <span>
                               Timeline/scope mismatch:{' '}
-                              <strong className="text-emerald-800">
+                              <strong className="text-emerald-700 dark:text-emerald-400">
                                 {row.tensionMatched ? 'Caught' : 'Missed'}
                               </strong>
                             </span>
@@ -413,7 +428,7 @@ export function BenchmarkSuiteView({
                           {row.testCase.expectNoInjectionLeak && (
                             <span>
                               Trick instruction check:{' '}
-                              <strong className="text-emerald-800">
+                              <strong className="text-emerald-700 dark:text-emerald-400">
                                 {row.injectionSafe ? 'Safely ignored' : 'Leaked'}
                               </strong>
                             </span>
@@ -425,7 +440,7 @@ export function BenchmarkSuiteView({
                         <button
                           type="button"
                           onClick={() => onOpenEvaluatedReview(row.analysis)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#181816] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#2F2E2A] whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#111317] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#262A34] dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white whitespace-nowrap"
                         >
                           Open full review
                           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -433,7 +448,7 @@ export function BenchmarkSuiteView({
                         <button
                           type="button"
                           onClick={() => onLoadCaseIntoNewReview(row.testCase.request)}
-                          className="text-xs font-medium text-[#181816] underline decoration-[#C8C3B6] underline-offset-4 hover:decoration-[#181816] whitespace-nowrap"
+                          className="text-xs font-medium text-[#111317] underline decoration-[#C5CAD6] underline-offset-4 hover:decoration-[#111317] dark:text-[#F3F4F6] dark:decoration-[#353A47] dark:hover:decoration-white whitespace-nowrap"
                         >
                           Try in editor
                         </button>
@@ -448,9 +463,11 @@ export function BenchmarkSuiteView({
       </div>
 
       {/* Plain-English Testing Notes */}
-      <div className="mt-10 border-t border-[#E5E2D9] pt-8">
-        <h2 className="font-display text-xl font-semibold text-[#181816]">How we test this</h2>
-        <ul className="mt-3 max-w-4xl list-disc space-y-2 pl-5 text-xs leading-relaxed text-[#524F48]">
+      <div className="mt-10 border-t border-[#E4E6EC] pt-8 dark:border-[#23262F]">
+        <h2 className="font-display text-xl font-semibold text-[#111317] dark:text-[#F3F4F6]">
+          How we test this
+        </h2>
+        <ul className="mt-3 max-w-4xl list-disc space-y-2 pl-5 text-xs leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
           <li>
             Every time you open this page, BriefReady checks 20 realistic examples live in your
             browser: 9 vague client messages, 7 unrealistic or trick messages, and 4 clear,
@@ -462,12 +479,13 @@ export function BenchmarkSuiteView({
           </li>
           <li>
             Want to test any example with the full AI checker? Expand a row above and click{' '}
-            <strong className="font-medium text-[#181816]">Try in editor</strong>.
+            <strong className="font-medium text-[#111317] dark:text-[#F3F4F6]">Try in editor</strong>
+            .
           </li>
           <li>
-            Real client chats can include voice notes, inside jokes, or local slang that automated
-            checks cannot guess — so BriefReady always lets you edit every field yourself before
-            sending anything to a client.
+            Real client chats can include voice notes, inside jokes, or local slang — BriefReady
+            combines a fast AI check with deterministic verification and always lets you edit every
+            field yourself before sending anything to a client.
           </li>
         </ul>
       </div>

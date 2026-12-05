@@ -24,13 +24,10 @@ interface AuditTabProps {
   activeAuditId: string | null;
   onSelectAuditItem: (item: AuditItem) => void;
   onQuickConfirmDimension: (key: BriefDimensionKey, value: string) => void;
+  onResolveVagueItem: (auditItemId: string, clarification: string) => void;
   onResolveInBrief: (dimensionKey?: BriefDimensionKey) => void;
 }
 
-/**
- * Removes verbose prefixes like "Vague Wording: \"modern\"" or "Pages / Scope is missing"
- * so titles stay crisp and never repeat the quote or section heading.
- */
 function formatCleanProblemTitle(card: ProblemSolutionCard): string {
   const { auditItem } = card;
   if (card.kind === 'vague') {
@@ -39,9 +36,6 @@ function formatCleanProblemTitle(card: ProblemSolutionCard): string {
   return auditItem.category || auditItem.title.replace(/\s+is missing$/i, '');
 }
 
-/**
- * Strips redundant category prefix from detail strings like "Subjective aesthetic — no reference..."
- */
 function formatCleanDetail(card: ProblemSolutionCard): string {
   const detail = card.auditItem.detail.trim();
   const cat = card.auditItem.category.trim();
@@ -61,6 +55,7 @@ export function AuditTab({
   activeAuditId,
   onSelectAuditItem,
   onQuickConfirmDimension,
+  onResolveVagueItem,
   onResolveInBrief,
 }: AuditTabProps) {
   const modules = useMemo(() => buildProblemSolutionModules(analysis), [analysis]);
@@ -83,10 +78,14 @@ export function AuditTab({
     }
   };
 
-  const commitInlineSolve = (dimensionKey: BriefDimensionKey) => {
+  const commitInlineSolve = (card: ProblemSolutionCard) => {
     const trimmed = solveDraft.trim();
     if (!trimmed) return;
-    onQuickConfirmDimension(dimensionKey, trimmed);
+    if (card.kind === 'vague') {
+      onResolveVagueItem(card.auditItem.id, trimmed);
+    } else if (card.auditItem.dimensionKey) {
+      onQuickConfirmDimension(card.auditItem.dimensionKey, trimmed);
+    }
     setSolvingCardId(null);
     setSolveDraft('');
   };
@@ -118,6 +117,7 @@ export function AuditTab({
     const isSolving = solvingCardId === card.id;
     const cleanTitle = formatCleanProblemTitle(card);
     const cleanDetail = formatCleanDetail(card);
+    const canSolve = card.kind === 'vague' || Boolean(card.canInlineSolve && auditItem.dimensionKey);
 
     return (
       <article
@@ -125,7 +125,9 @@ export function AuditTab({
         id={`audit-card-${auditItem.id}`}
         data-testid={`audit-item-${auditItem.status}`}
         className={`px-4 py-3.5 transition-colors ${
-          isSelected ? 'bg-[#F5F2EA] highlight-flash' : 'hover:bg-[#FCFBF8]'
+          isSelected
+            ? 'bg-[#EEF1F7] dark:bg-[#1E2330] highlight-flash'
+            : 'hover:bg-[#F9FAFC] dark:hover:bg-[#1A1D24]'
         }`}
       >
         {/* Top Row: Clean, Non-Repetitive Problem Header */}
@@ -135,26 +137,34 @@ export function AuditTab({
               <button
                 type="button"
                 onClick={() => onSelectAuditItem(auditItem)}
-                className="rounded border border-amber-300/80 bg-amber-50 px-1.5 py-0.5 font-mono text-xs font-medium text-amber-950 transition-colors hover:bg-amber-100"
+                className="rounded border border-amber-300/90 bg-amber-50 px-1.5 py-0.5 font-mono text-xs font-medium text-amber-950 transition-colors hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
               >
                 &ldquo;{auditItem.sourceQuote}&rdquo;
               </button>
             )}
-            <h4 className="text-[13px] font-semibold text-[#141413]">{cleanTitle}</h4>
+            <h4 className="text-[13px] font-semibold text-[#111317] dark:text-[#F3F4F6]">
+              {cleanTitle}
+            </h4>
           </div>
 
           {card.kind === 'missing' && (
-            <span className="font-mono text-[11px] text-[#78746A]">To be confirmed</span>
+            <span className="font-mono text-[11px] text-[#707685] dark:text-[#8E96A8]">
+              To be confirmed
+            </span>
           )}
         </div>
 
-        <p className="mt-1 text-xs leading-relaxed text-[#57534A]">{cleanDetail}</p>
+        <p className="mt-1 text-xs leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
+          {cleanDetail}
+        </p>
 
-        {/* Bottom Row: Paired Copy-Ready Question + Direct Inline Fix (No green border box / lightbulb) */}
-        <div className="mt-2.5 flex flex-col gap-2 rounded-lg bg-[#F6F5F0] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        {/* Bottom Row: Paired Copy-Ready Question + Direct Inline Fix */}
+        <div className="mt-2.5 flex flex-col gap-2 rounded-lg bg-[#F3F4F8] px-3 py-2.5 dark:bg-[#1B1E26] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-xs leading-relaxed text-[#141413]">
-              <span className="mr-1.5 text-[11px] font-medium text-[#78746A]">Ask client</span>
+            <p className="text-xs leading-relaxed text-[#111317] dark:text-[#E5E7EB]">
+              <span className="mr-1.5 text-[11px] font-medium text-[#707685] dark:text-[#8E96A8]">
+                Ask client
+              </span>
               <span className="font-medium">&ldquo;{card.solutionQuestion}&rdquo;</span>
             </p>
           </div>
@@ -163,29 +173,32 @@ export function AuditTab({
             <button
               type="button"
               onClick={() => handleCopyQuestion(card.id, card.solutionQuestion)}
-              className="inline-flex items-center gap-1 rounded-md border border-[#DCD8CD] bg-white px-2.5 py-1 text-[11px] font-medium text-[#3D3B35] transition-all hover:border-[#141413] hover:text-[#141413] active:scale-[0.98] whitespace-nowrap"
+              className="inline-flex items-center gap-1 rounded-md border border-[#DCDFE8] bg-white px-2.5 py-1 text-[11px] font-medium text-[#343844] transition-all hover:border-[#111317] hover:text-[#111317] active:scale-[0.98] whitespace-nowrap dark:border-[#2E3340] dark:bg-[#15171C] dark:text-[#D1D5DB] dark:hover:border-[#525A6E] dark:hover:text-white"
             >
               {copiedId === card.id ? (
                 <>
-                  <ClipboardCheck className="h-3 w-3 text-emerald-700" aria-hidden="true" />
+                  <ClipboardCheck
+                    className="h-3 w-3 text-emerald-700 dark:text-emerald-400"
+                    aria-hidden="true"
+                  />
                   Copied
                 </>
               ) : (
                 <>
-                  <Copy className="h-3 w-3 text-[#78746A]" aria-hidden="true" />
+                  <Copy className="h-3 w-3 text-[#707685] dark:text-[#8E96A8]" aria-hidden="true" />
                   Copy
                 </>
               )}
             </button>
 
-            {card.canInlineSolve && auditItem.dimensionKey && !isSolving && (
+            {canSolve && !isSolving && (
               <button
                 type="button"
                 onClick={() => {
                   setSolvingCardId(card.id);
                   setSolveDraft('');
                 }}
-                className="inline-flex items-center gap-1 rounded-md bg-[#141413] px-2.5 py-1 text-[11px] font-medium text-white transition-all hover:bg-[#2C2B27] active:scale-[0.98] whitespace-nowrap"
+                className="inline-flex items-center gap-1 rounded-md bg-[#111317] px-2.5 py-1 text-[11px] font-medium text-white transition-all hover:bg-[#272A33] active:scale-[0.98] whitespace-nowrap dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white"
               >
                 Solve now
               </button>
@@ -195,28 +208,34 @@ export function AuditTab({
 
         {/* Inline Solve Now Input */}
         <AnimatePresence>
-          {isSolving && auditItem.dimensionKey && (
+          {isSolving && (
             <motion.form
               key={`inline-solve-form-${card.id}`}
               initial={{ opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
               onSubmit={(e) => {
                 e.preventDefault();
-                commitInlineSolve(auditItem.dimensionKey!);
+                commitInlineSolve(card);
               }}
               className="mt-2.5 flex flex-col gap-2 sm:flex-row"
             >
               <label htmlFor={`inline-solve-${card.id}`} className="sr-only">
-                Confirm {auditItem.category}
+                {card.kind === 'vague'
+                  ? `Clarify ${auditItem.sourceQuote ?? auditItem.category}`
+                  : `Confirm ${auditItem.category}`}
               </label>
               <input
                 id={`inline-solve-${card.id}`}
                 type="text"
                 value={solveDraft}
                 onChange={(e) => setSolveDraft(e.target.value)}
-                placeholder={`Type confirmed ${auditItem.category.toLowerCase()}…`}
+                placeholder={
+                  card.kind === 'vague'
+                    ? `Define “${auditItem.sourceQuote ?? 'this term'}” concretely (e.g., loads < 1.5s, launch May 20)…`
+                    : `Type confirmed ${auditItem.category.toLowerCase()}…`
+                }
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
                     setSolvingCardId(null);
@@ -224,13 +243,13 @@ export function AuditTab({
                   }
                 }}
                 autoFocus
-                className="min-w-0 flex-1 rounded-md border border-[#141413] bg-white px-2.5 py-1.5 text-xs text-[#141413] placeholder:text-[#9A9589] focus:outline-none"
+                className="min-w-0 flex-1 rounded-md border border-[#111317] bg-white px-2.5 py-1.5 text-xs text-[#111317] placeholder:text-[#8B91A0] focus:outline-none dark:border-[#9CA3AF] dark:bg-[#111318] dark:text-[#F3F4F6] dark:placeholder:text-[#6B7280]"
               />
               <div className="flex items-center gap-1.5">
                 <button
                   type="submit"
                   disabled={!solveDraft.trim()}
-                  className="inline-flex items-center gap-1 rounded-md bg-[#141413] px-3 py-1.5 text-xs font-medium text-white transition-all hover:bg-[#2C2B27] active:scale-[0.98] disabled:opacity-40 whitespace-nowrap"
+                  className="inline-flex items-center gap-1 rounded-md bg-[#111317] px-3 py-1.5 text-xs font-medium text-white transition-all hover:bg-[#272A33] active:scale-[0.98] disabled:opacity-40 whitespace-nowrap dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white"
                 >
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
                   Confirm
@@ -241,7 +260,7 @@ export function AuditTab({
                     setSolvingCardId(null);
                     setSolveDraft('');
                   }}
-                  className="rounded-md border border-[#DCD8CD] bg-white px-2.5 py-1.5 text-xs font-medium text-[#524F48] transition-colors hover:bg-[#F4F1E8]"
+                  className="rounded-md border border-[#DCDFE8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#525763] transition-colors hover:bg-[#F3F4F7] dark:border-[#2E3340] dark:bg-[#15171C] dark:text-[#A1A7B5] dark:hover:bg-[#1E222B]"
                 >
                   Cancel
                 </button>
@@ -255,7 +274,7 @@ export function AuditTab({
 
   return (
     <div className="space-y-3.5">
-      {/* Quiet Inline Filter Line (Replaces redundant second pill bar) */}
+      {/* Quiet Inline Filter Line */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div
           className="flex items-center gap-4"
@@ -271,8 +290,8 @@ export function AuditTab({
                 onClick={() => onFilterChange(btn.key)}
                 className={`transition-colors whitespace-nowrap ${
                   active
-                    ? 'font-semibold text-[#141413]'
-                    : 'font-normal text-[#78746A] hover:text-[#141413]'
+                    ? 'font-semibold text-[#111317] dark:text-white'
+                    : 'font-normal text-[#707685] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:text-white'
                 }`}
               >
                 {btn.label}{' '}
@@ -282,19 +301,24 @@ export function AuditTab({
           })}
         </div>
 
-        <p className="text-[11px] text-[#78746A]">Click any quote to highlight it on the left</p>
+        <p className="text-[11px] text-[#707685] dark:text-[#8E96A8]">
+          Click any quote to highlight it on the left
+        </p>
       </div>
 
       {/* Zero Open Problems Banner */}
       {showProblems && modules.totalOpenProblems === 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/75 px-4 py-3 dark:border-emerald-800/60 dark:bg-emerald-950/40">
           <div className="flex items-start gap-2">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800" aria-hidden="true" />
+            <CheckCircle2
+              className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"
+              aria-hidden="true"
+            />
             <div>
-              <p className="text-[13px] font-semibold text-emerald-950">
+              <p className="text-[13px] font-semibold text-emerald-950 dark:text-emerald-100">
                 All essential details are clear
               </p>
-              <p className="mt-0.5 text-xs text-emerald-900">
+              <p className="mt-0.5 text-xs text-emerald-900 dark:text-emerald-200/85">
                 Ready to quote or export a Client Sign-Off Sheet.
               </p>
             </div>
@@ -302,7 +326,7 @@ export function AuditTab({
           <button
             type="button"
             onClick={() => onResolveInBrief()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#141413] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2C2B27] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#111317] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#272A33] whitespace-nowrap shrink-0 dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white"
           >
             Open Brief &amp; Sign-Off
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -315,43 +339,60 @@ export function AuditTab({
         <section
           aria-label="Scope and timeline clashes"
           data-testid="module-clashes"
-          className="overflow-hidden rounded-xl border border-amber-300/90 bg-white shadow-[0_1px_3px_rgba(20,20,18,0.04)]"
+          className="overflow-hidden rounded-xl border border-amber-300/90 bg-white shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-amber-500/40 dark:bg-[#15171C]"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-amber-200/80 bg-amber-50/70 px-4 py-2.5">
+          <div className="flex items-center justify-between gap-2 border-b border-amber-200/80 bg-amber-50/70 px-4 py-2.5 dark:border-amber-500/30 dark:bg-amber-500/10">
             <div className="flex items-center gap-1.5">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-800" aria-hidden="true" />
-              <h3 className="text-xs font-semibold text-amber-950">Scope &amp; Timeline Clashes</h3>
+              <AlertTriangle
+                className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400"
+                aria-hidden="true"
+              />
+              <h3 className="text-xs font-semibold text-amber-950 dark:text-amber-200">
+                Scope &amp; Timeline Clashes
+              </h3>
             </div>
-            <span className="font-mono text-[11px] font-medium text-amber-900 tabular-nums">
+            <span className="font-mono text-[11px] font-medium text-amber-900 dark:text-amber-300 tabular-nums">
               {modules.clashes.length} critical
             </span>
           </div>
 
-          <div className="divide-y divide-[#F0EDE6]">
+          <div className="divide-y divide-[#ECEEF4] dark:divide-[#23262F]">
             {modules.clashes.map((clash) => (
               <div key={clash.id} className="px-4 py-3.5">
-                <h4 className="text-[13px] font-semibold text-[#141413]">{clash.tension.title}</h4>
-                <p className="mt-1 text-xs leading-relaxed text-[#57534A]">{clash.tension.detail}</p>
+                <h4 className="text-[13px] font-semibold text-[#111317] dark:text-[#F3F4F6]">
+                  {clash.tension.title}
+                </h4>
+                <p className="mt-1 text-xs leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
+                  {clash.tension.detail}
+                </p>
 
-                <div className="mt-2.5 flex flex-col gap-2 rounded-lg bg-[#F6F5F0] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                  <p className="min-w-0 flex-1 text-xs leading-relaxed text-[#141413]">
-                    <span className="mr-1.5 text-[11px] font-medium text-[#78746A]">Ask client</span>
+                <div className="mt-2.5 flex flex-col gap-2 rounded-lg bg-[#F3F4F8] px-3 py-2.5 dark:bg-[#1B1E26] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                  <p className="min-w-0 flex-1 text-xs leading-relaxed text-[#111317] dark:text-[#E5E7EB]">
+                    <span className="mr-1.5 text-[11px] font-medium text-[#707685] dark:text-[#8E96A8]">
+                      Ask client
+                    </span>
                     <span className="font-medium">&ldquo;{clash.solutionQuestion}&rdquo;</span>
                   </p>
                   <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => handleCopyQuestion(clash.id, clash.solutionQuestion)}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#DCD8CD] bg-white px-2.5 py-1 text-[11px] font-medium text-[#3D3B35] transition-all hover:border-[#141413] hover:text-[#141413] active:scale-[0.98] whitespace-nowrap"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#DCDFE8] bg-white px-2.5 py-1 text-[11px] font-medium text-[#343844] transition-all hover:border-[#111317] hover:text-[#111317] active:scale-[0.98] whitespace-nowrap dark:border-[#2E3340] dark:bg-[#15171C] dark:text-[#D1D5DB] dark:hover:border-[#525A6E] dark:hover:text-white"
                     >
                       {copiedId === clash.id ? (
                         <>
-                          <ClipboardCheck className="h-3 w-3 text-emerald-700" aria-hidden="true" />
+                          <ClipboardCheck
+                            className="h-3 w-3 text-emerald-700 dark:text-emerald-400"
+                            aria-hidden="true"
+                          />
                           Copied
                         </>
                       ) : (
                         <>
-                          <Copy className="h-3 w-3 text-[#78746A]" aria-hidden="true" />
+                          <Copy
+                            className="h-3 w-3 text-[#707685] dark:text-[#8E96A8]"
+                            aria-hidden="true"
+                          />
                           Copy
                         </>
                       )}
@@ -359,7 +400,7 @@ export function AuditTab({
                     <button
                       type="button"
                       onClick={() => onResolveInBrief(clash.dimensionKey)}
-                      className="rounded-md bg-[#141413] px-2.5 py-1 text-[11px] font-medium text-white transition-all hover:bg-[#2C2B27] active:scale-[0.98] whitespace-nowrap"
+                      className="rounded-md bg-[#111317] px-2.5 py-1 text-[11px] font-medium text-white transition-all hover:bg-[#272A33] active:scale-[0.98] whitespace-nowrap dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white"
                     >
                       Set date
                     </button>
@@ -376,16 +417,18 @@ export function AuditTab({
         <section
           aria-label="Vague wording problems and solutions"
           data-testid="module-vague"
-          className="overflow-hidden rounded-xl border border-[#E5E2D9] bg-white shadow-[0_1px_3px_rgba(20,20,18,0.04)]"
+          className="overflow-hidden rounded-xl border border-[#E4E6EC] bg-white shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#262A34] dark:bg-[#15171C]"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-[#F0EDE6] px-4 py-2.5">
-            <h3 className="text-xs font-semibold text-[#141413]">Vague words to clarify</h3>
-            <span className="font-mono text-[11px] font-medium text-amber-800 tabular-nums">
+          <div className="flex items-center justify-between gap-2 border-b border-[#ECEEF4] px-4 py-2.5 dark:border-[#23262F]">
+            <h3 className="text-xs font-semibold text-[#111317] dark:text-[#F3F4F6]">
+              Vague words to clarify
+            </h3>
+            <span className="font-mono text-[11px] font-medium text-amber-700 dark:text-amber-300 tabular-nums">
               {modules.vagueProblems.length}{' '}
               {modules.vagueProblems.length === 1 ? 'term' : 'terms'}
             </span>
           </div>
-          <div className="divide-y divide-[#F0EDE6]">
+          <div className="divide-y divide-[#ECEEF4] dark:divide-[#23262F]">
             {modules.vagueProblems.map(renderProblemRow)}
           </div>
         </section>
@@ -396,15 +439,17 @@ export function AuditTab({
         <section
           aria-label="Missing detail problems and solutions"
           data-testid="module-missing"
-          className="overflow-hidden rounded-xl border border-[#E5E2D9] bg-white shadow-[0_1px_3px_rgba(20,20,18,0.04)]"
+          className="overflow-hidden rounded-xl border border-[#E4E6EC] bg-white shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#262A34] dark:bg-[#15171C]"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-[#F0EDE6] px-4 py-2.5">
-            <h3 className="text-xs font-semibold text-[#141413]">Missing details to confirm</h3>
-            <span className="font-mono text-[11px] font-medium text-red-700 tabular-nums">
+          <div className="flex items-center justify-between gap-2 border-b border-[#ECEEF4] px-4 py-2.5 dark:border-[#23262F]">
+            <h3 className="text-xs font-semibold text-[#111317] dark:text-[#F3F4F6]">
+              Missing details to confirm
+            </h3>
+            <span className="font-mono text-[11px] font-medium text-red-700 dark:text-red-400 tabular-nums">
               {modules.missingProblems.length} open
             </span>
           </div>
-          <div className="divide-y divide-[#F0EDE6]">
+          <div className="divide-y divide-[#ECEEF4] dark:divide-[#23262F]">
             {modules.missingProblems.map(renderProblemRow)}
           </div>
         </section>
@@ -415,16 +460,18 @@ export function AuditTab({
         <section
           aria-label="Confirmed facts from client message"
           data-testid="module-confirmed"
-          className="overflow-hidden rounded-xl border border-[#E5E2D9] bg-white shadow-[0_1px_3px_rgba(20,20,18,0.04)]"
+          className="overflow-hidden rounded-xl border border-[#E4E6EC] bg-white shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#262A34] dark:bg-[#15171C]"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-[#F0EDE6] px-4 py-2.5">
-            <h3 className="text-xs font-semibold text-[#141413]">Confirmed facts</h3>
-            <span className="font-mono text-[11px] font-medium text-emerald-800 tabular-nums">
+          <div className="flex items-center justify-between gap-2 border-b border-[#ECEEF4] px-4 py-2.5 dark:border-[#23262F]">
+            <h3 className="text-xs font-semibold text-[#111317] dark:text-[#F3F4F6]">
+              Confirmed facts
+            </h3>
+            <span className="font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
               {modules.confirmedItems.length} clear
             </span>
           </div>
 
-          <div className="divide-y divide-[#F0EDE6]">
+          <div className="divide-y divide-[#ECEEF4] dark:divide-[#23262F]">
             {modules.confirmedItems.map((item) => {
               const isSelected = activeAuditId === item.id;
               return (
@@ -433,22 +480,31 @@ export function AuditTab({
                   id={`audit-card-${item.id}`}
                   data-testid="audit-item-confirmed"
                   className={`flex flex-wrap items-center justify-between gap-2.5 px-4 py-3 transition-colors ${
-                    isSelected ? 'bg-[#F5F2EA] highlight-flash' : 'hover:bg-[#FCFBF8]'
+                    isSelected
+                      ? 'bg-[#EEF1F7] dark:bg-[#1E2330] highlight-flash'
+                      : 'hover:bg-[#F9FAFC] dark:hover:bg-[#1A1D24]'
                   }`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
-                      <h4 className="text-[13px] font-semibold text-[#141413]">{item.title}</h4>
+                      <CheckCircle2
+                        className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400"
+                        aria-hidden="true"
+                      />
+                      <h4 className="text-[13px] font-semibold text-[#111317] dark:text-[#F3F4F6]">
+                        {item.title}
+                      </h4>
                     </div>
-                    <p className="mt-0.5 pl-5.5 text-xs text-[#57534A]">{item.detail}</p>
+                    <p className="mt-0.5 pl-5.5 text-xs text-[#525763] dark:text-[#A1A7B5]">
+                      {item.detail}
+                    </p>
                   </div>
 
                   {item.sourceQuote && item.span && (
                     <button
                       type="button"
                       onClick={() => onSelectAuditItem(item)}
-                      className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] text-emerald-900 transition-colors hover:bg-emerald-100 shrink-0"
+                      className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] text-emerald-900 transition-colors hover:bg-emerald-100 shrink-0 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
                     >
                       &ldquo;{item.sourceQuote}&rdquo;
                     </button>

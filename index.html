@@ -21,8 +21,21 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,400..600&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('briefready_theme_v1');
+          var theme = saved === 'bright' || saved === 'dark' ? saved : 'dark';
+          document.documentElement.classList.toggle('dark', theme === 'dark');
+          document.documentElement.dataset.theme = theme;
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+          document.documentElement.dataset.theme = 'dark';
+        }
+      })();
+    </script>
   </head>
-  <body class="bg-[#F7F6F2] text-[#181816] antialiased selection:bg-[#E7E3D7] selection:text-[#181816]">
+  <body class="bg-[#F8F9FB] text-[#111317] antialiased selection:bg-[#E2E5EE] selection:text-[#111317] dark:bg-[#0C0D10] dark:text-[#F3F4F6] dark:selection:bg-[#2A2F3D] dark:selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

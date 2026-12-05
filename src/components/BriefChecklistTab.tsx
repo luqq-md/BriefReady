@@ -149,7 +149,7 @@ export function BriefChecklistTab({
   return (
     <div className="space-y-4">
       {/* Multi-Format Export & Client Reply Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E2D9] bg-white px-3.5 py-2.5 no-print">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E4E6EC] bg-white px-3.5 py-2.5 no-print dark:border-[#262A34] dark:bg-[#15171C]">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -157,8 +157,8 @@ export function BriefChecklistTab({
             disabled={openDimensionsCount === 0}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all active:scale-[0.98] whitespace-nowrap shrink-0 ${
               showReplyDrawer
-                ? 'border-[#181816] bg-[#181816] text-white'
-                : 'border-[#D9D5CA] bg-white text-[#181816] hover:border-[#181816] hover:bg-[#FAF9F5]'
+                ? 'border-[#111317] bg-[#111317] text-white dark:border-[#F3F4F6] dark:bg-[#F3F4F6] dark:text-[#111317]'
+                : 'border-[#D4D8E2] bg-white text-[#111317] hover:border-[#111317] hover:bg-[#F3F4F8] dark:border-[#2A2E3A] dark:bg-[#1B1E26] dark:text-[#F3F4F6] dark:hover:border-[#6E7482]'
             } disabled:cursor-not-allowed disabled:opacity-50`}
           >
             <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -172,12 +172,15 @@ export function BriefChecklistTab({
           <button
             type="button"
             onClick={() => handleCopy('plain')}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E2D9] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3D3B35] hover:border-[#181816] hover:text-[#181816] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E6EC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3D424D] transition-colors hover:border-[#111317] hover:text-[#111317] dark:border-[#2A2E3A] dark:bg-[#1B1E26] dark:text-[#D1D5DB] dark:hover:border-[#6E7482] dark:hover:text-white whitespace-nowrap shrink-0"
           >
             {copiedFormat === 'plain' ? (
-              <ClipboardCheck className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+              <ClipboardCheck
+                className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400"
+                aria-hidden="true"
+              />
             ) : (
-              <Copy className="h-3.5 w-3.5 text-[#6E6A60]" aria-hidden="true" />
+              <Copy className="h-3.5 w-3.5 text-[#6E7482] dark:text-[#8E96A8]" aria-hidden="true" />
             )}
             {copiedFormat === 'plain' ? 'Copied Text' : 'Copy Plain Text'}
           </button>
@@ -185,12 +188,15 @@ export function BriefChecklistTab({
           <button
             type="button"
             onClick={() => handleCopy('markdown')}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E2D9] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3D3B35] hover:border-[#181816] hover:text-[#181816] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E6EC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3D424D] transition-colors hover:border-[#111317] hover:text-[#111317] dark:border-[#2A2E3A] dark:bg-[#1B1E26] dark:text-[#D1D5DB] dark:hover:border-[#6E7482] dark:hover:text-white whitespace-nowrap shrink-0"
           >
             {copiedFormat === 'markdown' ? (
-              <ClipboardCheck className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+              <ClipboardCheck
+                className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400"
+                aria-hidden="true"
+              />
             ) : (
-              <Copy className="h-3.5 w-3.5 text-[#6E6A60]" aria-hidden="true" />
+              <Copy className="h-3.5 w-3.5 text-[#6E7482] dark:text-[#8E96A8]" aria-hidden="true" />
             )}
             {copiedFormat === 'markdown' ? 'Copied Markdown' : 'Copy Markdown'}
           </button>
@@ -198,16 +204,16 @@ export function BriefChecklistTab({
           <button
             type="button"
             onClick={handleDownloadMarkdown}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E2D9] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3D3B35] hover:border-[#181816] hover:text-[#181816] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E6EC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3D424D] transition-colors hover:border-[#111317] hover:text-[#111317] dark:border-[#2A2E3A] dark:bg-[#1B1E26] dark:text-[#D1D5DB] dark:hover:border-[#6E7482] dark:hover:text-white whitespace-nowrap shrink-0"
           >
-            <Download className="h-3.5 w-3.5 text-[#6E6A60]" aria-hidden="true" />
+            <Download className="h-3.5 w-3.5 text-[#6E7482] dark:text-[#8E96A8]" aria-hidden="true" />
             Download .md
           </button>
 
           <button
             type="button"
             onClick={() => setShowSignOffModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#181816] bg-[#181816] px-3 py-1.5 text-xs font-medium text-white transition-all hover:bg-[#2F2E2A] active:scale-[0.98] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#111317] bg-[#111317] px-3 py-1.5 text-xs font-medium text-white transition-all hover:bg-[#262A34] active:scale-[0.98] dark:border-[#F3F4F6] dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white whitespace-nowrap shrink-0"
           >
             <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
             Sign-off sheet
@@ -216,9 +222,9 @@ export function BriefChecklistTab({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E2D9] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3D3B35] hover:border-[#181816] hover:text-[#181816] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E6EC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3D424D] transition-colors hover:border-[#111317] hover:text-[#111317] dark:border-[#2A2E3A] dark:bg-[#1B1E26] dark:text-[#D1D5DB] dark:hover:border-[#6E7482] dark:hover:text-white whitespace-nowrap shrink-0"
           >
-            <Printer className="h-3.5 w-3.5 text-[#6E6A60]" aria-hidden="true" />
+            <Printer className="h-3.5 w-3.5 text-[#6E7482] dark:text-[#8E96A8]" aria-hidden="true" />
             Print / PDF
           </button>
         </div>
@@ -242,17 +248,20 @@ export function BriefChecklistTab({
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-            className="rounded-xl border border-[#CFCAC0] bg-[#FAF9F5] p-4 no-print"
+            transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+            className="rounded-xl border border-[#D4D8E2] bg-[#F3F4F8] p-4 no-print dark:border-[#2A2E3A] dark:bg-[#1B1E26]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-[#181816]">
+                <h3 className="text-sm font-semibold text-[#111317] dark:text-[#F3F4F6]">
                   Paste the client&apos;s reply
                 </h3>
-                <p className="mt-0.5 text-xs text-[#524F48]">
+                <p className="mt-0.5 text-xs text-[#525763] dark:text-[#A1A7B5]">
                   Paste what the client replied below. Only facts directly quoted from their reply
-                  will replace <strong className="font-semibold text-[#181816]">To be confirmed</strong>{' '}
+                  will replace{' '}
+                  <strong className="font-semibold text-[#111317] dark:text-[#F3F4F6]">
+                    To be confirmed
+                  </strong>{' '}
                   and raise your grade.
                 </p>
               </div>
@@ -260,7 +269,7 @@ export function BriefChecklistTab({
                 type="button"
                 onClick={() => onToggleReplyDrawer(false)}
                 aria-label="Close client reply panel"
-                className="rounded-md p-1 text-[#6E6A60] hover:bg-white hover:text-[#181816]"
+                className="rounded-md p-1 text-[#6E7482] hover:bg-white hover:text-[#111317] dark:text-[#8E96A8] dark:hover:bg-[#262A34] dark:hover:text-[#F3F4F6]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -276,7 +285,7 @@ export function BriefChecklistTab({
                 onChange={(e) => setReplyText(e.target.value)}
                 rows={3}
                 placeholder='Paste what the client sent back — e.g., "We need 5 pages with a contact form. Launch by May 20, 2026. I will provide all copy and photos."'
-                className="w-full rounded-lg border border-[#DCD8CD] bg-white px-3.5 py-2.5 text-sm leading-relaxed text-[#181816] placeholder:text-[#9A9589] focus:border-[#181816] focus:outline-none"
+                className="w-full rounded-lg border border-[#D4D8E2] bg-white px-3.5 py-2.5 text-sm leading-relaxed text-[#111317] placeholder:text-[#8E96A8] focus:border-[#111317] focus:outline-none dark:border-[#2A2E3A] dark:bg-[#0E1015] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-[#9CA3AF]"
               />
             </div>
 
@@ -284,7 +293,7 @@ export function BriefChecklistTab({
               <button
                 type="button"
                 onClick={() => setReplyText(matchingSampleReply)}
-                className="rounded-md border border-[#DCD8CD] bg-white px-3 py-1.5 text-xs font-medium text-[#181816] transition-all hover:border-[#181816] active:scale-[0.98]"
+                className="rounded-md border border-[#D4D8E2] bg-white px-3 py-1.5 text-xs font-medium text-[#111317] transition-all hover:border-[#111317] active:scale-[0.98] dark:border-[#2A2E3A] dark:bg-[#15171C] dark:text-[#F3F4F6] dark:hover:border-[#6E7482]"
               >
                 Try a sample client reply
               </button>
@@ -297,7 +306,7 @@ export function BriefChecklistTab({
                     await onReconcileReply(replyText, 'offline_ml');
                     setReplyText('');
                   }}
-                  className="rounded-lg border border-[#D9D5CA] bg-white px-3 py-1.5 text-xs font-medium text-[#181816] transition-all hover:border-[#181816] active:scale-[0.98] disabled:opacity-50 whitespace-nowrap shrink-0"
+                  className="rounded-lg border border-[#D4D8E2] bg-white px-3 py-1.5 text-xs font-medium text-[#111317] transition-all hover:border-[#111317] active:scale-[0.98] disabled:opacity-50 dark:border-[#2A2E3A] dark:bg-[#15171C] dark:text-[#F3F4F6] dark:hover:border-[#6E7482] whitespace-nowrap shrink-0"
                 >
                   Update instantly (Offline)
                 </button>
@@ -308,7 +317,7 @@ export function BriefChecklistTab({
                     await onReconcileReply(replyText, 'hybrid');
                     setReplyText('');
                   }}
-                  className="rounded-lg bg-[#181816] px-4 py-1.5 text-xs font-medium text-white transition-all hover:bg-[#2F2E2A] active:scale-[0.98] disabled:opacity-50 whitespace-nowrap shrink-0"
+                  className="rounded-lg bg-[#111317] px-4 py-1.5 text-xs font-medium text-white transition-all hover:bg-[#262A34] active:scale-[0.98] disabled:opacity-50 dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white whitespace-nowrap shrink-0"
                 >
                   {isReconcilingReply ? 'Checking reply…' : 'Update brief with AI'}
                 </button>
@@ -316,7 +325,7 @@ export function BriefChecklistTab({
             </div>
 
             {replyError && (
-              <p role="alert" className="mt-2.5 text-xs font-medium text-red-800">
+              <p role="alert" className="mt-2.5 text-xs font-medium text-red-700 dark:text-red-400">
                 {replyError}
               </p>
             )}
@@ -325,15 +334,18 @@ export function BriefChecklistTab({
       </AnimatePresence>
 
       {replyNotice && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-900 no-print">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-900 no-print dark:border-emerald-500/30 dark:bg-emerald-500/12 dark:text-emerald-200">
+          <CheckCircle2
+            className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"
+            aria-hidden="true"
+          />
           <span>{replyNotice}</span>
         </div>
       )}
 
       {/* Editable 6-Dimension Project Brief */}
-      <div className="rounded-xl border border-[#E5E2D9] bg-white print-break-inside-avoid">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEECE4] px-4 py-3">
+      <div className="rounded-xl border border-[#E4E6EC] bg-white print-break-inside-avoid dark:border-[#262A34] dark:bg-[#15171C]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECEEF4] px-4 py-3 dark:border-[#23262F]">
           <div className="min-w-0 flex-1">
             {editingTitle ? (
               <div className="flex items-center gap-2">
@@ -355,7 +367,7 @@ export function BriefChecklistTab({
                       setEditingTitle(false);
                     }
                   }}
-                  className="w-full max-w-md rounded-md border border-[#181816] px-2.5 py-1 text-sm font-semibold text-[#181816] focus:outline-none"
+                  className="w-full max-w-md rounded-md border border-[#111317] bg-white px-2.5 py-1 text-sm font-semibold text-[#111317] focus:outline-none dark:border-[#9CA3AF] dark:bg-[#0E1015] dark:text-[#F3F4F6]"
                   autoFocus
                 />
                 <button
@@ -365,37 +377,39 @@ export function BriefChecklistTab({
                     setEditingTitle(false);
                   }}
                   aria-label="Save brief title"
-                  className="rounded-md bg-[#181816] p-1.5 text-white hover:bg-[#2F2E2A]"
+                  className="rounded-md bg-[#111317] p-1.5 text-white hover:bg-[#262A34] dark:bg-[#F3F4F6] dark:text-[#111317]"
                 >
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <h2 className="truncate font-display text-base font-semibold text-[#181816]">
+                <h2 className="truncate font-display text-base font-semibold text-[#111317] dark:text-[#F3F4F6]">
                   {analysis.title}
                 </h2>
                 <button
                   type="button"
                   onClick={() => setEditingTitle(true)}
                   aria-label="Edit brief title"
-                  className="rounded p-1 text-[#8A8579] hover:bg-[#F2F0EA] hover:text-[#181816] no-print"
+                  className="rounded p-1 text-[#6E7482] hover:bg-[#F3F4F8] hover:text-[#111317] no-print dark:text-[#8E96A8] dark:hover:bg-[#23262F] dark:hover:text-[#F3F4F6]"
                 >
                   <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
             )}
-            <p className="mt-0.5 text-[11px] text-[#6E6A60]">
+            <p className="mt-0.5 text-[11px] text-[#6E7482] dark:text-[#8E96A8]">
               Confirmed facts only · Missing details stay locked to{' '}
-              <strong className="font-medium text-[#181816]">To be confirmed</strong>
+              <strong className="font-medium text-[#111317] dark:text-[#F3F4F6]">
+                To be confirmed
+              </strong>
             </p>
           </div>
-          <span className="font-mono text-xs font-medium text-[#524F48] tabular-nums whitespace-nowrap">
+          <span className="font-mono text-xs font-medium text-[#525763] tabular-nums whitespace-nowrap dark:text-[#A1A7B5]">
             {analysis.readiness.confirmedCount}/{analysis.readiness.totalDimensions} Confirmed
           </span>
         </div>
 
-        <div className="divide-y divide-[#EEECE4]">
+        <div className="divide-y divide-[#ECEEF4] dark:divide-[#23262F]">
           {analysis.briefFields.map((field) => {
             const isEditing = editingFieldKey === field.key;
             const isConfirmed = field.status === 'confirmed';
@@ -410,31 +424,37 @@ export function BriefChecklistTab({
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-semibold text-[#181816]">{field.label}</span>
-                      <span aria-hidden="true" className="text-[#D6D2C6]">
+                      <span className="font-semibold text-[#111317] dark:text-[#F3F4F6]">
+                        {field.label}
+                      </span>
+                      <span aria-hidden="true" className="text-[#D4D8E2] dark:text-[#353A47]">
                         ·
                       </span>
                       <span
                         className={`font-medium ${
-                          isConfirmed ? 'text-emerald-800' : 'text-red-800'
+                          isConfirmed
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-red-700 dark:text-red-400'
                         }`}
                       >
                         {isConfirmed ? 'Confirmed' : 'To be confirmed'}
                       </span>
                       {field.resolvedVia === 'client_reply' && (
                         <>
-                          <span aria-hidden="true" className="text-[#D6D2C6]">
+                          <span aria-hidden="true" className="text-[#D4D8E2] dark:text-[#353A47]">
                             ·
                           </span>
-                          <span className="text-[#524F48]">From client reply</span>
+                          <span className="text-[#525763] dark:text-[#A1A7B5]">
+                            From client reply
+                          </span>
                         </>
                       )}
                       {field.resolvedVia === 'manual' && (
                         <>
-                          <span aria-hidden="true" className="text-[#D6D2C6]">
+                          <span aria-hidden="true" className="text-[#D4D8E2] dark:text-[#353A47]">
                             ·
                           </span>
-                          <span className="text-[#6E6A60]">Edited by you</span>
+                          <span className="text-[#6E7482] dark:text-[#8E96A8]">Edited by you</span>
                         </>
                       )}
                     </div>
@@ -454,14 +474,14 @@ export function BriefChecklistTab({
                             if (e.key === 'Enter') commitFieldEdit(field.key);
                             if (e.key === 'Escape') setEditingFieldKey(null);
                           }}
-                          className="w-full rounded-lg border border-[#181816] bg-white px-3 py-2 text-sm text-[#181816] focus:outline-none"
+                          className="w-full rounded-lg border border-[#111317] bg-white px-3 py-2 text-sm text-[#111317] focus:outline-none dark:border-[#9CA3AF] dark:bg-[#0E1015] dark:text-[#F3F4F6]"
                           autoFocus
                         />
                         <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => commitFieldEdit(field.key)}
-                            className="inline-flex items-center gap-1 rounded-md bg-[#181816] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2F2E2A]"
+                            className="inline-flex items-center gap-1 rounded-md bg-[#111317] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#262A34] dark:bg-[#F3F4F6] dark:text-[#111317]"
                           >
                             <Check className="h-3.5 w-3.5" aria-hidden="true" />
                             Save as Confirmed
@@ -469,7 +489,7 @@ export function BriefChecklistTab({
                           <button
                             type="button"
                             onClick={() => setEditingFieldKey(null)}
-                            className="rounded-md border border-[#E5E2D9] px-3 py-1.5 text-xs font-medium text-[#524F48] hover:bg-[#FAF9F5]"
+                            className="rounded-md border border-[#E4E6EC] px-3 py-1.5 text-xs font-medium text-[#525763] hover:bg-[#F3F4F8] dark:border-[#2A2E3A] dark:text-[#A1A7B5] dark:hover:bg-[#23262F]"
                           >
                             Cancel
                           </button>
@@ -480,7 +500,7 @@ export function BriefChecklistTab({
                                 onUpdateBriefField(field.key, TO_BE_CONFIRMED, 'to_be_confirmed');
                                 setEditingFieldKey(null);
                               }}
-                              className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-[#6E6A60] hover:text-red-800"
+                              className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-[#6E7482] hover:text-red-700 dark:text-[#8E96A8] dark:hover:text-red-400"
                             >
                               <RotateCcw className="h-3 w-3" aria-hidden="true" />
                               Reset to &ldquo;To be confirmed&rdquo;
@@ -493,14 +513,14 @@ export function BriefChecklistTab({
                         <p
                           className={`mt-1 text-sm ${
                             isConfirmed
-                              ? 'font-medium text-[#181816]'
-                              : 'font-mono text-xs text-[#78746A]'
+                              ? 'font-medium text-[#111317] dark:text-[#F3F4F6]'
+                              : 'font-mono text-xs text-[#6E7482] dark:text-[#8E96A8]'
                           }`}
                         >
                           {field.value}
                         </p>
                         {field.sourceQuote && (
-                          <p className="mt-1 font-mono text-xs text-[#6E6A60]">
+                          <p className="mt-1 font-mono text-xs text-[#6E7482] dark:text-[#8E96A8]">
                             Client said: &ldquo;{field.sourceQuote}&rdquo;
                           </p>
                         )}
@@ -513,7 +533,7 @@ export function BriefChecklistTab({
                       type="button"
                       onClick={() => startEditingField(field)}
                       aria-label={`${isConfirmed ? 'Edit' : 'Fill in'} ${field.label}`}
-                      className="rounded-md border border-[#DCD8CD] bg-white px-2.5 py-1.5 text-xs font-medium text-[#181816] hover:border-[#181816] hover:bg-[#FAF9F5] whitespace-nowrap shrink-0 no-print"
+                      className="rounded-md border border-[#D4D8E2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111317] hover:border-[#111317] hover:bg-[#F3F4F8] dark:border-[#2A2E3A] dark:bg-[#1B1E26] dark:text-[#F3F4F6] dark:hover:border-[#6E7482] whitespace-nowrap shrink-0 no-print"
                     >
                       {isConfirmed ? 'Edit' : 'Fill in'}
                     </button>
@@ -526,27 +546,29 @@ export function BriefChecklistTab({
       </div>
 
       {/* Deliverables Checklist */}
-      <div className="rounded-xl border border-[#E5E2D9] bg-white print-break-inside-avoid">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEECE4] px-4 py-3">
+      <div className="rounded-xl border border-[#E4E6EC] bg-white print-break-inside-avoid dark:border-[#262A34] dark:bg-[#15171C]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECEEF4] px-4 py-3 dark:border-[#23262F]">
           <div>
-            <h3 className="text-[13px] font-semibold text-[#181816]">Deliverables Checklist</h3>
-            <p className="mt-0.5 text-[11px] text-[#6E6A60]">
+            <h3 className="text-[13px] font-semibold text-[#111317] dark:text-[#F3F4F6]">
+              Deliverables Checklist
+            </h3>
+            <p className="mt-0.5 text-[11px] text-[#6E7482] dark:text-[#8E96A8]">
               Check off confirmed work and track open items waiting on the client
             </p>
           </div>
-          <span className="font-mono text-xs text-[#5D5A52] tabular-nums">
+          <span className="font-mono text-xs text-[#525763] tabular-nums dark:text-[#A1A7B5]">
             {analysis.deliverables.filter((d) => d.completed).length}/{analysis.deliverables.length}{' '}
             checked
           </span>
         </div>
 
-        <ul className="divide-y divide-[#EEECE4]">
+        <ul className="divide-y divide-[#ECEEF4] dark:divide-[#23262F]">
           {analysis.deliverables.map((item) => {
             const isEditingDel = editingDelId === item.id;
             return (
               <li
                 key={item.id}
-                className="flex items-start justify-between gap-3 px-4 py-2.5 hover:bg-[#FCFBF8]"
+                className="flex items-start justify-between gap-3 px-4 py-2.5 hover:bg-[#F8F9FB] dark:hover:bg-[#1B1E26]"
               >
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                   <input
@@ -554,7 +576,7 @@ export function BriefChecklistTab({
                     checked={item.completed}
                     onChange={() => onToggleDeliverable(item.id)}
                     aria-label={`Mark deliverable "${item.text}" complete`}
-                    className="mt-1 h-4 w-4 shrink-0 rounded border-[#C8C3B6] text-[#181816] focus:ring-[#181816]"
+                    className="mt-1 h-4 w-4 shrink-0 rounded border-[#C5CAD6] text-[#111317] focus:ring-[#111317] dark:border-[#353A47] dark:bg-[#0E1015]"
                   />
                   <div className="min-w-0 flex-1">
                     {isEditingDel ? (
@@ -571,7 +593,7 @@ export function BriefChecklistTab({
                             if (e.key === 'Escape') setEditingDelId(null);
                           }}
                           aria-label="Edit deliverable item"
-                          className="w-full rounded-md border border-[#181816] px-2.5 py-1 text-sm text-[#181816] focus:outline-none"
+                          className="w-full rounded-md border border-[#111317] bg-white px-2.5 py-1 text-sm text-[#111317] focus:outline-none dark:border-[#9CA3AF] dark:bg-[#0E1015] dark:text-[#F3F4F6]"
                           autoFocus
                         />
                         <button
@@ -582,7 +604,7 @@ export function BriefChecklistTab({
                             }
                             setEditingDelId(null);
                           }}
-                          className="rounded-md bg-[#181816] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#2F2E2A]"
+                          className="rounded-md bg-[#111317] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#262A34] dark:bg-[#F3F4F6] dark:text-[#111317]"
                         >
                           Save
                         </button>
@@ -591,15 +613,19 @@ export function BriefChecklistTab({
                       <>
                         <p
                           className={`text-sm ${
-                            item.completed ? 'text-[#9A9589] line-through' : 'text-[#181816]'
+                            item.completed
+                              ? 'text-[#8E96A8] line-through dark:text-[#6E7482]'
+                              : 'text-[#111317] dark:text-[#F3F4F6]'
                           }`}
                         >
                           {item.text}
                         </p>
-                        <p className="mt-0.5 text-xs text-[#6E6A60]">
+                        <p className="mt-0.5 text-xs text-[#6E7482] dark:text-[#8E96A8]">
                           <span
                             className={`font-medium ${
-                              item.status === 'confirmed' ? 'text-emerald-800' : 'text-amber-800'
+                              item.status === 'confirmed'
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-amber-700 dark:text-amber-400'
                             }`}
                           >
                             {item.status === 'confirmed' ? 'Confirmed' : 'To be confirmed'}
@@ -625,7 +651,7 @@ export function BriefChecklistTab({
                         setDelDraftText(item.text);
                       }}
                       aria-label={`Edit deliverable "${item.text}"`}
-                      className="rounded p-1.5 text-[#8A8579] hover:bg-[#F2F0EA] hover:text-[#181816]"
+                      className="rounded p-1.5 text-[#6E7482] hover:bg-[#ECEEF4] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:bg-[#23262F] dark:hover:text-[#F3F4F6]"
                     >
                       <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -633,7 +659,7 @@ export function BriefChecklistTab({
                       type="button"
                       onClick={() => onDeleteDeliverable(item.id)}
                       aria-label={`Remove deliverable "${item.text}"`}
-                      className="rounded p-1.5 text-[#8A8579] hover:bg-red-50 hover:text-red-800"
+                      className="rounded p-1.5 text-[#6E7482] hover:bg-red-50 hover:text-red-700 dark:text-[#8E96A8] dark:hover:bg-red-500/15 dark:hover:text-red-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -652,7 +678,7 @@ export function BriefChecklistTab({
             onAddDeliverable(newDeliverableText.trim(), newDeliverableStatus);
             setNewDeliverableText('');
           }}
-          className="flex flex-col gap-2 border-t border-[#EEECE4] bg-[#FAF9F5] px-5 py-3.5 sm:flex-row sm:items-center no-print"
+          className="flex flex-col gap-2 border-t border-[#ECEEF4] bg-[#F8F9FB] px-5 py-3.5 sm:flex-row sm:items-center no-print dark:border-[#23262F] dark:bg-[#1B1E26]"
         >
           <label htmlFor="new-deliverable-input" className="sr-only">
             Add a deliverable item
@@ -663,7 +689,7 @@ export function BriefChecklistTab({
             value={newDeliverableText}
             onChange={(e) => setNewDeliverableText(e.target.value)}
             placeholder="Add a deliverable or confirmation step…"
-            className="min-w-0 flex-1 rounded-lg border border-[#DCD8CD] bg-white px-3 py-2 text-sm text-[#181816] placeholder:text-[#9A9589] focus:border-[#181816] focus:outline-none"
+            className="min-w-0 flex-1 rounded-lg border border-[#D4D8E2] bg-white px-3 py-2 text-sm text-[#111317] placeholder:text-[#8E96A8] focus:border-[#111317] focus:outline-none dark:border-[#2A2E3A] dark:bg-[#0E1015] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-[#9CA3AF]"
           />
           <select
             aria-label="New deliverable status"
@@ -671,7 +697,7 @@ export function BriefChecklistTab({
             onChange={(e) =>
               setNewDeliverableStatus(e.target.value as 'confirmed' | 'to_be_confirmed')
             }
-            className="rounded-lg border border-[#DCD8CD] bg-white px-2.5 py-2 text-xs font-medium text-[#3D3B35] focus:border-[#181816] focus:outline-none"
+            className="rounded-lg border border-[#D4D8E2] bg-white px-2.5 py-2 text-xs font-medium text-[#3D424D] focus:border-[#111317] focus:outline-none dark:border-[#2A2E3A] dark:bg-[#0E1015] dark:text-[#D1D5DB] dark:focus:border-[#9CA3AF]"
           >
             <option value="to_be_confirmed">To be confirmed</option>
             <option value="confirmed">Confirmed</option>
@@ -679,7 +705,7 @@ export function BriefChecklistTab({
           <button
             type="submit"
             disabled={!newDeliverableText.trim()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#181816] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#2F2E2A] disabled:opacity-40 whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#111317] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#262A34] disabled:opacity-40 dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             Add Item

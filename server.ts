@@ -8,6 +8,13 @@ import {
   reconcileClientReplyWithGemini,
   runHybridGeminiPipeline,
 } from './src/server/geminiAgent';
+import {
+  getCachedActiveGroqModel,
+  hasGroqApiKey,
+  reconcileClientReplyWithGroq,
+  runHybridGroqPipeline,
+  warmGroqModels,
+} from './src/server/groqAgent';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,6 +25,14 @@ const RATE_LIMIT_MAX_REQUESTS = 30;
 
 // Stateless in-memory sliding-window per-IP rate limiter
 const ipRequestTimestamps = new Map<string, number[]>();
+
+function hasGeminiApiKey(): boolean {
+  return Boolean(
+    process.env.GEMINI_API_KEY &&
+      process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY' &&
+      process.env.GEMINI_API_KEY.trim().length >= 8,
+  );
+}
 
 function apiRateLimiter(req: Request, res: Response, next: NextFunction): void {
   const ip =
@@ -57,7 +72,7 @@ function extractReadableErrorMessage(rawMsg: string): string {
   return rawMsg;
 }
 
-function classifyGeminiError(err: unknown): { status: number; message: string; code: string } {
+function classifyAiError(err: unknown): { status: number; message: string; code: string } {
   const e = err as { status?: number; statusCode?: number; code?: string; message?: string };
   const rawMsg = e?.message || 'An unexpected error occurred during analysis.';
   const cleanMsg = extractReadableErrorMessage(rawMsg);
@@ -65,19 +80,26 @@ function classifyGeminiError(err: unknown): { status: number; message: string; c
   if (e?.code === 'API_KEY_MISSING') {
     return { status: 503, message: cleanMsg, code: 'API_KEY_MISSING' };
   }
-  if (rawMsg.includes('API_KEY_INVALID') || rawMsg.includes('PERMISSION_DENIED') || e?.status === 403) {
+  if (
+    e?.code === 'API_KEY_INVALID' ||
+    rawMsg.includes('API_KEY_INVALID') ||
+    rawMsg.includes('PERMISSION_DENIED') ||
+    rawMsg.includes('Invalid API Key') ||
+    e?.status === 401 ||
+    e?.status === 403
+  ) {
     return {
       status: 403,
       message:
-        'AI key was rejected. Check your API key in Settings > Secrets, or use Quick check (Instant) instead.',
+        'AI key was rejected. Check your GROQ_API_KEY in Settings > Secrets, or use Quick check (Instant) instead.',
       code: 'API_KEY_INVALID',
     };
   }
-  if (rawMsg.includes('RESOURCE_EXHAUSTED') || e?.status === 429) {
+  if (rawMsg.includes('RESOURCE_EXHAUSTED') || rawMsg.includes('rate_limit') || e?.status === 429) {
     return {
       status: 429,
       message:
-        'AI usage limit reached. Check billing/quota in Settings > Secrets, or run Quick check (Instant).',
+        'AI usage limit reached. Retry in a few seconds, or run Quick check (Instant).',
       code: 'QUOTA_EXCEEDED',
     };
   }
@@ -102,13 +124,14 @@ async function startServer() {
   app.use(express.json({ limit: '64kb' }));
 
   app.get('/api/health', (_req, res) => {
+    const groqReady = hasGroqApiKey();
+    const geminiReady = hasGeminiApiKey();
     res.json({
       status: 'ok',
-      hasGeminiKey: Boolean(
-        process.env.GEMINI_API_KEY &&
-          process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY' &&
-          process.env.GEMINI_API_KEY.trim().length >= 8,
-      ),
+      hasGroqKey: groqReady,
+      hasGeminiKey: geminiReady,
+      activeProvider: groqReady ? 'groq' : geminiReady ? 'gemini' : 'offline_ml',
+      groqModel: getCachedActiveGroqModel(),
     });
   });
 
@@ -136,15 +159,33 @@ async function startServer() {
     }
 
     try {
-      const analysis = await runHybridGeminiPipeline({
-        rawRequest,
-        domainLens,
-        piiRedacted,
-        piiRedactionCount,
-      });
+      const payload = { rawRequest, domainLens, piiRedacted, piiRedactionCount };
+      if (hasGroqApiKey()) {
+        try {
+          const analysis = await runHybridGroqPipeline(payload);
+          res.json(analysis);
+          return;
+        } catch (groqErr) {
+          if (hasGeminiApiKey()) {
+            const analysis = await runHybridGeminiPipeline(payload);
+            res.json(analysis);
+            return;
+          }
+          throw groqErr;
+        }
+      }
+
+      if (hasGeminiApiKey()) {
+        const analysis = await runHybridGeminiPipeline(payload);
+        res.json(analysis);
+        return;
+      }
+
+      // Neither cloud key configured: run instant deterministic ML engine cleanly so the workflow never stalls
+      const analysis = runOfflineBriefEngine(payload);
       res.json(analysis);
     } catch (err) {
-      const mapped = classifyGeminiError(err);
+      const mapped = classifyAiError(err);
       res.status(mapped.status).json({
         error: mapped.message,
         code: mapped.code,
@@ -172,14 +213,43 @@ async function startServer() {
     }
 
     try {
-      const result = await reconcileClientReplyWithGemini({
-        originalRequest,
-        replyText,
-        openDimensions,
-      });
+      if (hasGroqApiKey()) {
+        try {
+          const result = await reconcileClientReplyWithGroq({
+            originalRequest,
+            replyText,
+            openDimensions,
+          });
+          res.json(result);
+          return;
+        } catch (groqErr) {
+          if (hasGeminiApiKey()) {
+            const result = await reconcileClientReplyWithGemini({
+              originalRequest,
+              replyText,
+              openDimensions,
+            });
+            res.json(result);
+            return;
+          }
+          throw groqErr;
+        }
+      }
+
+      if (hasGeminiApiKey()) {
+        const result = await reconcileClientReplyWithGemini({
+          originalRequest,
+          replyText,
+          openDimensions,
+        });
+        res.json(result);
+        return;
+      }
+
+      const result = runOfflineReplyReconciliation(replyText, openDimensions);
       res.json(result);
     } catch (err) {
-      const mapped = classifyGeminiError(err);
+      const mapped = classifyAiError(err);
       res.status(mapped.status).json({
         error: mapped.message,
         code: mapped.code,
@@ -205,6 +275,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
+    warmGroqModels();
     console.log(`BriefReady server running at http://localhost:${PORT}`);
   });
 }
