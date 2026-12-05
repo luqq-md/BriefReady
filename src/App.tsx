@@ -548,26 +548,6 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => handleOpenNewReview()}
-              aria-current={page === 'new' ? 'page' : undefined}
-              className={`relative hidden py-3 transition-colors whitespace-nowrap shrink-0 sm:inline-block ${
-                page === 'new'
-                  ? 'text-[#181816]'
-                  : 'text-[#5D5A52] hover:text-[#181816]'
-              }`}
-            >
-              New review
-              {page === 'new' && (
-                <motion.span
-                  layoutId="top-nav-indicator"
-                  transition={{ type: 'spring', stiffness: 520, damping: 40 }}
-                  className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#181816]"
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-            <button
-              type="button"
               onClick={() => setPage('results')}
               aria-current={page === 'results' ? 'page' : undefined}
               className={`relative py-3 transition-colors whitespace-nowrap shrink-0 ${
@@ -886,38 +866,38 @@ export default function App() {
                 )}
                 </AnimatePresence>
 
-                {/* Segmented Review Tab Bar */}
+                {/* Clean Editorial Underline Tab Bar */}
                 <div
                   role="tablist"
                   aria-label="Brief review sections"
-                  className="flex items-center gap-1 overflow-x-auto rounded-lg bg-[#EDEAE1] p-1 no-print"
+                  className="flex items-center gap-5 overflow-x-auto border-b border-[#E5E2D9] no-print"
                 >
                   <button
                     type="button"
                     role="tab"
                     aria-selected={activeTab === 'audit'}
                     onClick={() => setActiveTab('audit')}
-                    className={`relative flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                       activeTab === 'audit'
-                        ? 'text-[#181816]'
-                        : 'text-[#5D5A52] hover:text-[#181816]'
+                        ? 'text-[#141413]'
+                        : 'text-[#6A665D] hover:text-[#141413]'
                     }`}
                   >
-                    {activeTab === 'audit' && (
-                      <motion.span
-                        layoutId="review-tab-thumb"
-                        transition={{ type: 'spring', stiffness: 520, damping: 38 }}
-                        className="absolute inset-0 rounded-md bg-white shadow-xs"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span className="relative z-10">
-                      Problems &amp; Solutions ·{' '}
-                      <span className="font-mono tabular-nums">
+                    <span>
+                      Problems &amp; Solutions{' '}
+                      <span className="ml-1 font-mono text-[11px] text-[#7A756B] tabular-nums">
                         {activeDraft.tensions.length +
                           activeDraft.auditItems.filter((i) => i.status !== 'confirmed').length}
                       </span>
                     </span>
+                    {activeTab === 'audit' && (
+                      <motion.span
+                        layoutId="review-tab-underline"
+                        transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+                        className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#141413]"
+                        aria-hidden="true"
+                      />
+                    )}
                   </button>
 
                   <button
@@ -925,21 +905,21 @@ export default function App() {
                     role="tab"
                     aria-selected={activeTab === 'brief'}
                     onClick={() => setActiveTab('brief')}
-                    className={`relative flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                       activeTab === 'brief'
-                        ? 'text-[#181816]'
-                        : 'text-[#5D5A52] hover:text-[#181816]'
+                        ? 'text-[#141413]'
+                        : 'text-[#6A665D] hover:text-[#141413]'
                     }`}
                   >
+                    <span>Brief &amp; Checklist</span>
                     {activeTab === 'brief' && (
                       <motion.span
-                        layoutId="review-tab-thumb"
-                        transition={{ type: 'spring', stiffness: 520, damping: 38 }}
-                        className="absolute inset-0 rounded-md bg-white shadow-xs"
+                        layoutId="review-tab-underline"
+                        transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+                        className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#141413]"
                         aria-hidden="true"
                       />
                     )}
-                    <span className="relative z-10">Brief &amp; Checklist</span>
                   </button>
 
                   <button
@@ -947,26 +927,26 @@ export default function App() {
                     role="tab"
                     aria-selected={activeTab === 'questions'}
                     onClick={() => setActiveTab('questions')}
-                    className={`relative flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                       activeTab === 'questions'
-                        ? 'text-[#181816]'
-                        : 'text-[#5D5A52] hover:text-[#181816]'
+                        ? 'text-[#141413]'
+                        : 'text-[#6A665D] hover:text-[#141413]'
                     }`}
                   >
-                    {activeTab === 'questions' && (
-                      <motion.span
-                        layoutId="review-tab-thumb"
-                        transition={{ type: 'spring', stiffness: 520, damping: 38 }}
-                        className="absolute inset-0 rounded-md bg-white shadow-xs"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span className="relative z-10">
-                      Questions ·{' '}
-                      <span className="font-mono tabular-nums">
+                    <span>
+                      Questions{' '}
+                      <span className="ml-1 font-mono text-[11px] text-[#7A756B] tabular-nums">
                         {activeDraft.questions.filter((q) => q.included).length}
                       </span>
                     </span>
+                    {activeTab === 'questions' && (
+                      <motion.span
+                        layoutId="review-tab-underline"
+                        transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+                        className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#141413]"
+                        aria-hidden="true"
+                      />
+                    )}
                   </button>
 
                   <button
@@ -974,21 +954,21 @@ export default function App() {
                     role="tab"
                     aria-selected={activeTab === 'proof'}
                     onClick={() => setActiveTab('proof')}
-                    className={`relative flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                       activeTab === 'proof'
-                        ? 'text-[#181816]'
-                        : 'text-[#5D5A52] hover:text-[#181816]'
+                        ? 'text-[#141413]'
+                        : 'text-[#6A665D] hover:text-[#141413]'
                     }`}
                   >
+                    <span>Proof · vs. AI</span>
                     {activeTab === 'proof' && (
                       <motion.span
-                        layoutId="review-tab-thumb"
-                        transition={{ type: 'spring', stiffness: 520, damping: 38 }}
-                        className="absolute inset-0 rounded-md bg-white shadow-xs"
+                        layoutId="review-tab-underline"
+                        transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+                        className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#141413]"
                         aria-hidden="true"
                       />
                     )}
-                    <span className="relative z-10">Proof · vs. AI</span>
                   </button>
                 </div>
 

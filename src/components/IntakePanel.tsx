@@ -178,50 +178,50 @@ export function IntakePanel({
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                 data-testid="live-xray-bar"
-                className="mt-4 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] px-4 py-3"
+                className="studio-obsidian mt-4 rounded-xl border border-[#2C2B26] bg-[#161614] px-4 py-3 text-[#F4F2EC]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
                   <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-xs">
-                    <span className="text-[11px] font-medium text-[#6E6A60]">Live preview</span>
-                    <span aria-hidden="true" className="text-[#D6D2C6]">
+                    <span className="text-[11px] font-medium text-[#9E998D]">Live preview</span>
+                    <span aria-hidden="true" className="text-white/20">
                       ·
                     </span>
                     <span
                       className={`font-mono font-semibold tabular-nums ${
                         liveXRay.grade.letter === 'A' || liveXRay.grade.letter === 'B'
-                          ? 'text-emerald-800'
+                          ? 'text-emerald-300'
                           : liveXRay.grade.letter === 'C'
-                            ? 'text-amber-800'
-                            : 'text-red-800'
+                            ? 'text-amber-300'
+                            : 'text-red-300'
                       }`}
                     >
                       Grade {liveXRay.grade.letter} ({liveXRay.grade.score}/100)
                     </span>
-                    <span aria-hidden="true" className="text-[#D6D2C6]">
+                    <span aria-hidden="true" className="text-white/20">
                       ·
                     </span>
-                    <span className="text-[#3D3B35]">
-                      <strong className="font-mono font-semibold text-[#181816] tabular-nums">
+                    <span className="text-[#D6D2C8]">
+                      <strong className="font-mono font-semibold text-white tabular-nums">
                         {liveXRay.confirmedCount}/{liveXRay.totalDimensions}
                       </strong>{' '}
                       essentials spotted
                     </span>
                   </div>
 
-                  <span className="text-[11px] text-[#6E6A60]">{liveXRay.grade.verdict}</span>
+                  <span className="text-[11px] text-[#B5B0A4]">{liveXRay.grade.verdict}</span>
                 </div>
 
                 {liveXRay.vagueTerms.length > 0 && (
-                  <p className="mt-1.5 text-xs text-[#524F48]">
+                  <p className="mt-1.5 text-xs text-[#C8C3B8]">
                     Vague words spotted:{' '}
-                    <span className="font-mono text-amber-900">
+                    <span className="font-mono text-amber-300">
                       {liveXRay.vagueTerms.map((t) => `“${t}”`).join(', ')}
                     </span>
                   </p>
                 )}
 
                 {liveXRay.tensionCount > 0 && liveXRay.topTensionTitle && (
-                  <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-800">
+                  <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-300">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     Scope clash detected: {liveXRay.topTensionTitle}
                   </p>
