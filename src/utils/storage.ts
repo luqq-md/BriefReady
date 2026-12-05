@@ -1,0 +1,77 @@
+import type { BriefAnalysis } from '../engine/types';
+
+const STORAGE_KEY = 'briefready_workspace_v1';
+
+export interface PersistedWorkspace {
+  drafts: BriefAnalysis[];
+  activeDraftId: string | null;
+}
+
+export function loadWorkspace(): PersistedWorkspace {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { drafts: [], activeDraftId: null };
+    const parsed = JSON.parse(raw) as Partial<PersistedWorkspace>;
+    const drafts = Array.isArray(parsed.drafts) ? parsed.drafts : [];
+    const activeDraftId =
+      typeof parsed.activeDraftId === 'string' && drafts.some((d) => d.id === parsed.activeDraftId)
+        ? parsed.activeDraftId
+        : null;
+    return { drafts, activeDraftId };
+  } catch {
+    return { drafts: [], activeDraftId: null };
+  }
+}
+
+export function saveWorkspace(state: PersistedWorkspace): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+export function clearWorkspaceStorage(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore errors
+  }
+}
+
+export async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fallback below
+  }
+
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+export function downloadTextFile(filename: string, content: string, mime = 'text/markdown'): void {
+  const blob = new Blob([content], { type: `${mime};charset=utf-8` });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}

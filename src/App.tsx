@@ -1,0 +1,1136 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, CheckCircle2, X } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { AuditTab, type AuditFilter } from './components/AuditTab';
+import { BenchmarkSuiteView } from './components/BenchmarkSuiteView';
+import { BriefChecklistTab } from './components/BriefChecklistTab';
+import { HallucinationProofTab } from './components/HallucinationProofTab';
+import { HowItWorksView } from './components/HowItWorksView';
+import { IntakePanel } from './components/IntakePanel';
+import { PinnedRequestPane } from './components/PinnedRequestPane';
+import { QuestionsTab } from './components/QuestionsTab';
+import { ReadinessBar } from './components/ReadinessBar';
+import { ReviewsHomeView } from './components/ReviewsHomeView';
+import { buildPreSeededSampleReviews, gradeBrief, type BriefLetterGrade } from './engine/grader';
+import { computeReadiness, TO_BE_CONFIRMED } from './engine/groundingVerifier';
+import { redactPii } from './engine/piiRedactor';
+import { BUILT_IN_SAMPLES } from './engine/samples';
+import {
+  CORE_BRIEF_DIMENSIONS,
+  type AuditItem,
+  type BriefAnalysis,
+  type BriefDimensionKey,
+  type DomainLensOption,
+  type ReplyReconciliationResult,
+} from './engine/types';
+import { clearWorkspaceStorage, loadWorkspace, saveWorkspace } from './utils/storage';
+
+type AppPage = 'reviews' | 'new' | 'review' | 'results' | 'how';
+type ReviewTab = 'audit' | 'brief' | 'questions' | 'proof';
+
+interface GradeJumpState {
+  draftId: string;
+  beforeLetter: BriefLetterGrade;
+  beforeScore: number;
+  afterLetter: BriefLetterGrade;
+  afterScore: number;
+  resolvedCount: number;
+}
+
+const STAGE_LABELS = [
+  'Checking message clarity…',
+  'Pulling out confirmed facts…',
+  'Verifying every exact quote…',
+];
+
+export default function App() {
+  const initialPersisted = useMemo(() => loadWorkspace(), []);
+  const shouldAutostart = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('autostart') === '1';
+  }, []);
+
+  const [drafts, setDrafts] = useState<BriefAnalysis[]>(() => {
+    if (shouldAutostart && initialPersisted.drafts.length === 0) {
+      const sample = buildPreSeededSampleReviews()[0];
+      return sample ? [sample.analysis] : [];
+    }
+    return initialPersisted.drafts;
+  });
+
+  const [activeDraftId, setActiveDraftId] = useState<string | null>(() => {
+    if (shouldAutostart) {
+      if (initialPersisted.activeDraftId) return initialPersisted.activeDraftId;
+      if (initialPersisted.drafts[0]) return initialPersisted.drafts[0].id;
+      const sample = buildPreSeededSampleReviews()[0];
+      return sample ? sample.analysis.id : null;
+    }
+    return initialPersisted.activeDraftId;
+  });
+
+  const [page, setPage] = useState<AppPage>(() => (shouldAutostart ? 'review' : 'reviews'));
+
+  // Intake controls
+  const [briefTitle, setBriefTitle] = useState('');
+  const [rawText, setRawText] = useState('');
+  const [domainLens, setDomainLens] = useState<DomainLensOption>('Auto');
+  const [redactPiiEnabled, setRedactPiiEnabled] = useState(false);
+
+  // Async pipeline state
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [stageIdx, setStageIdx] = useState(0);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [canFallbackOffline, setCanFallbackOffline] = useState(false);
+
+  // Review workspace UI state
+  const [activeTab, setActiveTab] = useState<ReviewTab>('audit');
+  const [auditFilter, setAuditFilter] = useState<AuditFilter>('all');
+  const [activeAuditId, setActiveAuditId] = useState<string | null>(null);
+  const [focusedDimension, setFocusedDimension] = useState<BriefDimensionKey | null>(null);
+
+  // Client reply reconciliation state
+  const [showReplyDrawer, setShowReplyDrawer] = useState(false);
+  const [isReconcilingReply, setIsReconcilingReply] = useState(false);
+  const [replyError, setReplyError] = useState<string | null>(null);
+  const [replyNotice, setReplyNotice] = useState<string | null>(null);
+  const [gradeJump, setGradeJump] = useState<GradeJumpState | null>(null);
+
+  const activeDraft = useMemo(
+    () => drafts.find((d) => d.id === activeDraftId) ?? null,
+    [drafts, activeDraftId],
+  );
+
+  // Persist workspace to browser localStorage automatically
+  useEffect(() => {
+    saveWorkspace({ drafts, activeDraftId });
+  }, [drafts, activeDraftId]);
+
+  // Cycle stage copy while analyzing
+  useEffect(() => {
+    if (!isAnalyzing) {
+      setStageIdx(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setStageIdx((prev) => (prev + 1) % STAGE_LABELS.length);
+    }, 900);
+    return () => window.clearInterval(timer);
+  }, [isAnalyzing]);
+
+  const mutateActiveDraft = useCallback(
+    (updater: (current: BriefAnalysis) => BriefAnalysis) => {
+      if (!activeDraftId) return;
+      setDrafts((prev) =>
+        prev.map((d) => {
+          if (d.id !== activeDraftId) return d;
+          const next = updater(d);
+          const unclearCount = next.auditItems.filter((i) => i.status === 'unclear').length;
+          return {
+            ...next,
+            updatedAt: new Date().toISOString(),
+            readiness: computeReadiness(
+              next.briefFields,
+              next.mlSummary.overallAmbiguityScore,
+              unclearCount,
+            ),
+          };
+        }),
+      );
+    },
+    [activeDraftId],
+  );
+
+  const openSampleOrEvaluatedAnalysis = useCallback(
+    (analysis: BriefAnalysis, options?: { openReplyDrawer?: boolean; resetSample?: boolean }) => {
+      setDrafts((prev) => {
+        const exists = prev.some((d) => d.id === analysis.id);
+        if (exists) {
+          return options?.resetSample
+            ? prev.map((d) => (d.id === analysis.id ? analysis : d))
+            : prev;
+        }
+        return [analysis, ...prev.slice(0, 24)];
+      });
+      setActiveDraftId(analysis.id);
+      setErrorMessage(null);
+      setReplyError(null);
+      setReplyNotice(null);
+      setGradeJump(null);
+      setAuditFilter('all');
+      setActiveAuditId(null);
+      setFocusedDimension(null);
+
+      if (options?.openReplyDrawer) {
+        setActiveTab('brief');
+        setShowReplyDrawer(true);
+      } else {
+        setActiveTab('audit');
+        setShowReplyDrawer(false);
+      }
+      setPage('review');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [],
+  );
+
+  const executeAnalysis = useCallback(
+    async (
+      inputText: string,
+      lens: DomainLensOption,
+      mode: 'hybrid' | 'offline_ml',
+      applyPiiMask: boolean,
+      customTitle?: string,
+      replaceDraftId?: string,
+    ) => {
+      const trimmed = inputText.trim();
+      if (trimmed.length < 3) {
+        setErrorMessage('Please paste a client project request before running a review.');
+        setCanFallbackOffline(false);
+        return;
+      }
+
+      setIsAnalyzing(true);
+      setErrorMessage(null);
+      setCanFallbackOffline(false);
+      setReplyNotice(null);
+      setReplyError(null);
+
+      let payloadText = trimmed;
+      let piiRedactionCount = 0;
+      if (applyPiiMask) {
+        const redacted = redactPii(trimmed);
+        payloadText = redacted.redactedText;
+        piiRedactionCount = redacted.redactionCount;
+      }
+
+      try {
+        const response = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            rawRequest: payloadText,
+            domainLens: lens,
+            mode,
+            piiRedacted: applyPiiMask && piiRedactionCount > 0,
+            piiRedactionCount,
+          }),
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          setErrorMessage(data?.error || 'Could not analyze request. Please try again.');
+          setCanFallbackOffline(Boolean(data?.canFallbackOffline));
+          return;
+        }
+
+        const analysis = data as BriefAnalysis;
+        const finalAnalysis: BriefAnalysis = {
+          ...analysis,
+          id: replaceDraftId ?? analysis.id,
+          title: customTitle?.trim() ? customTitle.trim() : analysis.title,
+        };
+
+        setDrafts((prev) => {
+          if (replaceDraftId && prev.some((d) => d.id === replaceDraftId)) {
+            return prev.map((d) => (d.id === replaceDraftId ? finalAnalysis : d));
+          }
+          return [finalAnalysis, ...prev.slice(0, 24)];
+        });
+        setActiveDraftId(finalAnalysis.id);
+        setActiveTab('audit');
+        setAuditFilter('all');
+        setActiveAuditId(null);
+        setFocusedDimension(null);
+        setShowReplyDrawer(false);
+        setPage('review');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch {
+        setErrorMessage(
+          'Could not reach the server. You can retry or run the instant offline check.',
+        );
+        setCanFallbackOffline(true);
+      } finally {
+        setIsAnalyzing(false);
+      }
+    },
+    [],
+  );
+
+  // Bi-directional highlight sync: Left Pinned Request -> Right Audit Card
+  const handleSelectSpanFromRequest = useCallback((auditId: string) => {
+    setActiveAuditId(auditId);
+    setActiveTab('audit');
+    setAuditFilter('all');
+    window.setTimeout(() => {
+      const el = document.getElementById(`audit-card-${auditId}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+  }, []);
+
+  // Bi-directional highlight sync: Right Audit Quote -> Left Pinned Request Span
+  const handleSelectAuditItem = useCallback((item: AuditItem) => {
+    setActiveAuditId(item.id);
+    window.setTimeout(() => {
+      const el = document.getElementById(`request-span-${item.id}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.focus({ preventScroll: true });
+    }, 30);
+  }, []);
+
+  const handleResolveInBrief = useCallback((dimensionKey?: BriefDimensionKey) => {
+    setActiveTab('brief');
+    if (dimensionKey) {
+      setFocusedDimension(null);
+      window.setTimeout(() => setFocusedDimension(dimensionKey), 30);
+    }
+  }, []);
+
+  const handleUpdateBriefField = useCallback(
+    (key: BriefDimensionKey, value: string, status: 'confirmed' | 'to_be_confirmed') => {
+      mutateActiveDraft((curr) => {
+        const dimMeta = CORE_BRIEF_DIMENSIONS.find((d) => d.key === key);
+        let updatedAudit = curr.auditItems;
+        if (status === 'confirmed') {
+          updatedAudit = curr.auditItems.filter(
+            (a) => !(a.status === 'missing' && a.dimensionKey === key),
+          );
+        } else {
+          const hasMissing = curr.auditItems.some(
+            (a) => a.status === 'missing' && a.dimensionKey === key,
+          );
+          if (!hasMissing && dimMeta) {
+            updatedAudit = [
+              ...curr.auditItems,
+              {
+                id: `audit-missing-${key}-${Date.now()}`,
+                status: 'missing',
+                dimensionKey: key,
+                category: dimMeta.label,
+                title: `${dimMeta.label} is missing`,
+                detail: dimMeta.description,
+                verified: true,
+              },
+            ];
+          }
+        }
+
+        return {
+          ...curr,
+          auditItems: updatedAudit,
+          briefFields: curr.briefFields.map((f) =>
+            f.key === key
+              ? {
+                  ...f,
+                  value: status === 'to_be_confirmed' ? TO_BE_CONFIRMED : value,
+                  status,
+                  sourceQuote: status === 'to_be_confirmed' ? undefined : f.sourceQuote,
+                  resolvedVia: status === 'to_be_confirmed' ? undefined : 'manual',
+                }
+              : f,
+          ),
+          questions: curr.questions.map((q) =>
+            q.dimensionKey === key ? { ...q, included: status === 'to_be_confirmed' } : q,
+          ),
+        };
+      });
+    },
+    [mutateActiveDraft],
+  );
+
+  const handleReconcileReply = useCallback(
+    async (replyText: string, mode: 'hybrid' | 'offline_ml') => {
+      if (!activeDraft) return;
+      const openDimensions = activeDraft.briefFields
+        .filter((f) => f.status === 'to_be_confirmed')
+        .map((f) => f.key);
+
+      if (openDimensions.length === 0) return;
+
+      setIsReconcilingReply(true);
+      setReplyError(null);
+      setReplyNotice(null);
+
+      try {
+        const res = await fetch('/api/reconcile-reply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            originalRequest: activeDraft.originalRequest,
+            replyText,
+            openDimensions,
+            mode,
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          setReplyError(
+            data?.error || 'Could not read that reply. Try Update instantly (Offline).',
+          );
+          return;
+        }
+
+        const result = data as ReplyReconciliationResult;
+        if (result.resolutions.length === 0 && result.newDeliverables.length === 0) {
+          setReplyNotice(
+            'No new concrete answers were found in that reply — open details stayed safely locked to To be confirmed.',
+          );
+          return;
+        }
+
+        const beforeGrade = gradeBrief(activeDraft);
+        const resolutionMap = new Map(result.resolutions.map((r) => [r.dimensionKey, r]));
+        const resolvedKeySet = new Set(result.resolutions.map((r) => r.dimensionKey));
+
+        const previewFields = activeDraft.briefFields.map((field) => {
+          const match = resolutionMap.get(field.key);
+          if (!match) return field;
+          return {
+            ...field,
+            value: match.value,
+            status: 'confirmed' as const,
+            sourceQuote: match.sourceQuote,
+            span: match.span,
+            resolvedVia: 'client_reply' as const,
+          };
+        });
+        const previewAudit = activeDraft.auditItems.filter(
+          (a) => !(a.status === 'missing' && a.dimensionKey && resolvedKeySet.has(a.dimensionKey)),
+        );
+        const previewUnclearCount = previewAudit.filter((i) => i.status === 'unclear').length;
+        const afterGrade = gradeBrief({
+          ...activeDraft,
+          briefFields: previewFields,
+          auditItems: previewAudit,
+          readiness: computeReadiness(
+            previewFields,
+            activeDraft.mlSummary.overallAmbiguityScore,
+            previewUnclearCount,
+          ),
+        });
+
+        mutateActiveDraft((curr) => {
+          const updatedFields = curr.briefFields.map((field) => {
+            const match = resolutionMap.get(field.key);
+            if (!match) return field;
+            return {
+              ...field,
+              value: match.value,
+              status: 'confirmed' as const,
+              sourceQuote: match.sourceQuote,
+              span: match.span,
+              resolvedVia: 'client_reply' as const,
+            };
+          });
+
+          // Remove resolved Missing audit items
+          const updatedAudit = curr.auditItems.filter(
+            (a) => !(a.status === 'missing' && a.dimensionKey && resolvedKeySet.has(a.dimensionKey)),
+          );
+
+          const addedDeliverables = result.newDeliverables.map((nd, i) => ({
+            id: `del-reply-${Date.now()}-${i}`,
+            text: nd.text,
+            status: 'confirmed' as const,
+            completed: false,
+            sourceQuote: nd.sourceQuote,
+          }));
+
+          // Uncheck clarification questions whose dimensions have now been confirmed
+          const updatedQuestions = curr.questions.map((q) =>
+            q.dimensionKey && resolvedKeySet.has(q.dimensionKey)
+              ? { ...q, included: false }
+              : q,
+          );
+
+          return {
+            ...curr,
+            briefFields: updatedFields,
+            auditItems: updatedAudit,
+            questions: updatedQuestions,
+            deliverables: [...curr.deliverables, ...addedDeliverables],
+            replyHistory: [
+              {
+                id: `reply-${Date.now()}`,
+                timestamp: new Date().toISOString(),
+                replyText,
+                resolvedDimensions: result.resolutions.map((r) => r.dimensionKey),
+              },
+              ...curr.replyHistory,
+            ],
+          };
+        });
+
+        setGradeJump({
+          draftId: activeDraft.id,
+          beforeLetter: beforeGrade.letter,
+          beforeScore: beforeGrade.score,
+          afterLetter: afterGrade.letter,
+          afterScore: afterGrade.score,
+          resolvedCount: result.resolutions.length,
+        });
+
+        setReplyNotice(
+          `Confirmed ${result.resolutions.length} ${
+            result.resolutions.length === 1 ? 'detail' : 'details'
+          } from the client reply. Your brief grade has been updated.`,
+        );
+        setShowReplyDrawer(false);
+      } catch {
+        setReplyError('Connection issue while checking the reply. Try Update instantly (Offline).');
+      } finally {
+        setIsReconcilingReply(false);
+      }
+    },
+    [activeDraft, mutateActiveDraft],
+  );
+
+  const handleOpenNewReview = useCallback((prefillSampleId?: string) => {
+    if (prefillSampleId) {
+      const sample = BUILT_IN_SAMPLES.find((s) => s.id === prefillSampleId);
+      if (sample) {
+        setRawText(sample.text);
+        setBriefTitle(sample.label);
+      }
+    } else if (page !== 'new') {
+      setRawText('');
+      setBriefTitle('');
+      setDomainLens('Auto');
+      setRedactPiiEnabled(false);
+    }
+    setErrorMessage(null);
+    setReplyError(null);
+    setReplyNotice(null);
+    setShowReplyDrawer(false);
+    setPage('new');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [page]);
+
+  return (
+    <MotionConfig reducedMotion="user">
+    <div className="studio-canvas flex min-h-screen flex-col text-[#181816]">
+      {/* Strict 3-Zone Top Bar Contract (Single Row, Compact Editorial Typography) */}
+      <header className="sticky top-0 z-30 border-b border-[#E2DFD5] bg-[#F5F3EC]/90 backdrop-blur-md no-print">
+        <div className="mx-auto flex h-12 max-w-[1180px] items-center justify-between gap-2 px-3 sm:gap-6 sm:px-6">
+          {/* Zone 1: Single-line Editorial Brand Wordmark */}
+          <button
+            type="button"
+            onClick={() => setPage('reviews')}
+            className="font-display text-base font-semibold tracking-tight text-[#181816] transition-opacity hover:opacity-80 whitespace-nowrap shrink-0 sm:text-[17px]"
+          >
+            BriefReady
+          </button>
+
+          {/* Zone 2: Concise Single-Line Navigation Links */}
+          <nav
+            aria-label="Primary navigation"
+            className="flex items-center gap-3.5 text-xs font-medium sm:gap-6 sm:text-[13px]"
+          >
+            <button
+              type="button"
+              onClick={() => setPage('reviews')}
+              aria-current={page === 'reviews' || page === 'review' ? 'page' : undefined}
+              className={`relative py-3 transition-colors whitespace-nowrap shrink-0 ${
+                page === 'reviews' || page === 'review'
+                  ? 'text-[#181816]'
+                  : 'text-[#5D5A52] hover:text-[#181816]'
+              }`}
+            >
+              Reviews
+              {(page === 'reviews' || page === 'review') && (
+                <motion.span
+                  layoutId="top-nav-indicator"
+                  transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+                  className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#181816]"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleOpenNewReview()}
+              aria-current={page === 'new' ? 'page' : undefined}
+              className={`relative hidden py-3 transition-colors whitespace-nowrap shrink-0 sm:inline-block ${
+                page === 'new'
+                  ? 'text-[#181816]'
+                  : 'text-[#5D5A52] hover:text-[#181816]'
+              }`}
+            >
+              New review
+              {page === 'new' && (
+                <motion.span
+                  layoutId="top-nav-indicator"
+                  transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+                  className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#181816]"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPage('results')}
+              aria-current={page === 'results' ? 'page' : undefined}
+              className={`relative py-3 transition-colors whitespace-nowrap shrink-0 ${
+                page === 'results'
+                  ? 'text-[#181816]'
+                  : 'text-[#5D5A52] hover:text-[#181816]'
+              }`}
+            >
+              Results
+              {page === 'results' && (
+                <motion.span
+                  layoutId="top-nav-indicator"
+                  transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+                  className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#181816]"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPage('how')}
+              aria-current={page === 'how' ? 'page' : undefined}
+              className={`relative py-3 transition-colors whitespace-nowrap shrink-0 ${
+                page === 'how'
+                  ? 'text-[#181816]'
+                  : 'text-[#5D5A52] hover:text-[#181816]'
+              }`}
+            >
+              <span className="hidden sm:inline">How it works</span>
+              <span className="sm:hidden">Method</span>
+              {page === 'how' && (
+                <motion.span
+                  layoutId="top-nav-indicator"
+                  transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+                  className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#181816]"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          </nav>
+
+          {/* Zone 3: 1 Primary Action */}
+          <div className="shrink-0">
+            <button
+              type="button"
+              onClick={() => handleOpenNewReview()}
+              className="rounded-lg bg-[#181816] px-2.5 py-1.5 text-xs font-medium text-white transition-all hover:bg-[#2F2E2A] active:scale-[0.98] whitespace-nowrap shrink-0 sm:px-3.5 sm:py-1.5"
+            >
+              New<span className="hidden sm:inline"> brief</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1">
+        <AnimatePresence mode="wait" initial={false}>
+        {page === 'reviews' && (
+          <motion.div
+            key="page-reviews"
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -3 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+          >
+          <ReviewsHomeView
+            drafts={drafts}
+            onOpenSampleReview={openSampleOrEvaluatedAnalysis}
+            onOpenDraft={(id) => {
+              setActiveDraftId(id);
+              setActiveTab('audit');
+              setShowReplyDrawer(false);
+              setPage('review');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onDeleteDraft={(id) => {
+              setDrafts((prev) => prev.filter((d) => d.id !== id));
+              if (activeDraftId === id) setActiveDraftId(null);
+            }}
+            onClearAllData={() => {
+              setDrafts([]);
+              setActiveDraftId(null);
+              clearWorkspaceStorage();
+            }}
+            onStartNewReview={handleOpenNewReview}
+            onOpenMeasuredResults={() => {
+              setPage('results');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+          </motion.div>
+        )}
+
+        {page === 'new' && (
+          <motion.div
+            key="page-new"
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -3 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+          >
+          <IntakePanel
+            briefTitle={briefTitle}
+            onBriefTitleChange={setBriefTitle}
+            rawText={rawText}
+            onRawTextChange={setRawText}
+            domainLens={domainLens}
+            onDomainLensChange={setDomainLens}
+            redactPiiEnabled={redactPiiEnabled}
+            onToggleRedactPii={setRedactPiiEnabled}
+            isAnalyzing={isAnalyzing}
+            analysisStageLabel={STAGE_LABELS[stageIdx]}
+            errorMessage={errorMessage}
+            canFallbackOffline={canFallbackOffline}
+            onAnalyze={(mode) =>
+              executeAnalysis(rawText, domainLens, mode, redactPiiEnabled, briefTitle)
+            }
+          />
+          </motion.div>
+        )}
+
+        {page === 'results' && (
+          <motion.div
+            key="page-results"
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -3 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+          >
+          <BenchmarkSuiteView
+            onOpenEvaluatedReview={(analysis) => openSampleOrEvaluatedAnalysis(analysis)}
+            onLoadCaseIntoNewReview={(requestText) => {
+              setRawText(requestText);
+              setBriefTitle('');
+              setPage('new');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+          </motion.div>
+        )}
+
+        {page === 'how' && (
+          <motion.div
+            key="page-how"
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -3 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+          >
+          <HowItWorksView
+            onStartNewReview={() => handleOpenNewReview()}
+            onOpenMeasuredResults={() => {
+              setPage('results');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+          </motion.div>
+        )}
+
+        {page === 'review' && activeDraft && (
+          <motion.div
+            key={`page-review-${activeDraft.id}`}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            className="mx-auto flex w-full max-w-[1320px] flex-col px-3.5 pt-2.5 pb-5 sm:px-5 md:h-[calc(100vh-3rem)] md:overflow-hidden md:pb-0"
+          >
+            {/* Compact Single-Line Editorial Breadcrumb Header */}
+            <div className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#E5E2D9] pb-2 no-print">
+              <div className="flex min-w-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPage('reviews')}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#5D5A52] transition-colors hover:text-[#181816] whitespace-nowrap shrink-0"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  All reviews
+                </button>
+                <span aria-hidden="true" className="text-[#D6D2C6]">
+                  /
+                </span>
+                <h1 className="truncate font-display text-[15px] font-semibold text-[#181816] sm:text-base">
+                  {activeDraft.title}
+                </h1>
+              </div>
+
+              <span className="hidden text-[11px] text-[#6E6A60] whitespace-nowrap sm:inline">
+                {activeDraft.effectiveDomain} · Saved locally
+              </span>
+            </div>
+
+            {/* Re-analysis error notice if a lens change / re-run fails */}
+            {errorMessage && (
+              <div
+                role="alert"
+                className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-900 no-print"
+              >
+                <span>{errorMessage}</span>
+                {canFallbackOffline && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      executeAnalysis(
+                        activeDraft.originalRequest,
+                        activeDraft.selectedDomain,
+                        'offline_ml',
+                        false,
+                        activeDraft.title,
+                        activeDraft.id,
+                      )
+                    }
+                    className="rounded-md border border-red-300 bg-white px-2.5 py-1 text-xs font-semibold text-red-800 hover:bg-red-100 whitespace-nowrap"
+                  >
+                    Run quick check instead
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Split-Pane Workspace: Compact Message on Left + Dedicated Scrolling Problems & Solutions Pane on Right */}
+            <div className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row md:gap-4">
+              {/* Left Compact Pinned Message Pane */}
+              <div
+                data-testid="left-message-pane"
+                className="w-full shrink-0 md:w-[290px] lg:w-[320px] xl:w-[340px] md:overflow-y-auto md:pb-4 pane-scroll"
+              >
+                <PinnedRequestPane
+                  analysis={activeDraft}
+                  activeAuditId={activeAuditId}
+                  onSelectSpanFromRequest={handleSelectSpanFromRequest}
+                  isReanalyzing={isAnalyzing}
+                  onChangeDomainLens={(newLens) => {
+                    executeAnalysis(
+                      activeDraft.originalRequest,
+                      newLens,
+                      activeDraft.grounding.engineUsed === 'offline_ml' ? 'offline_ml' : 'hybrid',
+                      false,
+                      activeDraft.title,
+                      activeDraft.id,
+                    );
+                  }}
+                  onReanalyzeRequest={(updatedText, lens) => {
+                    executeAnalysis(
+                      updatedText,
+                      lens,
+                      activeDraft.grounding.engineUsed === 'offline_ml' ? 'offline_ml' : 'hybrid',
+                      redactPiiEnabled,
+                      activeDraft.title,
+                      activeDraft.id,
+                    );
+                  }}
+                />
+              </div>
+
+              {/* Right Dedicated Scrolling Pane (Grade + Modularized Problems & Solutions) */}
+              <div
+                data-testid="right-scroll-pane"
+                className="min-w-0 flex-1 space-y-3 md:overflow-y-auto md:pr-1.5 md:pb-6 pane-scroll"
+              >
+                <ReadinessBar
+                  analysis={activeDraft}
+                  onOpenReplyReconciler={() => {
+                    setActiveTab('brief');
+                    setShowReplyDrawer(true);
+                  }}
+                />
+
+                {/* Before -> After Grade Jump Celebration Banner (appears after client reply update) */}
+                <AnimatePresence>
+                {gradeJump && gradeJump.draftId === activeDraft.id && (
+                  <motion.div
+                    key="grade-jump-banner"
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                    data-testid="grade-jump-banner"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/75 px-4 py-3 text-xs text-emerald-950 no-print"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-800" aria-hidden="true" />
+                      <span className="font-semibold">Brief updated from client reply:</span>
+                      <span className="inline-flex items-center gap-1.5 font-mono font-semibold tabular-nums">
+                        <span className="text-red-800">
+                          Grade {gradeJump.beforeLetter} ({gradeJump.beforeScore})
+                        </span>
+                        <ArrowRight className="h-3 w-3 text-[#6E6A60]" aria-hidden="true" />
+                        <span className="text-emerald-800">
+                          Grade {gradeJump.afterLetter} ({gradeJump.afterScore})
+                        </span>
+                      </span>
+                      {gradeJump.afterScore > gradeJump.beforeScore && (
+                        <span className="font-mono font-semibold text-emerald-800 tabular-nums">
+                          +{gradeJump.afterScore - gradeJump.beforeScore} pts
+                        </span>
+                      )}
+                      <span aria-hidden="true" className="text-emerald-300">
+                        ·
+                      </span>
+                      <span>
+                        {gradeJump.resolvedCount}{' '}
+                        {gradeJump.resolvedCount === 1 ? 'detail' : 'details'} confirmed with exact
+                        quotes
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setGradeJump(null)}
+                      aria-label="Dismiss grade jump notice"
+                      className="rounded p-1 text-emerald-800 hover:bg-emerald-100"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </motion.div>
+                )}
+                </AnimatePresence>
+
+                {/* Segmented Review Tab Bar */}
+                <div
+                  role="tablist"
+                  aria-label="Brief review sections"
+                  className="flex items-center gap-1 overflow-x-auto rounded-lg bg-[#EDEAE1] p-1 no-print"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'audit'}
+                    onClick={() => setActiveTab('audit')}
+                    className={`relative flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      activeTab === 'audit'
+                        ? 'text-[#181816]'
+                        : 'text-[#5D5A52] hover:text-[#181816]'
+                    }`}
+                  >
+                    {activeTab === 'audit' && (
+                      <motion.span
+                        layoutId="review-tab-thumb"
+                        transition={{ type: 'spring', stiffness: 520, damping: 38 }}
+                        className="absolute inset-0 rounded-md bg-white shadow-xs"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      Problems &amp; Solutions ·{' '}
+                      <span className="font-mono tabular-nums">
+                        {activeDraft.tensions.length +
+                          activeDraft.auditItems.filter((i) => i.status !== 'confirmed').length}
+                      </span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'brief'}
+                    onClick={() => setActiveTab('brief')}
+                    className={`relative flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      activeTab === 'brief'
+                        ? 'text-[#181816]'
+                        : 'text-[#5D5A52] hover:text-[#181816]'
+                    }`}
+                  >
+                    {activeTab === 'brief' && (
+                      <motion.span
+                        layoutId="review-tab-thumb"
+                        transition={{ type: 'spring', stiffness: 520, damping: 38 }}
+                        className="absolute inset-0 rounded-md bg-white shadow-xs"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">Brief &amp; Checklist</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'questions'}
+                    onClick={() => setActiveTab('questions')}
+                    className={`relative flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      activeTab === 'questions'
+                        ? 'text-[#181816]'
+                        : 'text-[#5D5A52] hover:text-[#181816]'
+                    }`}
+                  >
+                    {activeTab === 'questions' && (
+                      <motion.span
+                        layoutId="review-tab-thumb"
+                        transition={{ type: 'spring', stiffness: 520, damping: 38 }}
+                        className="absolute inset-0 rounded-md bg-white shadow-xs"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      Questions ·{' '}
+                      <span className="font-mono tabular-nums">
+                        {activeDraft.questions.filter((q) => q.included).length}
+                      </span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'proof'}
+                    onClick={() => setActiveTab('proof')}
+                    className={`relative flex-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      activeTab === 'proof'
+                        ? 'text-[#181816]'
+                        : 'text-[#5D5A52] hover:text-[#181816]'
+                    }`}
+                  >
+                    {activeTab === 'proof' && (
+                      <motion.span
+                        layoutId="review-tab-thumb"
+                        transition={{ type: 'spring', stiffness: 520, damping: 38 }}
+                        className="absolute inset-0 rounded-md bg-white shadow-xs"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">Proof · vs. AI</span>
+                  </button>
+                </div>
+
+                {/* Active Tab Panel */}
+                <motion.div
+                  key={activeTab}
+                  role="tabpanel"
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  {activeTab === 'audit' && (
+                    <AuditTab
+                      analysis={activeDraft}
+                      filter={auditFilter}
+                      onFilterChange={setAuditFilter}
+                      activeAuditId={activeAuditId}
+                      onSelectAuditItem={handleSelectAuditItem}
+                      onQuickConfirmDimension={(key, value) =>
+                        handleUpdateBriefField(key, value, 'confirmed')
+                      }
+                      onResolveInBrief={handleResolveInBrief}
+                    />
+                  )}
+
+                  {activeTab === 'brief' && (
+                    <BriefChecklistTab
+                      analysis={activeDraft}
+                      focusedDimension={focusedDimension}
+                      showReplyDrawer={showReplyDrawer}
+                      onToggleReplyDrawer={setShowReplyDrawer}
+                      isReconcilingReply={isReconcilingReply}
+                      replyError={replyError}
+                      replyNotice={replyNotice}
+                      onReconcileReply={handleReconcileReply}
+                      onUpdateBriefTitle={(title) =>
+                        mutateActiveDraft((curr) => ({ ...curr, title }))
+                      }
+                      onUpdateBriefField={handleUpdateBriefField}
+                      onToggleDeliverable={(id) =>
+                        mutateActiveDraft((curr) => ({
+                          ...curr,
+                          deliverables: curr.deliverables.map((d) =>
+                            d.id === id ? { ...d, completed: !d.completed } : d,
+                          ),
+                        }))
+                      }
+                      onUpdateDeliverableText={(id, text) =>
+                        mutateActiveDraft((curr) => ({
+                          ...curr,
+                          deliverables: curr.deliverables.map((d) =>
+                            d.id === id ? { ...d, text } : d,
+                          ),
+                        }))
+                      }
+                      onAddDeliverable={(text, status) =>
+                        mutateActiveDraft((curr) => ({
+                          ...curr,
+                          deliverables: [
+                            ...curr.deliverables,
+                            {
+                              id: `del-custom-${Date.now()}`,
+                              text,
+                              status,
+                              completed: false,
+                            },
+                          ],
+                        }))
+                      }
+                      onDeleteDeliverable={(id) =>
+                        mutateActiveDraft((curr) => ({
+                          ...curr,
+                          deliverables: curr.deliverables.filter((d) => d.id !== id),
+                        }))
+                      }
+                    />
+                  )}
+
+                  {activeTab === 'questions' && (
+                    <QuestionsTab
+                      analysis={activeDraft}
+                      onToggleQuestion={(id) =>
+                        mutateActiveDraft((curr) => ({
+                          ...curr,
+                          questions: curr.questions.map((q) =>
+                            q.id === id ? { ...q, included: !q.included } : q,
+                          ),
+                        }))
+                      }
+                      onUpdateQuestionText={(id, question) =>
+                        mutateActiveDraft((curr) => ({
+                          ...curr,
+                          questions: curr.questions.map((q) =>
+                            q.id === id ? { ...q, question } : q,
+                          ),
+                        }))
+                      }
+                      onAddQuestion={(question, priority) =>
+                        mutateActiveDraft((curr) => ({
+                          ...curr,
+                          questions: [
+                            ...curr.questions,
+                            {
+                              id: `q-custom-${Date.now()}`,
+                              priority,
+                              question,
+                              rationale: 'Added manually during brief review.',
+                              included: true,
+                            },
+                          ],
+                        }))
+                      }
+                      onDeleteQuestion={(id) =>
+                        mutateActiveDraft((curr) => ({
+                          ...curr,
+                          questions: curr.questions.filter((q) => q.id !== id),
+                        }))
+                      }
+                    />
+                  )}
+
+                  {activeTab === 'proof' && <HallucinationProofTab analysis={activeDraft} />}
+                </motion.div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+        </AnimatePresence>
+      </main>
+
+      {/* Quiet Editorial Footer (hidden on desktop split-pane review so right pane owns full height) */}
+      <footer
+        className={`border-t border-[#E5E2D9] bg-[#F7F6F2] py-5 text-xs text-[#6E6A60] no-print ${
+          page === 'review' ? 'md:hidden' : ''
+        }`}
+      >
+        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
+          <span>BriefReady · Check client briefs before you quote</span>
+          <span>Private by default · Saved only in your browser</span>
+        </div>
+      </footer>
+    </div>
+    </MotionConfig>
+  );
+}

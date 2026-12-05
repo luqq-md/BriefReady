@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: #f5f3ec;
+    color: #181816;
+  }
+
+  .studio-canvas {
+    background-color: #f5f3ec;
+    background-image:
+      radial-gradient(ellipse 80% 45% at 50% -8%, rgba(255, 255, 255, 0.85), transparent 72%),
+      radial-gradient(rgba(24, 24, 22, 0.065) 1px, transparent 1px);
+    background-size: 100% 100%, 22px 22px;
+  }
+
+  .studio-obsidian {
+    background-image:
+      radial-gradient(ellipse 90% 60% at 85% 0%, rgba(52, 211, 153, 0.09), transparent 62%),
+      radial-gradient(ellipse 70% 50% at 0% 100%, rgba(251, 191, 36, 0.06), transparent 60%);
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  button:not(:disabled) {
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  :focus-visible {
+    outline: 2px solid #181816;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.card-interactive {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px -16px rgba(24, 24, 22, 0.22);
+}
+
+.card-interactive:active {
+  transform: translateY(0);
+}
+
+.pane-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d6d2c6 transparent;
+}
+
+.pane-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.pane-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pane-scroll::-webkit-scrollbar-thumb {
+  background-color: #d6d2c6;
+  border-radius: 9999px;
+}
+
+.pane-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #b8b3a6;
+}
+
+@keyframes briefPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(24, 24, 22, 0.28);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(24, 24, 22, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(24, 24, 22, 0);
+  }
+}
+
+.highlight-flash {
+  animation: briefPulse 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .highlight-flash {
+    animation: none;
+  }
+  .card-interactive,
+  .card-interactive:hover,
+  .card-interactive:active {
+    transition: none;
+    transform: none;
+  }
+}
+
+@media print {
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #181816 !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-break-inside-avoid {
+    break-inside: avoid;
+  }
+}
