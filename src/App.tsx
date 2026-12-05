@@ -9,7 +9,7 @@ import { HowItWorksView } from './components/HowItWorksView';
 import { IntakePanel } from './components/IntakePanel';
 import { PinnedRequestPane } from './components/PinnedRequestPane';
 import { QuestionsTab } from './components/QuestionsTab';
-import { ReadinessBar } from './components/ReadinessBar';
+import { ReadinessBar, type SolveProgressEvent } from './components/ReadinessBar';
 import { ReviewsHomeView } from './components/ReviewsHomeView';
 import { buildPreSeededSampleReviews, gradeBrief, type BriefLetterGrade } from './engine/grader';
 import { computeReadiness, TO_BE_CONFIRMED } from './engine/groundingVerifier';
@@ -102,6 +102,7 @@ export default function App() {
   const [replyError, setReplyError] = useState<string | null>(null);
   const [replyNotice, setReplyNotice] = useState<string | null>(null);
   const [gradeJump, setGradeJump] = useState<GradeJumpState | null>(null);
+  const [solveProgress, setSolveProgress] = useState<SolveProgressEvent | null>(null);
 
   const activeDraft = useMemo(
     () => drafts.find((d) => d.id === activeDraftId) ?? null,
@@ -176,6 +177,7 @@ export default function App() {
       setReplyError(null);
       setReplyNotice(null);
       setGradeJump(null);
+      setSolveProgress(null);
       setAuditFilter('all');
       setActiveAuditId(null);
       setFocusedDimension(null);
@@ -306,21 +308,61 @@ export default function App() {
   }, []);
 
   const handleUpdateBriefField = useCallback(
-    (key: BriefDimensionKey, value: string, status: 'confirmed' | 'to_be_confirmed') => {
-      mutateActiveDraft((curr) => {
-        const dimMeta = CORE_BRIEF_DIMENSIONS.find((d) => d.key === key);
+    (
+      key: BriefDimensionKey,
+      value: string,
+      status: 'confirmed' | 'to_be_confirmed',
+      questionAsked?: string,
+    ) => {
+      if (!activeDraft) return;
+      const beforeGrade = gradeBrief(activeDraft);
+      const dimMeta = CORE_BRIEF_DIMENSIONS.find((d) => d.key === key);
+
+      const buildUpdatedDraft = (curr: BriefAnalysis): BriefAnalysis => {
         let updatedAudit = curr.auditItems;
         if (status === 'confirmed') {
           updatedAudit = curr.auditItems.filter(
             (a) => !(a.status === 'missing' && a.dimensionKey === key),
           );
+          const existingConfirmedIdx = updatedAudit.findIndex(
+            (a) => a.status === 'confirmed' && a.dimensionKey === key,
+          );
+          const confirmedItem: AuditItem = {
+            id:
+              existingConfirmedIdx >= 0
+                ? updatedAudit[existingConfirmedIdx].id
+                : `audit-confirmed-${key}`,
+            status: 'confirmed',
+            dimensionKey: key,
+            category: dimMeta?.label ?? key,
+            title: dimMeta?.label ?? key,
+            detail: value,
+            resolvedAnswer: value,
+            questionAsked:
+              questionAsked ??
+              (existingConfirmedIdx >= 0
+                ? updatedAudit[existingConfirmedIdx].questionAsked
+                : undefined),
+            resolvedVia: 'manual',
+            verified: true,
+          };
+          if (existingConfirmedIdx >= 0) {
+            updatedAudit = updatedAudit.map((item, idx) =>
+              idx === existingConfirmedIdx ? { ...item, ...confirmedItem } : item,
+            );
+          } else {
+            updatedAudit = [confirmedItem, ...updatedAudit];
+          }
         } else {
-          const hasMissing = curr.auditItems.some(
+          updatedAudit = curr.auditItems.filter(
+            (a) => !(a.status === 'confirmed' && a.dimensionKey === key && a.resolvedVia === 'manual'),
+          );
+          const hasMissing = updatedAudit.some(
             (a) => a.status === 'missing' && a.dimensionKey === key,
           );
           if (!hasMissing && dimMeta) {
             updatedAudit = [
-              ...curr.auditItems,
+              ...updatedAudit,
               {
                 id: `audit-missing-${key}-${Date.now()}`,
                 status: 'missing',
@@ -334,52 +376,94 @@ export default function App() {
           }
         }
 
+        const updatedFields = curr.briefFields.map((f) =>
+          f.key === key
+            ? {
+                ...f,
+                value: status === 'to_be_confirmed' ? TO_BE_CONFIRMED : value,
+                status,
+                sourceQuote: status === 'to_be_confirmed' ? undefined : f.sourceQuote,
+                resolvedVia: status === 'to_be_confirmed' ? undefined : ('manual' as const),
+              }
+            : f,
+        );
+
+        const unclearCount = updatedAudit.filter((i) => i.status === 'unclear').length;
+
         return {
           ...curr,
           auditItems: updatedAudit,
-          briefFields: curr.briefFields.map((f) =>
-            f.key === key
-              ? {
-                  ...f,
-                  value: status === 'to_be_confirmed' ? TO_BE_CONFIRMED : value,
-                  status,
-                  sourceQuote: status === 'to_be_confirmed' ? undefined : f.sourceQuote,
-                  resolvedVia: status === 'to_be_confirmed' ? undefined : 'manual',
-                }
-              : f,
+          briefFields: updatedFields,
+          readiness: computeReadiness(
+            updatedFields,
+            curr.mlSummary.overallAmbiguityScore,
+            unclearCount,
           ),
           questions: curr.questions.map((q) =>
             q.dimensionKey === key ? { ...q, included: status === 'to_be_confirmed' } : q,
           ),
         };
-      });
+      };
+
+      const previewNext = buildUpdatedDraft(activeDraft);
+      const afterGrade = gradeBrief(previewNext);
+      mutateActiveDraft(buildUpdatedDraft);
+
+      if (status === 'confirmed') {
+        setSolveProgress({
+          id: `solve-${key}-${Date.now()}`,
+          draftId: activeDraft.id,
+          label: dimMeta?.label ?? key,
+          answer: value,
+          questionAsked,
+          beforeScore: beforeGrade.score,
+          afterScore: afterGrade.score,
+          beforeLetter: beforeGrade.letter,
+          afterLetter: afterGrade.letter,
+        });
+      }
     },
-    [mutateActiveDraft],
+    [activeDraft, mutateActiveDraft],
   );
 
   const handleResolveVagueItem = useCallback(
-    (auditItemId: string, clarification: string) => {
+    (auditItemId: string, clarification: string, questionAsked?: string) => {
       const trimmed = clarification.trim();
-      if (!trimmed) return;
-      mutateActiveDraft((curr) => {
-        const target = curr.auditItems.find((a) => a.id === auditItemId);
-        if (!target) return curr;
-        const quoteLabel = target.sourceQuote ? `“${target.sourceQuote}”` : target.category;
+      if (!trimmed || !activeDraft) return;
+      const target = activeDraft.auditItems.find((a) => a.id === auditItemId);
+      if (!target) return;
+
+      const beforeGrade = gradeBrief(activeDraft);
+      const quoteLabel = target.sourceQuote ? `“${target.sourceQuote}”` : target.category;
+
+      const buildUpdatedDraft = (curr: BriefAnalysis): BriefAnalysis => {
+        const currTarget = curr.auditItems.find((a) => a.id === auditItemId);
+        if (!currTarget) return curr;
+        const label = currTarget.sourceQuote ? `“${currTarget.sourceQuote}”` : currTarget.category;
         const updatedAudit = curr.auditItems.map((item) =>
           item.id === auditItemId
             ? {
                 ...item,
                 status: 'confirmed' as const,
-                title: `Clarified ${quoteLabel}: ${trimmed}`,
+                title: `Clarified ${label}`,
                 detail: `Agreed concrete definition: ${trimmed}`,
+                resolvedAnswer: trimmed,
+                questionAsked: questionAsked ?? item.questionAsked,
+                resolvedVia: 'manual' as const,
               }
             : item,
         );
         const remainingUnclear = updatedAudit.filter((i) => i.status === 'unclear').length;
         const nextAmbiguity =
           remainingUnclear === 0
-            ? Math.min(curr.mlSummary.overallAmbiguityScore, 0.25)
-            : Math.max(0.2, curr.mlSummary.overallAmbiguityScore - 0.14);
+            ? Math.min(curr.mlSummary.overallAmbiguityScore, 0.12)
+            : Math.max(
+                0.18,
+                Math.min(
+                  curr.mlSummary.overallAmbiguityScore - 0.18,
+                  curr.mlSummary.overallAmbiguityScore * (remainingUnclear / (remainingUnclear + 1)),
+                ),
+              );
 
         return {
           ...curr,
@@ -388,16 +472,37 @@ export default function App() {
             ...curr.mlSummary,
             overallAmbiguityScore: Number(nextAmbiguity.toFixed(3)),
           },
+          readiness: computeReadiness(
+            curr.briefFields,
+            Number(nextAmbiguity.toFixed(3)),
+            remainingUnclear,
+          ),
           questions: curr.questions.map((q) =>
-            target.sourceQuote &&
-            q.question.toLowerCase().includes(target.sourceQuote.toLowerCase())
+            currTarget.sourceQuote &&
+            q.question.toLowerCase().includes(currTarget.sourceQuote.toLowerCase())
               ? { ...q, included: false }
               : q,
           ),
         };
+      };
+
+      const previewNext = buildUpdatedDraft(activeDraft);
+      const afterGrade = gradeBrief(previewNext);
+      mutateActiveDraft(buildUpdatedDraft);
+
+      setSolveProgress({
+        id: `solve-vague-${auditItemId}-${Date.now()}`,
+        draftId: activeDraft.id,
+        label: `Clarified ${quoteLabel}`,
+        answer: trimmed,
+        questionAsked,
+        beforeScore: beforeGrade.score,
+        afterScore: afterGrade.score,
+        beforeLetter: beforeGrade.letter,
+        afterLetter: afterGrade.letter,
       });
     },
-    [mutateActiveDraft],
+    [activeDraft, mutateActiveDraft],
   );
 
   const handleReconcileReply = useCallback(
@@ -883,186 +988,191 @@ export default function App() {
                   />
                 </div>
 
-                {/* Right Dedicated Scrolling Pane (Grade + Modularized Problems & Solutions) */}
+                {/* Right Pane: Pinned Readiness Meter + Dedicated Scrolling Tab Content */}
                 <div
                   data-testid="right-scroll-pane"
-                  className="min-w-0 flex-1 space-y-3 md:overflow-y-auto md:pr-1.5 md:pb-6 pane-scroll"
+                  className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5"
                 >
-                  <ReadinessBar
-                    analysis={activeDraft}
-                    onOpenReplyReconciler={() => {
-                      setActiveTab('brief');
-                      setShowReplyDrawer(true);
-                    }}
-                  />
+                  <div className="shrink-0 space-y-2.5">
+                    <ReadinessBar
+                      analysis={activeDraft}
+                      lastProgress={solveProgress}
+                      onDismissProgress={() => setSolveProgress(null)}
+                      onOpenReplyReconciler={() => {
+                        setActiveTab('brief');
+                        setShowReplyDrawer(true);
+                      }}
+                    />
 
-                  {/* Before -> After Grade Jump Celebration Banner (appears after client reply update) */}
-                  <AnimatePresence>
-                    {gradeJump && gradeJump.draftId === activeDraft.id && (
-                      <motion.div
-                        key="grade-jump-banner"
-                        initial={{ opacity: 0, y: -5 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -4 }}
-                        transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                        data-testid="grade-jump-banner"
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/85 px-4 py-3 text-xs text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-100 no-print"
+                    {/* Before -> After Grade Jump Celebration Banner (appears after client reply update) */}
+                    <AnimatePresence>
+                      {gradeJump && gradeJump.draftId === activeDraft.id && (
+                        <motion.div
+                          key="grade-jump-banner"
+                          initial={{ opacity: 0, y: -5 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                          data-testid="grade-jump-banner"
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/85 px-4 py-3 text-xs text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-100 no-print"
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <CheckCircle2
+                              className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"
+                              aria-hidden="true"
+                            />
+                            <span className="font-semibold">Brief updated from client reply:</span>
+                            <span className="inline-flex items-center gap-1.5 font-mono font-semibold tabular-nums">
+                              <span className="text-red-700 dark:text-red-300">
+                                Grade {gradeJump.beforeLetter} ({gradeJump.beforeScore})
+                              </span>
+                              <ArrowRight className="h-3 w-3 text-[#6E7482]" aria-hidden="true" />
+                              <span className="text-emerald-700 dark:text-emerald-300">
+                                Grade {gradeJump.afterLetter} ({gradeJump.afterScore})
+                              </span>
+                            </span>
+                            {gradeJump.afterScore > gradeJump.beforeScore && (
+                              <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                                +{gradeJump.afterScore - gradeJump.beforeScore} pts
+                              </span>
+                            )}
+                            <span aria-hidden="true" className="text-emerald-400/50">
+                              ·
+                            </span>
+                            <span>
+                              {gradeJump.resolvedCount}{' '}
+                              {gradeJump.resolvedCount === 1 ? 'detail' : 'details'} confirmed with
+                              exact quotes
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setGradeJump(null)}
+                            aria-label="Dismiss grade jump notice"
+                            className="rounded p-1 text-emerald-800 hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
+                          >
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    {/* Clean Editorial Underline Tab Bar */}
+                    <div
+                      role="tablist"
+                      aria-label="Brief review sections"
+                      className="flex items-center gap-5 overflow-x-auto border-b border-[#D1DFEE] dark:border-[#2F415B] no-print"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'audit'}
+                        onClick={() => setActiveTab('audit')}
+                        className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                          activeTab === 'audit'
+                            ? 'text-[#111317] dark:text-white'
+                            : 'text-[#666C7A] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:text-white'
+                        }`}
                       >
-                        <div className="flex flex-wrap items-center gap-2">
-                          <CheckCircle2
-                            className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"
+                        <span>
+                          Problems &amp; Solutions{' '}
+                          <span className="ml-1 font-mono text-[11px] text-[#7A8190] dark:text-[#7E8596] tabular-nums">
+                            {activeDraft.tensions.length +
+                              activeDraft.auditItems.filter((i) => i.status !== 'confirmed').length}
+                          </span>
+                        </span>
+                        {activeTab === 'audit' && (
+                          <motion.span
+                            layoutId="review-tab-underline"
+                            transition={{ type: 'spring', stiffness: 580, damping: 42 }}
+                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#111317] dark:bg-[#F3F4F6]"
                             aria-hidden="true"
                           />
-                          <span className="font-semibold">Brief updated from client reply:</span>
-                          <span className="inline-flex items-center gap-1.5 font-mono font-semibold tabular-nums">
-                            <span className="text-red-700 dark:text-red-300">
-                              Grade {gradeJump.beforeLetter} ({gradeJump.beforeScore})
-                            </span>
-                            <ArrowRight className="h-3 w-3 text-[#6E7482]" aria-hidden="true" />
-                            <span className="text-emerald-700 dark:text-emerald-300">
-                              Grade {gradeJump.afterLetter} ({gradeJump.afterScore})
-                            </span>
-                          </span>
-                          {gradeJump.afterScore > gradeJump.beforeScore && (
-                            <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
-                              +{gradeJump.afterScore - gradeJump.beforeScore} pts
-                            </span>
-                          )}
-                          <span aria-hidden="true" className="text-emerald-400/50">
-                            ·
-                          </span>
-                          <span>
-                            {gradeJump.resolvedCount}{' '}
-                            {gradeJump.resolvedCount === 1 ? 'detail' : 'details'} confirmed with
-                            exact quotes
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setGradeJump(null)}
-                          aria-label="Dismiss grade jump notice"
-                          className="rounded p-1 text-emerald-800 hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
-                        >
-                          <X className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                        )}
+                      </button>
 
-                  {/* Clean Editorial Underline Tab Bar */}
-                  <div
-                    role="tablist"
-                    aria-label="Brief review sections"
-                    className="flex items-center gap-5 overflow-x-auto border-b border-[#D1DFEE] dark:border-[#2F415B] no-print"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === 'audit'}
-                      onClick={() => setActiveTab('audit')}
-                      className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-                        activeTab === 'audit'
-                          ? 'text-[#111317] dark:text-white'
-                          : 'text-[#666C7A] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:text-white'
-                      }`}
-                    >
-                      <span>
-                        Problems &amp; Solutions{' '}
-                        <span className="ml-1 font-mono text-[11px] text-[#7A8190] dark:text-[#7E8596] tabular-nums">
-                          {activeDraft.tensions.length +
-                            activeDraft.auditItems.filter((i) => i.status !== 'confirmed').length}
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'brief'}
+                        onClick={() => setActiveTab('brief')}
+                        className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                          activeTab === 'brief'
+                            ? 'text-[#111317] dark:text-white'
+                            : 'text-[#666C7A] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:text-white'
+                        }`}
+                      >
+                        <span>Brief &amp; Checklist</span>
+                        {activeTab === 'brief' && (
+                          <motion.span
+                            layoutId="review-tab-underline"
+                            transition={{ type: 'spring', stiffness: 580, damping: 42 }}
+                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#111317] dark:bg-[#F3F4F6]"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'questions'}
+                        onClick={() => setActiveTab('questions')}
+                        className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                          activeTab === 'questions'
+                            ? 'text-[#111317] dark:text-white'
+                            : 'text-[#666C7A] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:text-white'
+                        }`}
+                      >
+                        <span>
+                          Questions{' '}
+                          <span className="ml-1 font-mono text-[11px] text-[#7A8190] dark:text-[#7E8596] tabular-nums">
+                            {activeDraft.questions.filter((q) => q.included).length}
+                          </span>
                         </span>
-                      </span>
-                      {activeTab === 'audit' && (
-                        <motion.span
-                          layoutId="review-tab-underline"
-                          transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                          className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#111317] dark:bg-[#F3F4F6]"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </button>
+                        {activeTab === 'questions' && (
+                          <motion.span
+                            layoutId="review-tab-underline"
+                            transition={{ type: 'spring', stiffness: 580, damping: 42 }}
+                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#111317] dark:bg-[#F3F4F6]"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
 
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === 'brief'}
-                      onClick={() => setActiveTab('brief')}
-                      className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-                        activeTab === 'brief'
-                          ? 'text-[#111317] dark:text-white'
-                          : 'text-[#666C7A] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:text-white'
-                      }`}
-                    >
-                      <span>Brief &amp; Checklist</span>
-                      {activeTab === 'brief' && (
-                        <motion.span
-                          layoutId="review-tab-underline"
-                          transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                          className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#111317] dark:bg-[#F3F4F6]"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === 'questions'}
-                      onClick={() => setActiveTab('questions')}
-                      className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-                        activeTab === 'questions'
-                          ? 'text-[#111317] dark:text-white'
-                          : 'text-[#666C7A] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:text-white'
-                      }`}
-                    >
-                      <span>
-                        Questions{' '}
-                        <span className="ml-1 font-mono text-[11px] text-[#7A8190] dark:text-[#7E8596] tabular-nums">
-                          {activeDraft.questions.filter((q) => q.included).length}
-                        </span>
-                      </span>
-                      {activeTab === 'questions' && (
-                        <motion.span
-                          layoutId="review-tab-underline"
-                          transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                          className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#111317] dark:bg-[#F3F4F6]"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === 'proof'}
-                      onClick={() => setActiveTab('proof')}
-                      className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-                        activeTab === 'proof'
-                          ? 'text-[#111317] dark:text-white'
-                          : 'text-[#666C7A] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:text-white'
-                      }`}
-                    >
-                      <span>Proof · vs. AI</span>
-                      {activeTab === 'proof' && (
-                        <motion.span
-                          layoutId="review-tab-underline"
-                          transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                          className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#111317] dark:bg-[#F3F4F6]"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'proof'}
+                        onClick={() => setActiveTab('proof')}
+                        className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                          activeTab === 'proof'
+                            ? 'text-[#111317] dark:text-white'
+                            : 'text-[#666C7A] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:text-white'
+                        }`}
+                      >
+                        <span>Proof · vs. AI</span>
+                        {activeTab === 'proof' && (
+                          <motion.span
+                            layoutId="review-tab-underline"
+                            transition={{ type: 'spring', stiffness: 580, damping: 42 }}
+                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#111317] dark:bg-[#F3F4F6]"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    </div>
                   </div>
 
-                  {/* Active Tab Panel */}
-                  <motion.div
-                    key={activeTab}
-                    role="tabpanel"
-                    initial={{ opacity: 0, y: 3 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.11, ease: [0.16, 1, 0.3, 1] }}
-                  >
+                  {/* Active Tab Panel (Dedicated Scroll Area) */}
+                  <div className="min-h-0 flex-1 md:overflow-y-auto md:pr-1.5 md:pb-6 pane-scroll">
+                    <motion.div
+                      key={activeTab}
+                      role="tabpanel"
+                      initial={{ opacity: 0, y: 3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.11, ease: [0.16, 1, 0.3, 1] }}
+                    >
                     {activeTab === 'audit' && (
                       <AuditTab
                         analysis={activeDraft}
@@ -1070,8 +1180,8 @@ export default function App() {
                         onFilterChange={setAuditFilter}
                         activeAuditId={activeAuditId}
                         onSelectAuditItem={handleSelectAuditItem}
-                        onQuickConfirmDimension={(key, value) =>
-                          handleUpdateBriefField(key, value, 'confirmed')
+                        onQuickConfirmDimension={(key, value, questionAsked) =>
+                          handleUpdateBriefField(key, value, 'confirmed', questionAsked)
                         }
                         onResolveVagueItem={handleResolveVagueItem}
                         onResolveInBrief={handleResolveInBrief}
@@ -1175,7 +1285,8 @@ export default function App() {
                     )}
 
                     {activeTab === 'proof' && <HallucinationProofTab analysis={activeDraft} />}
-                  </motion.div>
+                    </motion.div>
+                  </div>
                 </div>
               </div>
             </motion.div>

@@ -73,6 +73,9 @@ export interface AuditItem {
   span?: QuoteSpan;
   ambiguityCategory?: AmbiguityCategory;
   verified: boolean;
+  questionAsked?: string;
+  resolvedAnswer?: string;
+  resolvedVia?: 'original' | 'manual' | 'client_reply';
 }
 
 export interface BriefField {

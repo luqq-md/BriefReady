@@ -12,6 +12,7 @@ import {
   findVerbatimSpan,
   verifyAndEnforceGrounding,
 } from './groundingVerifier';
+import { buildLiveRequestSummary } from './liveBriefSummary';
 import { detectScopeTensions, runStage1MLClassifier } from './mlClassifier';
 import { runOfflineBriefEngine, runOfflineReplyReconciliation } from './offlineEngine';
 import { fenceClientRequest, redactPii } from './piiRedactor';
@@ -446,6 +447,85 @@ test('Catches casual adjectives, slang intensifiers, and vague timing across inf
   for (const m of ml.lexiconMatches) {
     assert.equal(casual.slice(m.start, m.end), m.term);
   }
+});
+
+test('Live request summary lists solved items, updates assembled request text, and tracks readiness climb', () => {
+  const base = runOfflineBriefEngine({
+    rawRequest: 'Build a modern website quickly',
+    domainLens: 'Auto',
+  });
+  const initialSummary = buildLiveRequestSummary(base);
+  assert.equal(initialSummary.userSolvedCount, 0);
+  assert.ok(initialSummary.readinessPct <= 29);
+
+  // Simulate solving vague word "modern" and confirming Pages / Scope
+  const modernItem = base.auditItems.find(
+    (a) => a.status === 'unclear' && a.sourceQuote?.toLowerCase() === 'modern',
+  );
+  assert.ok(modernItem, 'Expected vague audit item for "modern"');
+
+  const updated = {
+    ...base,
+    mlSummary: {
+      ...base.mlSummary,
+      overallAmbiguityScore: 0.42,
+    },
+    briefFields: base.briefFields.map((f) =>
+      f.key === 'pages_scope'
+        ? {
+            ...f,
+            status: 'confirmed' as const,
+            value: '5 pages (Home, About, Services, Pricing, Contact)',
+            resolvedVia: 'manual' as const,
+          }
+        : f,
+    ),
+    auditItems: [
+      {
+        id: 'audit-confirmed-pages_scope',
+        status: 'confirmed' as const,
+        dimensionKey: 'pages_scope' as const,
+        category: 'Pages / Scope',
+        title: 'Pages / Scope',
+        detail: '5 pages (Home, About, Services, Pricing, Contact)',
+        resolvedAnswer: '5 pages (Home, About, Services, Pricing, Contact)',
+        questionAsked: 'Which exact pages does the site need?',
+        resolvedVia: 'manual' as const,
+        verified: true,
+      },
+      ...base.auditItems
+        .filter((a) => !(a.status === 'missing' && a.dimensionKey === 'pages_scope'))
+        .map((a) =>
+          a.id === modernItem.id
+            ? {
+                ...a,
+                status: 'confirmed' as const,
+                title: 'Clarified “modern”',
+                detail: 'Agreed concrete definition: Clean Swiss typography with slate-blue theme',
+                resolvedAnswer: 'Clean Swiss typography with slate-blue theme',
+                questionAsked: 'What does "modern" mean visually?',
+                resolvedVia: 'manual' as const,
+              }
+            : a,
+        ),
+    ],
+  };
+
+  const nextSummary = buildLiveRequestSummary(updated);
+  assert.equal(nextSummary.userSolvedCount, 2);
+  assert.ok(
+    nextSummary.readinessPct > initialSummary.readinessPct + 10,
+    `Expected readiness % to jump meaningfully (${initialSummary.readinessPct}% -> ${nextSummary.readinessPct}%)`,
+  );
+  assert.ok(
+    nextSummary.assembledRequestText.includes('5 pages (Home, About, Services, Pricing, Contact)'),
+  );
+  assert.ok(
+    nextSummary.assembledRequestText.includes('Clean Swiss typography with slate-blue theme'),
+  );
+  const solvedPages = nextSummary.solvedEntries.find((e) => e.dimensionKey === 'pages_scope');
+  assert.ok(solvedPages);
+  assert.equal(solvedPages.questionAsked, 'Which exact pages does the site need?');
 });
 
 

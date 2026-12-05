@@ -3,14 +3,19 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  ClipboardCheck,
+  Copy,
   Edit3,
+  FileText,
   RefreshCw,
   ShieldCheck,
   Sparkles,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { buildLiveRequestSummary } from '../engine/liveBriefSummary';
 import type { AuditItem, BriefAnalysis, DomainLensOption } from '../engine/types';
+import { copyToClipboard } from '../utils/storage';
 
 interface PinnedRequestPaneProps {
   analysis: BriefAnalysis;
@@ -96,17 +101,37 @@ export function PinnedRequestPane({
   const [isEditingOriginal, setIsEditingOriginal] = useState(false);
   const [draftRequestText, setDraftRequestText] = useState(analysis.originalRequest);
   const [showQuoteDetails, setShowQuoteDetails] = useState(false);
+  const [copiedUpdatedBrief, setCopiedUpdatedBrief] = useState(false);
+  const [showAssembledRequest, setShowAssembledRequest] = useState(false);
 
   useEffect(() => {
     setIsEditingOriginal(false);
     setDraftRequestText(analysis.originalRequest);
     setShowQuoteDetails(false);
+    setCopiedUpdatedBrief(false);
+    setShowAssembledRequest(false);
   }, [analysis.id, analysis.originalRequest]);
 
   const segments = useMemo(
     () => buildHighlightedSegments(analysis.originalRequest, analysis.auditItems),
     [analysis.originalRequest, analysis.auditItems],
   );
+  const liveSummary = useMemo(() => buildLiveRequestSummary(analysis), [analysis]);
+
+  // Automatically reveal the assembled request preview once the user solves at least 1 item
+  useEffect(() => {
+    if (liveSummary.userSolvedCount > 0) {
+      setShowAssembledRequest(true);
+    }
+  }, [liveSummary.userSolvedCount]);
+
+  const handleCopyUpdatedBrief = async () => {
+    const ok = await copyToClipboard(liveSummary.assembledRequestText);
+    if (ok) {
+      setCopiedUpdatedBrief(true);
+      window.setTimeout(() => setCopiedUpdatedBrief(false), 1800);
+    }
+  };
 
   const confirmedCount = analysis.auditItems.filter((i) => i.status === 'confirmed').length;
   const unclearCount = analysis.auditItems.filter((i) => i.status === 'unclear').length;
@@ -114,7 +139,7 @@ export function PinnedRequestPane({
   const isOfflineOnly = analysis.grounding.engineUsed === 'offline_ml';
 
   return (
-    <aside aria-label="Client original message">
+    <aside aria-label="Client original message and live updated brief" className="space-y-3">
       <div className="overflow-hidden rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#344866] dark:bg-[#233146]">
         {/* Quiet Header */}
         <div className="flex items-center justify-between gap-2 border-b border-[#DCE7F4] px-4 py-2.5 dark:border-[#2F415B]">
@@ -381,6 +406,130 @@ export function PinnedRequestPane({
           </AnimatePresence>
         </div>
       </div>
+
+      {/* Live Updated Brief & Solved Items Card */}
+      <section
+        aria-label="Updated brief and solved items"
+        data-testid="live-updated-brief"
+        className="overflow-hidden rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#344866] dark:bg-[#233146]"
+      >
+        <div className="flex items-center justify-between gap-2 border-b border-[#DCE7F4] px-4 py-2.5 dark:border-[#2F415B]">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <FileText
+              className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400"
+              aria-hidden="true"
+            />
+            <h2 className="truncate text-xs font-semibold tracking-tight text-[#142030] dark:text-[#F0F5FC]">
+              Updated brief
+            </h2>
+            <span className="font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums whitespace-nowrap">
+              {liveSummary.readinessPct}%
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleCopyUpdatedBrief}
+            className="inline-flex items-center gap-1 rounded-md border border-[#C5D6E8] bg-[#EEF4FB] px-2 py-0.5 text-[11px] font-medium text-[#34475E] transition-colors hover:border-[#1E2E45] hover:text-[#142030] whitespace-nowrap shrink-0 dark:border-[#3E5576] dark:bg-[#1E2B3E] dark:text-[#DCE7F5] dark:hover:text-[#F8FBFF]"
+          >
+            {copiedUpdatedBrief ? (
+              <>
+                <ClipboardCheck
+                  className="h-3 w-3 text-emerald-700 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
+                Copied
+              </>
+            ) : (
+              <>
+                <Copy className="h-3 w-3" aria-hidden="true" />
+                Copy brief
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Solved & Confirmed Entries List */}
+        <div className="px-4 py-3">
+          {liveSummary.solvedEntries.length === 0 ? (
+            <p className="text-xs leading-relaxed text-[#556982] dark:text-[#9BB0CB]">
+              Answer questions on the right to see every solved detail and your updated request
+              build up here in real time.
+            </p>
+          ) : (
+            <ul className="space-y-2.5" data-testid="live-solved-list">
+              {liveSummary.solvedEntries.map((entry) => (
+                <li
+                  key={entry.id}
+                  className="border-b border-[#DCE7F4] pb-2 last:border-b-0 last:pb-0 dark:border-[#2F415B]"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-[#142030] dark:text-[#F0F5FC]">
+                      <CheckCircle2
+                        className="h-3 w-3 shrink-0 text-emerald-700 dark:text-emerald-400"
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{entry.label}</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-[#556982] dark:text-[#9BB0CB] whitespace-nowrap shrink-0">
+                      {entry.resolvedVia === 'manual'
+                        ? 'Solved'
+                        : entry.resolvedVia === 'client_reply'
+                          ? 'Client reply'
+                          : 'From message'}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 pl-4.5 text-xs leading-snug text-[#273B53] dark:text-[#DCE7F5]">
+                    {entry.answer}
+                  </p>
+                  {entry.questionAsked && (
+                    <p className="mt-0.5 pl-4.5 text-[10px] leading-snug text-[#60758E] dark:text-[#8FA5C2]">
+                      Asked: &ldquo;{entry.questionAsked}&rdquo;
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Live Assembled Request Preview */}
+        <div className="border-t border-[#DCE7F4] bg-[#EEF4FB] px-4 py-2.5 dark:border-[#2F415B] dark:bg-[#1E2B3E]">
+          <button
+            type="button"
+            onClick={() => setShowAssembledRequest((prev) => !prev)}
+            aria-expanded={showAssembledRequest}
+            className="flex w-full items-center justify-between gap-2 text-left text-[11px]"
+          >
+            <span className="font-semibold text-[#142030] dark:text-[#F0F5FC]">
+              How your request reads now
+            </span>
+            <span className="inline-flex items-center gap-1 font-medium text-[#556982] dark:text-[#9BB0CB]">
+              {showAssembledRequest ? 'Hide' : 'Preview'}
+              {showAssembledRequest ? (
+                <ChevronDown className="h-3 w-3" aria-hidden="true" />
+              ) : (
+                <ChevronRight className="h-3 w-3" aria-hidden="true" />
+              )}
+            </span>
+          </button>
+
+          <AnimatePresence initial={false}>
+            {showAssembledRequest && (
+              <motion.pre
+                initial={{ opacity: 0, y: -3 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -3 }}
+                transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                data-testid="live-assembled-request"
+                className="mt-2 max-h-44 overflow-y-auto rounded-lg border border-[#D1DFEE] bg-[#F7FAFE] p-2.5 font-sans text-[11px] leading-relaxed text-[#1F3147] whitespace-pre-wrap break-words dark:border-[#344866] dark:bg-[#182435] dark:text-[#DCE7F5] pane-scroll"
+              >
+                {liveSummary.assembledRequestText}
+              </motion.pre>
+            )}
+          </AnimatePresence>
+        </div>
+      </section>
     </aside>
   );
 }

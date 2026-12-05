@@ -23,8 +23,16 @@ interface AuditTabProps {
   onFilterChange: (filter: AuditFilter) => void;
   activeAuditId: string | null;
   onSelectAuditItem: (item: AuditItem) => void;
-  onQuickConfirmDimension: (key: BriefDimensionKey, value: string) => void;
-  onResolveVagueItem: (auditItemId: string, clarification: string) => void;
+  onQuickConfirmDimension: (
+    key: BriefDimensionKey,
+    value: string,
+    questionAsked?: string,
+  ) => void;
+  onResolveVagueItem: (
+    auditItemId: string,
+    clarification: string,
+    questionAsked?: string,
+  ) => void;
   onResolveInBrief: (dimensionKey?: BriefDimensionKey) => void;
 }
 
@@ -63,11 +71,15 @@ export function AuditTab({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [solvingCardId, setSolvingCardId] = useState<string | null>(null);
   const [solveDraft, setSolveDraft] = useState('');
+  const [editingConfirmedId, setEditingConfirmedId] = useState<string | null>(null);
+  const [confirmedEditDraft, setConfirmedEditDraft] = useState('');
 
   useEffect(() => {
     setSolvingCardId(null);
     setSolveDraft('');
     setCopiedId(null);
+    setEditingConfirmedId(null);
+    setConfirmedEditDraft('');
   }, [analysis.id]);
 
   const handleCopyQuestion = async (id: string, question: string) => {
@@ -82,12 +94,24 @@ export function AuditTab({
     const trimmed = solveDraft.trim();
     if (!trimmed) return;
     if (card.kind === 'vague') {
-      onResolveVagueItem(card.auditItem.id, trimmed);
+      onResolveVagueItem(card.auditItem.id, trimmed, card.solutionQuestion);
     } else if (card.auditItem.dimensionKey) {
-      onQuickConfirmDimension(card.auditItem.dimensionKey, trimmed);
+      onQuickConfirmDimension(card.auditItem.dimensionKey, trimmed, card.solutionQuestion);
     }
     setSolvingCardId(null);
     setSolveDraft('');
+  };
+
+  const commitConfirmedEdit = (item: AuditItem) => {
+    const trimmed = confirmedEditDraft.trim();
+    if (!trimmed) return;
+    if (item.dimensionKey) {
+      onQuickConfirmDimension(item.dimensionKey, trimmed, item.questionAsked);
+    } else {
+      onResolveVagueItem(item.id, trimmed, item.questionAsked);
+    }
+    setEditingConfirmedId(null);
+    setConfirmedEditDraft('');
   };
 
   const showProblems = filter === 'all' || filter === 'problems';
@@ -106,7 +130,7 @@ export function AuditTab({
     },
     {
       key: 'confirmed',
-      label: 'Confirmed',
+      label: 'Solved & confirmed',
       count: modules.confirmedItems.length,
     },
   ];
@@ -126,8 +150,8 @@ export function AuditTab({
         data-testid={`audit-item-${auditItem.status}`}
         className={`px-4 py-3.5 transition-colors ${
           isSelected
-            ? 'bg-[#EEF1F7] dark:bg-[#1E2330] highlight-flash'
-            : 'hover:bg-[#EEF4FB] dark:hover:bg-[#1A1D24]'
+            ? 'bg-[#E4EEF8] dark:bg-[#2B3C54] highlight-flash'
+            : 'hover:bg-[#EEF4FB] dark:hover:bg-[#283850]'
         }`}
       >
         {/* Top Row: Clean, Non-Repetitive Problem Header */}
@@ -142,27 +166,31 @@ export function AuditTab({
                 &ldquo;{auditItem.sourceQuote}&rdquo;
               </button>
             )}
-            <h4 className="text-[13px] font-semibold text-[#111317] dark:text-[#F3F4F6]">
+            <h4 className="text-[13px] font-semibold text-[#142030] dark:text-[#F0F5FC]">
               {cleanTitle}
             </h4>
           </div>
 
-          {card.kind === 'missing' && (
-            <span className="font-mono text-[11px] text-[#707685] dark:text-[#8E96A8]">
-              To be confirmed
+          {card.kind === 'missing' ? (
+            <span className="font-mono text-[11px] text-[#556982] dark:text-[#9BB0CB]">
+              To be confirmed · +12% when solved
+            </span>
+          ) : (
+            <span className="font-mono text-[11px] text-amber-700 dark:text-amber-300">
+              Clarifying boosts %
             </span>
           )}
         </div>
 
-        <p className="mt-1 text-xs leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
+        <p className="mt-1 text-xs leading-relaxed text-[#4B5E75] dark:text-[#A8BDD6]">
           {cleanDetail}
         </p>
 
         {/* Bottom Row: Paired Copy-Ready Question + Direct Inline Fix */}
         <div className="mt-2.5 flex flex-col gap-2 rounded-lg bg-[#E4EEF8] px-3 py-2.5 dark:bg-[#2A3A52] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-xs leading-relaxed text-[#111317] dark:text-[#E5E7EB]">
-              <span className="mr-1.5 text-[11px] font-medium text-[#707685] dark:text-[#8E96A8]">
+            <p className="text-xs leading-relaxed text-[#142030] dark:text-[#EAF2FB]">
+              <span className="mr-1.5 text-[11px] font-medium text-[#556982] dark:text-[#9BB0CB]">
                 Ask client
               </span>
               <span className="font-medium">&ldquo;{card.solutionQuestion}&rdquo;</span>
@@ -173,7 +201,7 @@ export function AuditTab({
             <button
               type="button"
               onClick={() => handleCopyQuestion(card.id, card.solutionQuestion)}
-              className="inline-flex items-center gap-1 rounded-md border border-[#C9D9EA] bg-white px-2.5 py-1 text-[11px] font-medium text-[#343844] transition-all hover:border-[#111317] hover:text-[#111317] active:scale-[0.98] whitespace-nowrap dark:border-[#3E5576] dark:bg-[#233146] dark:text-[#D1D5DB] dark:hover:border-[#525A6E] dark:hover:text-white"
+              className="inline-flex items-center gap-1 rounded-md border border-[#C5D6E8] bg-[#F7FAFE] px-2.5 py-1 text-[11px] font-medium text-[#34475E] transition-all hover:border-[#1E2E45] hover:text-[#142030] active:scale-[0.98] whitespace-nowrap dark:border-[#3E5576] dark:bg-[#233146] dark:text-[#DCE7F5] dark:hover:border-[#6B86AA] dark:hover:text-[#F8FBFF]"
             >
               {copiedId === card.id ? (
                 <>
@@ -185,7 +213,7 @@ export function AuditTab({
                 </>
               ) : (
                 <>
-                  <Copy className="h-3 w-3 text-[#707685] dark:text-[#8E96A8]" aria-hidden="true" />
+                  <Copy className="h-3 w-3 text-[#556982] dark:text-[#9BB0CB]" aria-hidden="true" />
                   Copy
                 </>
               )}
@@ -198,7 +226,7 @@ export function AuditTab({
                   setSolvingCardId(card.id);
                   setSolveDraft('');
                 }}
-                className="inline-flex items-center gap-1 rounded-md bg-[#111317] px-2.5 py-1 text-[11px] font-medium text-white transition-all hover:bg-[#272A33] active:scale-[0.98] whitespace-nowrap dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white"
+                className="inline-flex items-center gap-1 rounded-md bg-[#1B2B40] px-2.5 py-1 text-[11px] font-medium text-[#F4F8FD] transition-all hover:bg-[#263B57] active:scale-[0.98] whitespace-nowrap dark:bg-[#EAF2FB] dark:text-[#142030] dark:hover:bg-[#F7FAFE]"
               >
                 Solve now
               </button>
@@ -219,51 +247,61 @@ export function AuditTab({
                 e.preventDefault();
                 commitInlineSolve(card);
               }}
-              className="mt-2.5 flex flex-col gap-2 sm:flex-row"
+              className="mt-2.5 space-y-1.5 rounded-lg border border-[#C5D6E8] bg-[#EEF4FB] p-2.5 dark:border-[#3A5070] dark:bg-[#1E2B3E]"
             >
-              <label htmlFor={`inline-solve-${card.id}`} className="sr-only">
-                {card.kind === 'vague'
-                  ? `Clarify ${auditItem.sourceQuote ?? auditItem.category}`
-                  : `Confirm ${auditItem.category}`}
-              </label>
-              <input
-                id={`inline-solve-${card.id}`}
-                type="text"
-                value={solveDraft}
-                onChange={(e) => setSolveDraft(e.target.value)}
-                placeholder={
-                  card.kind === 'vague'
-                    ? `Define “${auditItem.sourceQuote ?? 'this term'}” concretely (e.g., loads < 1.5s, launch May 20)…`
-                    : `Type confirmed ${auditItem.category.toLowerCase()}…`
-                }
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') {
-                    setSolvingCardId(null);
-                    setSolveDraft('');
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="font-medium text-[#34475E] dark:text-[#C8D7E9]">
+                  Record client&apos;s answer to update brief
+                </span>
+                <span className="font-mono text-emerald-700 dark:text-emerald-400">
+                  Raises readiness %
+                </span>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <label htmlFor={`inline-solve-${card.id}`} className="sr-only">
+                  {card.kind === 'vague'
+                    ? `Clarify ${auditItem.sourceQuote ?? auditItem.category}`
+                    : `Confirm ${auditItem.category}`}
+                </label>
+                <input
+                  id={`inline-solve-${card.id}`}
+                  type="text"
+                  value={solveDraft}
+                  onChange={(e) => setSolveDraft(e.target.value)}
+                  placeholder={
+                    card.kind === 'vague'
+                      ? `Define “${auditItem.sourceQuote ?? 'this term'}” concretely (e.g., loads < 1.5s, launch May 20)…`
+                      : `Type confirmed ${auditItem.category.toLowerCase()}…`
                   }
-                }}
-                autoFocus
-                className="min-w-0 flex-1 rounded-md border border-[#111317] bg-white px-2.5 py-1.5 text-xs text-[#111317] placeholder:text-[#8B91A0] focus:outline-none dark:border-[#9CA3AF] dark:bg-[#1E2B3E] dark:text-[#F3F4F6] dark:placeholder:text-[#6B7280]"
-              />
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="submit"
-                  disabled={!solveDraft.trim()}
-                  className="inline-flex items-center gap-1 rounded-md bg-[#111317] px-3 py-1.5 text-xs font-medium text-white transition-all hover:bg-[#272A33] active:scale-[0.98] disabled:opacity-40 whitespace-nowrap dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white"
-                >
-                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  Confirm
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSolvingCardId(null);
-                    setSolveDraft('');
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setSolvingCardId(null);
+                      setSolveDraft('');
+                    }
                   }}
-                  className="rounded-md border border-[#C9D9EA] bg-white px-2.5 py-1.5 text-xs font-medium text-[#525763] transition-colors hover:bg-[#E4EEF8] dark:border-[#3E5576] dark:bg-[#233146] dark:text-[#A1A7B5] dark:hover:bg-[#2F415C]"
-                >
-                  Cancel
-                </button>
+                  autoFocus
+                  className="min-w-0 flex-1 rounded-md border border-[#1E2E45] bg-[#F8FBFF] px-2.5 py-1.5 text-xs text-[#142030] placeholder:text-[#6D8199] focus:outline-none dark:border-[#89A5C7] dark:bg-[#182435] dark:text-[#F0F5FC] dark:placeholder:text-[#7D93B0]"
+                />
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="submit"
+                    disabled={!solveDraft.trim()}
+                    className="inline-flex items-center gap-1 rounded-md bg-[#1B2B40] px-3 py-1.5 text-xs font-medium text-[#F4F8FD] transition-all hover:bg-[#263B57] active:scale-[0.98] disabled:opacity-40 whitespace-nowrap dark:bg-[#EAF2FB] dark:text-[#142030] dark:hover:bg-[#F7FAFE]"
+                  >
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    Confirm &amp; update
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSolvingCardId(null);
+                      setSolveDraft('');
+                    }}
+                    className="rounded-md border border-[#C5D6E8] bg-[#F7FAFE] px-2.5 py-1.5 text-xs font-medium text-[#4B5E75] transition-colors hover:bg-[#E4EEF8] dark:border-[#3E5576] dark:bg-[#233146] dark:text-[#A8BDD6] dark:hover:bg-[#2F415C]"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
             </motion.form>
           )}
@@ -455,16 +493,16 @@ export function AuditTab({
         </section>
       )}
 
-      {/* MODULE 4: Confirmed Facts */}
+      {/* MODULE 4: Solved & Confirmed */}
       {showConfirmed && modules.confirmedItems.length > 0 && (
         <section
-          aria-label="Confirmed facts from client message"
+          aria-label="Solved and confirmed details"
           data-testid="module-confirmed"
           className="overflow-hidden rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#344866] dark:bg-[#233146]"
         >
           <div className="flex items-center justify-between gap-2 border-b border-[#DCE7F4] px-4 py-2.5 dark:border-[#2F415B]">
-            <h3 className="text-xs font-semibold text-[#111317] dark:text-[#F3F4F6]">
-              Confirmed facts
+            <h3 className="text-xs font-semibold text-[#142030] dark:text-[#F0F5FC]">
+              Solved &amp; confirmed
             </h3>
             <span className="font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
               {modules.confirmedItems.length} clear
@@ -474,40 +512,122 @@ export function AuditTab({
           <div className="divide-y divide-[#DCE7F4] dark:divide-[#2F415B]">
             {modules.confirmedItems.map((item) => {
               const isSelected = activeAuditId === item.id;
+              const isEditingThis = editingConfirmedId === item.id;
+              const canEdit =
+                item.resolvedVia === 'manual' ||
+                Boolean(item.resolvedAnswer) ||
+                Boolean(item.dimensionKey);
+              const displayAnswer =
+                item.resolvedAnswer ||
+                item.detail.replace(/^Agreed concrete definition:\s*/i, '').trim() ||
+                item.detail;
+
               return (
                 <article
                   key={item.id}
                   id={`audit-card-${item.id}`}
                   data-testid="audit-item-confirmed"
-                  className={`flex flex-wrap items-center justify-between gap-2.5 px-4 py-3 transition-colors ${
+                  className={`px-4 py-3 transition-colors ${
                     isSelected
-                      ? 'bg-[#EEF1F7] dark:bg-[#1E2330] highlight-flash'
-                      : 'hover:bg-[#EEF4FB] dark:hover:bg-[#1A1D24]'
+                      ? 'bg-[#E4EEF8] dark:bg-[#2B3C54] highlight-flash'
+                      : 'hover:bg-[#EEF4FB] dark:hover:bg-[#283850]'
                   }`}
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2
-                        className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400"
-                        aria-hidden="true"
-                      />
-                      <h4 className="text-[13px] font-semibold text-[#111317] dark:text-[#F3F4F6]">
-                        {item.title}
-                      </h4>
+                  <div className="flex flex-wrap items-start justify-between gap-2.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <CheckCircle2
+                          className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400"
+                          aria-hidden="true"
+                        />
+                        <h4 className="text-[13px] font-semibold text-[#142030] dark:text-[#F0F5FC]">
+                          {item.resolvedVia === 'manual' && item.dimensionKey
+                            ? item.category
+                            : item.title}
+                        </h4>
+                        {item.resolvedVia === 'manual' && (
+                          <span className="font-mono text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+                            Solved
+                          </span>
+                        )}
+                        {item.resolvedVia === 'client_reply' && (
+                          <span className="font-mono text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+                            From reply
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="mt-1 pl-5.5 text-xs font-medium text-[#1F3147] dark:text-[#E2ECF8]">
+                        {displayAnswer}
+                      </p>
+
+                      {item.questionAsked && (
+                        <p className="mt-0.5 pl-5.5 text-[11px] text-[#556982] dark:text-[#9BB0CB]">
+                          Answered: &ldquo;{item.questionAsked}&rdquo;
+                        </p>
+                      )}
                     </div>
-                    <p className="mt-0.5 pl-5.5 text-xs text-[#525763] dark:text-[#A1A7B5]">
-                      {item.detail}
-                    </p>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {item.sourceQuote && item.span && (
+                        <button
+                          type="button"
+                          onClick={() => onSelectAuditItem(item)}
+                          className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] text-emerald-900 transition-colors hover:bg-emerald-100 shrink-0 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
+                        >
+                          &ldquo;{item.sourceQuote}&rdquo;
+                        </button>
+                      )}
+                      {canEdit && !isEditingThis && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingConfirmedId(item.id);
+                            setConfirmedEditDraft(displayAnswer);
+                          }}
+                          className="rounded-md border border-[#C5D6E8] bg-[#F7FAFE] px-2 py-0.5 text-[11px] font-medium text-[#4B5E75] transition-colors hover:border-[#1E2E45] hover:text-[#142030] dark:border-[#3E5576] dark:bg-[#1E2B3E] dark:text-[#A8BDD6] dark:hover:text-[#F8FBFF]"
+                        >
+                          Edit
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  {item.sourceQuote && item.span && (
-                    <button
-                      type="button"
-                      onClick={() => onSelectAuditItem(item)}
-                      className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] text-emerald-900 transition-colors hover:bg-emerald-100 shrink-0 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
+                  {isEditingThis && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        commitConfirmedEdit(item);
+                      }}
+                      className="mt-2.5 flex flex-col gap-2 pl-5.5 sm:flex-row"
                     >
-                      &ldquo;{item.sourceQuote}&rdquo;
-                    </button>
+                      <input
+                        type="text"
+                        value={confirmedEditDraft}
+                        onChange={(e) => setConfirmedEditDraft(e.target.value)}
+                        autoFocus
+                        className="min-w-0 flex-1 rounded-md border border-[#1E2E45] bg-[#F8FBFF] px-2.5 py-1.5 text-xs text-[#142030] focus:outline-none dark:border-[#89A5C7] dark:bg-[#182435] dark:text-[#F0F5FC]"
+                      />
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="submit"
+                          disabled={!confirmedEditDraft.trim()}
+                          className="rounded-md bg-[#1B2B40] px-2.5 py-1 text-xs font-medium text-[#F4F8FD] hover:bg-[#263B57] disabled:opacity-40 dark:bg-[#EAF2FB] dark:text-[#142030]"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingConfirmedId(null);
+                            setConfirmedEditDraft('');
+                          }}
+                          className="rounded-md border border-[#C5D6E8] px-2.5 py-1 text-xs font-medium text-[#4B5E75] hover:bg-[#E4EEF8] dark:border-[#3E5576] dark:text-[#A8BDD6] dark:hover:bg-[#2F415C]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
                   )}
                 </article>
               );
