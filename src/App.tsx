@@ -573,7 +573,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <div className="studio-canvas flex min-h-screen flex-col text-[#111317] transition-colors duration-150 dark:text-[#F3F4F6]">
         {/* Clean 3-Zone Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-[#E4E6EC] bg-[#F8F9FB]/92 backdrop-blur-md transition-colors duration-150 dark:border-[#23262F] dark:bg-[#0C0D10]/92 no-print">
+        <header className="sticky top-0 z-30 border-b border-[#E4E6EC] bg-white/95 backdrop-blur-md transition-colors duration-150 dark:border-[#23262F] dark:bg-[#0C0D10]/92 no-print">
           <div className="mx-auto flex h-12 max-w-[1180px] items-center justify-between gap-2 px-3 sm:gap-6 sm:px-6">
             {/* Zone 1: Brand Wordmark */}
             <button
