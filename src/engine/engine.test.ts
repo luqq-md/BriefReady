@@ -526,7 +526,11 @@ test('Live request summary lists solved items, updates assembled request text, a
   const solvedPages = nextSummary.solvedEntries.find((e) => e.dimensionKey === 'pages_scope');
   assert.ok(solvedPages);
   assert.equal(solvedPages.questionAsked, 'Which exact pages does the site need?');
+
+  const exportedPlain = formatBriefPlainText(updated);
+  const exportedMd = formatBriefMarkdown(updated);
+  assert.ok(exportedPlain.includes('CLARIFIED TERMS'));
+  assert.ok(exportedPlain.includes('Clean Swiss typography with slate-blue theme'));
+  assert.ok(exportedMd.includes('## Clarified Terms'));
+  assert.ok(exportedMd.includes('Clean Swiss typography with slate-blue theme'));
 });
-
-
-

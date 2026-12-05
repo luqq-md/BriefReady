@@ -146,10 +146,16 @@ export function IntakePanel({
               id="client-request-input"
               value={rawText}
               onChange={(e) => onRawTextChange(e.target.value)}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !isAnalyzing && !isEmpty && !isTooLong) {
+                  e.preventDefault();
+                  onAnalyze('hybrid');
+                }
+              }}
               placeholder='Paste the client message here — e.g., "Build a modern website quickly" or "make it smooth and quick asf"'
               rows={4}
               maxLength={MAX_CHARS + 500}
-              className="mt-1.5 w-full resize-y rounded-lg border border-[#C5D6E8] bg-[#EDF4FB] px-3.5 py-2.5 text-sm leading-relaxed text-[#111317] placeholder:text-[#8E96A8] focus:border-[#111317] focus:bg-white focus:outline-none dark:border-[#3A5070] dark:bg-[#182435] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-[#9CA3AF] dark:focus:bg-[#1E2B3E]"
+              className="mt-1.5 w-full resize-y rounded-lg border border-[#C5D6E8] bg-[#EDF4FB] px-3.5 py-2.5 text-sm leading-relaxed text-[#142030] placeholder:text-[#6D8199] focus:border-[#1E2E45] focus:bg-[#F8FBFF] focus:outline-none dark:border-[#3A5070] dark:bg-[#182435] dark:text-[#F0F5FC] dark:placeholder:text-[#7D93B0] dark:focus:border-[#89A5C7] dark:focus:bg-[#1E2B3E]"
             />
 
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6E7482] dark:text-[#8E96A8]">
@@ -287,21 +293,26 @@ export function IntakePanel({
               type="button"
               disabled={isAnalyzing || isEmpty || isTooLong}
               onClick={() => onAnalyze('offline_ml')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] px-4 py-2.5 text-xs font-medium text-[#111317] transition-all hover:border-[#111317] hover:bg-[#E4EEF8] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#3A5070] dark:bg-[#2A3A52] dark:text-[#F3F4F6] dark:hover:border-[#6E7482] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] px-4 py-2.5 text-xs font-medium text-[#142030] transition-all hover:border-[#1E2E45] hover:bg-[#E4EEF8] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#3A5070] dark:bg-[#2A3A52] dark:text-[#F0F5FC] dark:hover:border-[#6B86AA] whitespace-nowrap shrink-0"
             >
-              <Zap className="h-3.5 w-3.5 text-[#525763] dark:text-[#9CA3AF]" aria-hidden="true" />
+              <Zap className="h-3.5 w-3.5 text-[#556982] dark:text-[#9BB0CB]" aria-hidden="true" />
               Quick check (Instant)
             </button>
 
-            <button
-              type="button"
-              disabled={isAnalyzing || isEmpty || isTooLong}
-              onClick={() => onAnalyze('hybrid')}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#111317] px-5 py-2.5 text-sm font-medium text-white transition-all hover:bg-[#262A34] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-45 dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white whitespace-nowrap shrink-0"
-            >
-              {isAnalyzing ? analysisStageLabel : 'Check brief'}
-              {!isAnalyzing && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
-            </button>
+            <div className="flex items-center gap-2.5">
+              <span className="hidden font-mono text-[11px] text-[#60758E] dark:text-[#8FA5C2] sm:inline">
+                ⌘/Ctrl + Enter
+              </span>
+              <button
+                type="button"
+                disabled={isAnalyzing || isEmpty || isTooLong}
+                onClick={() => onAnalyze('hybrid')}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#1B2B40] px-5 py-2.5 text-sm font-medium text-[#F4F8FD] transition-all hover:bg-[#263B57] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-45 dark:bg-[#EAF2FB] dark:text-[#142030] dark:hover:bg-[#F7FAFE] whitespace-nowrap shrink-0"
+              >
+                {isAnalyzing ? analysisStageLabel : 'Check brief'}
+                {!isAnalyzing && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+              </button>
+            </div>
           </div>
 
           {/* Honest Error Banner */}
@@ -359,8 +370,8 @@ export function IntakePanel({
                     }}
                     className={`card-interactive group flex flex-col justify-between rounded-lg border p-3 text-left ${
                       isSelected
-                        ? 'border-[#111317] bg-[#E4EEF8] dark:border-[#9CA3AF] dark:bg-[#2A3A52]'
-                        : 'border-[#D1DFEE] bg-[#EDF4FB] hover:border-[#B8BECB] hover:bg-white dark:border-[#344866] dark:bg-[#1E2B3E] dark:hover:border-[#3A4050] dark:hover:bg-[#2B3C54]'
+                        ? 'border-[#1E2E45] bg-[#E4EEF8] dark:border-[#89A5C7] dark:bg-[#2A3A52]'
+                        : 'border-[#D1DFEE] bg-[#EDF4FB] hover:border-[#A8BDD6] hover:bg-[#F8FBFF] dark:border-[#344866] dark:bg-[#1E2B3E] dark:hover:border-[#4B6385] dark:hover:bg-[#2B3C54]'
                     }`}
                   >
                     <div>

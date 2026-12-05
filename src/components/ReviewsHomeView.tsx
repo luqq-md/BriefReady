@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Search, Trash2 } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Search, Trash2, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import {
   buildPreSeededSampleReviews,
@@ -212,7 +212,7 @@ export function ReviewsHomeView({
               <button
                 type="button"
                 onClick={() => onStartNewReview()}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#111317] px-4 py-2.5 text-[13px] font-medium text-white shadow-xs transition-all hover:bg-[#262A34] active:scale-[0.985] dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#1B2B40] px-4 py-2.5 text-[13px] font-medium text-[#F4F8FD] shadow-xs transition-all hover:bg-[#263B57] active:scale-[0.985] dark:bg-[#EAF2FB] dark:text-[#142030] dark:hover:bg-[#F7FAFE] whitespace-nowrap shrink-0"
               >
                 Check a client message
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -226,7 +226,7 @@ export function ReviewsHomeView({
                     resetSample: true,
                   })
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] px-3.5 py-2.5 text-[13px] font-medium text-[#111317] transition-all hover:border-[#111317] hover:bg-[#E4EEF8] active:scale-[0.985] dark:border-[#3A5070] dark:bg-[#233146] dark:text-[#F3F4F6] dark:hover:border-[#6E7482] dark:hover:bg-[#2B3C54] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] px-3.5 py-2.5 text-[13px] font-medium text-[#142030] transition-all hover:border-[#1E2E45] hover:bg-[#E4EEF8] active:scale-[0.985] dark:border-[#3A5070] dark:bg-[#233146] dark:text-[#F0F5FC] dark:hover:border-[#6B86AA] dark:hover:bg-[#2B3C54] whitespace-nowrap shrink-0"
               >
                 Try live demo
               </button>
@@ -338,15 +338,15 @@ export function ReviewsHomeView({
                   onClick={() => setActiveFilter(tab.key)}
                   className={`relative rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'text-[#111317] dark:text-[#F3F4F6]'
-                      : 'text-[#525763] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:text-[#F3F4F6]'
+                      ? 'text-[#142030] dark:text-[#F0F5FC]'
+                      : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="home-unified-filter"
                       transition={{ type: 'spring', stiffness: 580, damping: 40 }}
-                      className="absolute inset-0 rounded-md bg-white shadow-xs dark:bg-[#324663]"
+                      className="absolute inset-0 rounded-md bg-[#F7FAFE] shadow-xs dark:bg-[#324663]"
                       aria-hidden="true"
                     />
                   )}
@@ -358,7 +358,7 @@ export function ReviewsHomeView({
 
           <div className="relative w-full sm:w-60">
             <Search
-              className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#6E7482] dark:text-[#8E96A8]"
+              className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#556982] dark:text-[#9BB0CB]"
               aria-hidden="true"
             />
             <label htmlFor="brief-directory-search" className="sr-only">
@@ -366,12 +366,22 @@ export function ReviewsHomeView({
             </label>
             <input
               id="brief-directory-search"
-              type="search"
+              type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search briefs…"
-              className="w-full rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] py-1.5 pr-3 pl-8 text-xs text-[#111317] placeholder:text-[#8E96A8] focus:border-[#111317] focus:outline-none dark:border-[#3A5070] dark:bg-[#233146] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-[#9CA3AF]"
+              className="w-full rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] py-1.5 pr-7 pl-8 text-xs text-[#142030] placeholder:text-[#6D8199] focus:border-[#1E2E45] focus:outline-none dark:border-[#3A5070] dark:bg-[#233146] dark:text-[#F0F5FC] dark:placeholder:text-[#7D93B0] dark:focus:border-[#89A5C7]"
             />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Clear search"
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-[#556982] hover:bg-[#DCE7F4] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:bg-[#324663] dark:hover:text-[#F8FBFF]"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -410,20 +420,20 @@ export function ReviewsHomeView({
                       >
                         <span className="text-xs font-bold leading-none">{item.grade.letter}</span>
                         <span className="mt-0.5 text-[9px] leading-none opacity-80 tabular-nums">
-                          {item.grade.score}
+                          {item.grade.score}%
                         </span>
                       </div>
 
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="truncate text-[13px] font-semibold text-[#111317] group-hover:underline decoration-[#9CA3AF] underline-offset-2 dark:text-[#F3F4F6]">
+                          <span className="truncate text-[13px] font-semibold text-[#142030] group-hover:underline decoration-[#8FA5C2] underline-offset-2 dark:text-[#F0F5FC]">
                             {item.analysis.title}
                           </span>
-                          <span className="text-[11px] font-medium text-[#6E7482] dark:text-[#8E96A8]">
+                          <span className="text-[11px] font-medium text-[#556982] dark:text-[#9BB0CB]">
                             {item.metaLine}
                           </span>
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-[#525763] dark:text-[#A1A7B5]">
+                        <p className="mt-0.5 truncate text-xs text-[#4B5E75] dark:text-[#A8BDD6]">
                           &ldquo;{item.analysis.originalRequest}&rdquo;
                         </p>
                       </div>
@@ -440,7 +450,7 @@ export function ReviewsHomeView({
                         >
                           {item.grade.verdict}
                         </p>
-                        <p className="text-[11px] text-[#6E7482] whitespace-nowrap tabular-nums dark:text-[#8E96A8]">
+                        <p className="text-[11px] text-[#556982] whitespace-nowrap tabular-nums dark:text-[#9BB0CB]">
                           {item.analysis.readiness.confirmedCount}/6 · {item.gapSummary}
                         </p>
                       </div>
@@ -449,7 +459,7 @@ export function ReviewsHomeView({
                         <button
                           type="button"
                           onClick={openItem}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#C5D6E8] bg-[#F7FAFE] px-2.5 py-1 text-xs font-medium text-[#111317] transition-all hover:border-[#111317] hover:bg-[#111317] hover:text-white active:scale-[0.98] dark:border-[#3A5070] dark:bg-[#2A3A52] dark:text-[#F3F4F6] dark:hover:border-[#F3F4F6] dark:hover:bg-[#F3F4F6] dark:hover:text-[#111317] whitespace-nowrap"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#C5D6E8] bg-[#F7FAFE] px-2.5 py-1 text-xs font-medium text-[#142030] transition-all hover:border-[#1B2B40] hover:bg-[#1B2B40] hover:text-[#F4F8FD] active:scale-[0.98] dark:border-[#3A5070] dark:bg-[#2A3A52] dark:text-[#F0F5FC] dark:hover:border-[#EAF2FB] dark:hover:bg-[#EAF2FB] dark:hover:text-[#142030] whitespace-nowrap"
                         >
                           Open
                           <ArrowUpRight className="h-3 w-3" aria-hidden="true" />

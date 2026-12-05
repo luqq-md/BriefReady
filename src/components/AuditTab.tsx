@@ -33,6 +33,12 @@ interface AuditTabProps {
     clarification: string,
     questionAsked?: string,
   ) => void;
+  onResolveTension: (
+    tensionId: string,
+    dimensionKey: BriefDimensionKey | undefined,
+    resolution: string,
+    questionAsked?: string,
+  ) => void;
   onResolveInBrief: (dimensionKey?: BriefDimensionKey) => void;
 }
 
@@ -64,6 +70,7 @@ export function AuditTab({
   onSelectAuditItem,
   onQuickConfirmDimension,
   onResolveVagueItem,
+  onResolveTension,
   onResolveInBrief,
 }: AuditTabProps) {
   const modules = useMemo(() => buildProblemSolutionModules(analysis), [analysis]);
@@ -71,12 +78,16 @@ export function AuditTab({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [solvingCardId, setSolvingCardId] = useState<string | null>(null);
   const [solveDraft, setSolveDraft] = useState('');
+  const [solvingClashId, setSolvingClashId] = useState<string | null>(null);
+  const [clashDraft, setClashDraft] = useState('');
   const [editingConfirmedId, setEditingConfirmedId] = useState<string | null>(null);
   const [confirmedEditDraft, setConfirmedEditDraft] = useState('');
 
   useEffect(() => {
     setSolvingCardId(null);
     setSolveDraft('');
+    setSolvingClashId(null);
+    setClashDraft('');
     setCopiedId(null);
     setEditingConfirmedId(null);
     setConfirmedEditDraft('');
@@ -328,8 +339,8 @@ export function AuditTab({
                 onClick={() => onFilterChange(btn.key)}
                 className={`transition-colors whitespace-nowrap ${
                   active
-                    ? 'font-semibold text-[#111317] dark:text-white'
-                    : 'font-normal text-[#707685] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:text-white'
+                    ? 'font-semibold text-[#142030] dark:text-[#F8FBFF]'
+                    : 'font-normal text-[#556982] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
                 }`}
               >
                 {btn.label}{' '}
@@ -339,7 +350,7 @@ export function AuditTab({
           })}
         </div>
 
-        <p className="text-[11px] text-[#707685] dark:text-[#8E96A8]">
+        <p className="text-[11px] text-[#556982] dark:text-[#9BB0CB]">
           Click any quote to highlight it on the left
         </p>
       </div>
@@ -364,7 +375,7 @@ export function AuditTab({
           <button
             type="button"
             onClick={() => onResolveInBrief()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#111317] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#272A33] whitespace-nowrap shrink-0 dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B2B40] px-3 py-1.5 text-xs font-medium text-[#F4F8FD] transition-all hover:bg-[#263B57] active:scale-[0.98] whitespace-nowrap shrink-0 dark:bg-[#EAF2FB] dark:text-[#142030] dark:hover:bg-[#F7FAFE]"
           >
             Open Brief &amp; Sign-Off
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -377,9 +388,9 @@ export function AuditTab({
         <section
           aria-label="Scope and timeline clashes"
           data-testid="module-clashes"
-          className="overflow-hidden rounded-xl border border-amber-300/90 bg-white shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-amber-500/40 dark:bg-[#233146]"
+          className="overflow-hidden rounded-xl border border-amber-300/90 bg-[#F7FAFE] shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-amber-500/40 dark:bg-[#233146]"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-amber-200/80 bg-amber-50/70 px-4 py-2.5 dark:border-amber-500/30 dark:bg-amber-500/10">
+          <div className="flex items-center justify-between gap-2 border-b border-amber-200/80 bg-amber-50/75 px-4 py-2.5 dark:border-amber-500/30 dark:bg-amber-500/12">
             <div className="flex items-center gap-1.5">
               <AlertTriangle
                 className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400"
@@ -390,62 +401,146 @@ export function AuditTab({
               </h3>
             </div>
             <span className="font-mono text-[11px] font-medium text-amber-900 dark:text-amber-300 tabular-nums">
-              {modules.clashes.length} critical
+              {modules.clashes.length === 1
+                ? '1 critical · +15% when aligned'
+                : `${modules.clashes.length} critical · Align all to restore +15%`}
             </span>
           </div>
 
           <div className="divide-y divide-[#DCE7F4] dark:divide-[#2F415B]">
-            {modules.clashes.map((clash) => (
-              <div key={clash.id} className="px-4 py-3.5">
-                <h4 className="text-[13px] font-semibold text-[#111317] dark:text-[#F3F4F6]">
-                  {clash.tension.title}
-                </h4>
-                <p className="mt-1 text-xs leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
-                  {clash.tension.detail}
-                </p>
-
-                <div className="mt-2.5 flex flex-col gap-2 rounded-lg bg-[#E4EEF8] px-3 py-2.5 dark:bg-[#2A3A52] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                  <p className="min-w-0 flex-1 text-xs leading-relaxed text-[#111317] dark:text-[#E5E7EB]">
-                    <span className="mr-1.5 text-[11px] font-medium text-[#707685] dark:text-[#8E96A8]">
-                      Ask client
-                    </span>
-                    <span className="font-medium">&ldquo;{clash.solutionQuestion}&rdquo;</span>
+            {modules.clashes.map((clash) => {
+              const isSolvingClash = solvingClashId === clash.id;
+              return (
+                <div key={clash.id} className="px-4 py-3.5">
+                  <h4 className="text-[13px] font-semibold text-[#142030] dark:text-[#F0F5FC]">
+                    {clash.tension.title}
+                  </h4>
+                  <p className="mt-1 text-xs leading-relaxed text-[#4B5E75] dark:text-[#A8BDD6]">
+                    {clash.tension.detail}
                   </p>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleCopyQuestion(clash.id, clash.solutionQuestion)}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#C9D9EA] bg-white px-2.5 py-1 text-[11px] font-medium text-[#343844] transition-all hover:border-[#111317] hover:text-[#111317] active:scale-[0.98] whitespace-nowrap dark:border-[#3E5576] dark:bg-[#233146] dark:text-[#D1D5DB] dark:hover:border-[#525A6E] dark:hover:text-white"
-                    >
-                      {copiedId === clash.id ? (
-                        <>
-                          <ClipboardCheck
-                            className="h-3 w-3 text-emerald-700 dark:text-emerald-400"
-                            aria-hidden="true"
-                          />
-                          Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy
-                            className="h-3 w-3 text-[#707685] dark:text-[#8E96A8]"
-                            aria-hidden="true"
-                          />
-                          Copy
-                        </>
+
+                  <div className="mt-2.5 flex flex-col gap-2 rounded-lg bg-[#E4EEF8] px-3 py-2.5 dark:bg-[#2A3A52] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                    <p className="min-w-0 flex-1 text-xs leading-relaxed text-[#142030] dark:text-[#EAF2FB]">
+                      <span className="mr-1.5 text-[11px] font-medium text-[#556982] dark:text-[#9BB0CB]">
+                        Ask client
+                      </span>
+                      <span className="font-medium">&ldquo;{clash.solutionQuestion}&rdquo;</span>
+                    </p>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyQuestion(clash.id, clash.solutionQuestion)}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#C5D6E8] bg-[#F7FAFE] px-2.5 py-1 text-[11px] font-medium text-[#34475E] transition-all hover:border-[#1E2E45] hover:text-[#142030] active:scale-[0.98] whitespace-nowrap dark:border-[#3E5576] dark:bg-[#233146] dark:text-[#DCE7F5] dark:hover:border-[#6B86AA] dark:hover:text-[#F8FBFF]"
+                      >
+                        {copiedId === clash.id ? (
+                          <>
+                            <ClipboardCheck
+                              className="h-3 w-3 text-emerald-700 dark:text-emerald-400"
+                              aria-hidden="true"
+                            />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy
+                              className="h-3 w-3 text-[#556982] dark:text-[#9BB0CB]"
+                              aria-hidden="true"
+                            />
+                            Copy
+                          </>
+                        )}
+                      </button>
+                      {!isSolvingClash && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSolvingClashId(clash.id);
+                            setClashDraft('');
+                          }}
+                          className="rounded-md bg-[#1B2B40] px-2.5 py-1 text-[11px] font-medium text-[#F4F8FD] transition-all hover:bg-[#263B57] active:scale-[0.98] whitespace-nowrap dark:bg-[#EAF2FB] dark:text-[#142030] dark:hover:bg-[#F7FAFE]"
+                        >
+                          Solve clash
+                        </button>
                       )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onResolveInBrief(clash.dimensionKey)}
-                      className="rounded-md bg-[#111317] px-2.5 py-1 text-[11px] font-medium text-white transition-all hover:bg-[#272A33] active:scale-[0.98] whitespace-nowrap dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white"
-                    >
-                      Set date
-                    </button>
+                    </div>
                   </div>
+
+                  <AnimatePresence>
+                    {isSolvingClash && (
+                      <motion.form
+                        key={`clash-solve-form-${clash.id}`}
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (!clashDraft.trim()) return;
+                          onResolveTension(
+                            clash.tension.id,
+                            clash.dimensionKey,
+                            clashDraft.trim(),
+                            clash.solutionQuestion,
+                          );
+                          setSolvingClashId(null);
+                          setClashDraft('');
+                        }}
+                        className="mt-2.5 space-y-1.5 rounded-lg border border-[#C5D6E8] bg-[#EEF4FB] p-2.5 dark:border-[#3A5070] dark:bg-[#1E2B3E]"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                          <span className="font-medium text-[#34475E] dark:text-[#C8D7E9]">
+                            Record agreed realistic timeline or phased MVP scope
+                          </span>
+                          <span className="font-mono text-emerald-700 dark:text-emerald-400">
+                            Restores 15/15 Scope
+                          </span>
+                        </div>
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                          <label htmlFor={`clash-solve-${clash.id}`} className="sr-only">
+                            Resolve {clash.tension.title}
+                          </label>
+                          <input
+                            id={`clash-solve-${clash.id}`}
+                            type="text"
+                            value={clashDraft}
+                            onChange={(e) => setClashDraft(e.target.value)}
+                            placeholder="e.g., Phase 1 MVP (login + dashboard) in 3 weeks, billing in Phase 2…"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') {
+                                setSolvingClashId(null);
+                                setClashDraft('');
+                              }
+                            }}
+                            autoFocus
+                            className="min-w-0 flex-1 rounded-md border border-[#1E2E45] bg-[#F8FBFF] px-2.5 py-1.5 text-xs text-[#142030] placeholder:text-[#6D8199] focus:outline-none dark:border-[#89A5C7] dark:bg-[#182435] dark:text-[#F0F5FC] dark:placeholder:text-[#7D93B0]"
+                          />
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="submit"
+                              disabled={!clashDraft.trim()}
+                              className="inline-flex items-center gap-1 rounded-md bg-[#1B2B40] px-3 py-1.5 text-xs font-medium text-[#F4F8FD] transition-all hover:bg-[#263B57] active:scale-[0.98] disabled:opacity-40 whitespace-nowrap dark:bg-[#EAF2FB] dark:text-[#142030] dark:hover:bg-[#F7FAFE]"
+                            >
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                              Align &amp; update
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSolvingClashId(null);
+                                setClashDraft('');
+                              }}
+                              className="rounded-md border border-[#C5D6E8] bg-[#F7FAFE] px-2.5 py-1.5 text-xs font-medium text-[#4B5E75] transition-colors hover:bg-[#E4EEF8] dark:border-[#3E5576] dark:bg-[#233146] dark:text-[#A8BDD6] dark:hover:bg-[#2F415C]"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      </motion.form>
+                    )}
+                  </AnimatePresence>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -458,7 +553,7 @@ export function AuditTab({
           className="overflow-hidden rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#344866] dark:bg-[#233146]"
         >
           <div className="flex items-center justify-between gap-2 border-b border-[#DCE7F4] px-4 py-2.5 dark:border-[#2F415B]">
-            <h3 className="text-xs font-semibold text-[#111317] dark:text-[#F3F4F6]">
+            <h3 className="text-xs font-semibold text-[#142030] dark:text-[#F0F5FC]">
               Vague words to clarify
             </h3>
             <span className="font-mono text-[11px] font-medium text-amber-700 dark:text-amber-300 tabular-nums">
@@ -480,7 +575,7 @@ export function AuditTab({
           className="overflow-hidden rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] shadow-[0_1px_3px_rgba(17,19,23,0.04)] dark:border-[#344866] dark:bg-[#233146]"
         >
           <div className="flex items-center justify-between gap-2 border-b border-[#DCE7F4] px-4 py-2.5 dark:border-[#2F415B]">
-            <h3 className="text-xs font-semibold text-[#111317] dark:text-[#F3F4F6]">
+            <h3 className="text-xs font-semibold text-[#142030] dark:text-[#F0F5FC]">
               Missing details to confirm
             </h3>
             <span className="font-mono text-[11px] font-medium text-red-700 dark:text-red-400 tabular-nums">

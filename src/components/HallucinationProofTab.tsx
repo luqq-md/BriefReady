@@ -89,12 +89,12 @@ export function HallucinationProofTab({ analysis }: HallucinationProofTabProps) 
             value={sandboxClaim}
             onChange={(e) => setSandboxClaim(e.target.value)}
             placeholder='Type a fake detail (e.g. "5 pages and a $2,000 budget") or an exact word from the message…'
-            className="min-w-0 flex-1 rounded-lg border border-[#C5D6E8] bg-[#EDF4FB] px-3.5 py-2 text-sm text-[#111317] placeholder:text-[#8E96A8] focus:border-[#111317] focus:bg-white focus:outline-none dark:border-[#3A5070] dark:bg-[#182435] dark:text-[#F3F4F6] dark:placeholder:text-[#6E7482] dark:focus:border-[#9CA3AF]"
+            className="min-w-0 flex-1 rounded-lg border border-[#C5D6E8] bg-[#EDF4FB] px-3.5 py-2 text-sm text-[#142030] placeholder:text-[#6D8199] focus:border-[#1E2E45] focus:bg-[#F8FBFF] focus:outline-none dark:border-[#3A5070] dark:bg-[#182435] dark:text-[#F0F5FC] dark:placeholder:text-[#7D93B0] dark:focus:border-[#89A5C7]"
           />
           <button
             type="submit"
             disabled={!sandboxClaim.trim()}
-            className="rounded-lg bg-[#111317] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#262A34] disabled:opacity-40 dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white whitespace-nowrap shrink-0"
+            className="rounded-lg bg-[#1B2B40] px-4 py-2 text-xs font-medium text-[#F4F8FD] transition-all hover:bg-[#263B57] active:scale-[0.985] disabled:opacity-40 dark:bg-[#EAF2FB] dark:text-[#142030] dark:hover:bg-[#F7FAFE] whitespace-nowrap shrink-0"
           >
             Test claim
           </button>

@@ -279,7 +279,7 @@ export function HeroLiveScanner({ onOpenFullReview }: HeroLiveScannerProps) {
               {grade.letter}
             </span>
             <span className="mt-0.5 font-mono text-[9px] text-[#A2B7D1] tabular-nums dark:text-[#556982]">
-              {grade.score}
+              {grade.score}%
             </span>
           </div>
         </div>

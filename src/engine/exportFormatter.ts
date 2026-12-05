@@ -83,6 +83,23 @@ export function formatClientQuestionsMessage(
   return lines.join('\n').trim();
 }
 
+function getClarifiedTerms(analysis: BriefAnalysis) {
+  return analysis.auditItems
+    .filter(
+      (i) =>
+        i.status === 'confirmed' &&
+        (i.title.startsWith('Clarified ') ||
+          (!i.dimensionKey && (Boolean(i.resolvedAnswer) || i.resolvedVia === 'manual'))),
+    )
+    .map((item) => ({
+      label: item.sourceQuote ? `"${item.sourceQuote}"` : item.title,
+      answer:
+        item.resolvedAnswer ||
+        item.detail.replace(/^Agreed concrete definition:\s*/i, '').trim() ||
+        item.detail,
+    }));
+}
+
 export function formatBriefPlainText(analysis: BriefAnalysis): string {
   const lines: string[] = [];
   lines.push(`${analysis.title.toUpperCase()}`);
@@ -103,6 +120,15 @@ export function formatBriefPlainText(analysis: BriefAnalysis): string {
   }
   lines.push('');
 
+  const clarified = getClarifiedTerms(analysis);
+  if (clarified.length > 0) {
+    lines.push('CLARIFIED TERMS');
+    for (const c of clarified) {
+      lines.push(`- ${c.label}: ${c.answer} (Clarified)`);
+    }
+    lines.push('');
+  }
+
   lines.push('DELIVERABLES CHECKLIST');
   for (const d of analysis.deliverables) {
     const box = d.completed ? '[x]' : '[ ]';
@@ -110,6 +136,14 @@ export function formatBriefPlainText(analysis: BriefAnalysis): string {
     lines.push(`${box} ${d.text} (${tag})`);
   }
   lines.push('');
+
+  if (analysis.tensions.length > 0) {
+    lines.push('SCOPE-TENSION WARNINGS');
+    for (const t of analysis.tensions) {
+      lines.push(`- ${t.title}: ${t.detail}`);
+    }
+    lines.push('');
+  }
 
   const unclear = analysis.auditItems.filter((i) => i.status === 'unclear');
   if (unclear.length > 0) {
@@ -164,6 +198,15 @@ export function formatBriefMarkdown(analysis: BriefAnalysis): string {
     lines.push(`| ${field.label} | ${statusLabel} | ${field.value.replace(/\|/g, '\\|')} | ${quoteCell} |`);
   }
   lines.push('');
+
+  const clarified = getClarifiedTerms(analysis);
+  if (clarified.length > 0) {
+    lines.push('## Clarified Terms');
+    for (const c of clarified) {
+      lines.push(`- **${c.label}:** ${c.answer}`);
+    }
+    lines.push('');
+  }
 
   lines.push('## Deliverables Checklist');
   for (const d of analysis.deliverables) {

@@ -170,7 +170,7 @@ export function HowItWorksView({
           <button
             type="button"
             onClick={onStartNewReview}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#111317] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#262A34] dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#1B2B40] px-5 py-2.5 text-sm font-medium text-[#F4F8FD] transition-all hover:bg-[#263B57] active:scale-[0.985] dark:bg-[#EAF2FB] dark:text-[#142030] dark:hover:bg-[#F7FAFE]"
           >
             Check a client message
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -178,7 +178,7 @@ export function HowItWorksView({
           <button
             type="button"
             onClick={onOpenMeasuredResults}
-            className="text-sm font-medium text-[#111317] underline decoration-[#C5CAD6] underline-offset-4 hover:decoration-[#111317] dark:text-[#F3F4F6] dark:decoration-[#353A47] dark:hover:decoration-white"
+            className="text-sm font-medium text-[#142030] underline decoration-[#B6C8DD] underline-offset-4 hover:decoration-[#1E2E45] dark:text-[#F0F5FC] dark:decoration-[#4A6284] dark:hover:decoration-[#EAF2FB]"
           >
             See all 20 tested examples
           </button>

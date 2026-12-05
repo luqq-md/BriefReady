@@ -199,13 +199,13 @@ export function PinnedRequestPane({
                 value={draftRequestText}
                 onChange={(e) => setDraftRequestText(e.target.value)}
                 rows={4}
-                className="w-full rounded-lg border border-[#C9D9EA] bg-[#EEF4FB] px-3 py-2 text-xs leading-relaxed text-[#111317] focus:border-[#111317] focus:bg-white focus:outline-none dark:border-[#3E5576] dark:bg-[#182435] dark:text-[#F3F4F6] dark:focus:border-[#9CA3AF]"
+                className="w-full rounded-lg border border-[#C5D6E8] bg-[#EEF4FB] px-3 py-2 text-xs leading-relaxed text-[#142030] focus:border-[#1E2E45] focus:bg-[#F8FBFF] focus:outline-none dark:border-[#3E5576] dark:bg-[#182435] dark:text-[#F0F5FC] dark:focus:border-[#89A5C7]"
               />
               <div className="flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsEditingOriginal(false)}
-                  className="rounded-md border border-[#D1DFEE] px-2.5 py-1 text-xs font-medium text-[#525763] hover:bg-[#E4EEF8] dark:border-[#3E5576] dark:text-[#A1A7B5] dark:hover:bg-[#2F415C]"
+                  className="rounded-md border border-[#C5D6E8] px-2.5 py-1 text-xs font-medium text-[#4B5E75] hover:bg-[#E4EEF8] dark:border-[#3E5576] dark:text-[#A8BDD6] dark:hover:bg-[#2F415C]"
                 >
                   Cancel
                 </button>
@@ -216,7 +216,7 @@ export function PinnedRequestPane({
                     setIsEditingOriginal(false);
                     onReanalyzeRequest(draftRequestText, analysis.selectedDomain, 'hybrid');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#111317] px-3 py-1 text-xs font-medium text-white hover:bg-[#272A33] disabled:opacity-50 dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1B2B40] px-3 py-1 text-xs font-medium text-[#F4F8FD] transition-all hover:bg-[#263B57] active:scale-[0.98] disabled:opacity-50 dark:bg-[#EAF2FB] dark:text-[#142030] dark:hover:bg-[#F7FAFE]"
                 >
                   <RefreshCw className="h-3 w-3" aria-hidden="true" />
                   {isReanalyzing ? 'Checking…' : 'Check again'}
@@ -247,7 +247,7 @@ export function PinnedRequestPane({
                       isConfirmed
                         ? 'border-b-2 border-emerald-600 bg-emerald-50 text-emerald-950 hover:bg-emerald-100 dark:border-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-200 dark:hover:bg-emerald-500/30'
                         : 'border-b-2 border-amber-500 bg-amber-50 text-amber-950 hover:bg-amber-100 dark:border-amber-400 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30'
-                    } ${isSelected ? 'ring-2 ring-[#111317] ring-offset-1 dark:ring-[#F3F4F6] dark:ring-offset-[#15171C] highlight-flash' : ''}`}
+                    } ${isSelected ? 'ring-2 ring-[#1E2E45] ring-offset-1 dark:ring-[#DCEAF9] dark:ring-offset-[#233146] highlight-flash' : ''}`}
                   >
                     {seg.text}
                   </button>

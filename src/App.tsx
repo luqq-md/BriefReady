@@ -410,6 +410,7 @@ export default function App() {
       mutateActiveDraft(buildUpdatedDraft);
 
       if (status === 'confirmed') {
+        setGradeJump(null);
         setSolveProgress({
           id: `solve-${key}-${Date.now()}`,
           draftId: activeDraft.id,
@@ -490,10 +491,132 @@ export default function App() {
       const afterGrade = gradeBrief(previewNext);
       mutateActiveDraft(buildUpdatedDraft);
 
+      setGradeJump(null);
       setSolveProgress({
         id: `solve-vague-${auditItemId}-${Date.now()}`,
         draftId: activeDraft.id,
         label: `Clarified ${quoteLabel}`,
+        answer: trimmed,
+        questionAsked,
+        beforeScore: beforeGrade.score,
+        afterScore: afterGrade.score,
+        beforeLetter: beforeGrade.letter,
+        afterLetter: afterGrade.letter,
+      });
+    },
+    [activeDraft, mutateActiveDraft],
+  );
+
+  const handleResolveTension = useCallback(
+    (
+      tensionId: string,
+      dimensionKey: BriefDimensionKey | undefined,
+      resolution: string,
+      questionAsked?: string,
+    ) => {
+      const trimmed = resolution.trim();
+      if (!trimmed || !activeDraft) return;
+      const tension = activeDraft.tensions.find((t) => t.id === tensionId);
+      if (!tension) return;
+
+      const beforeGrade = gradeBrief(activeDraft);
+      const dimMeta = dimensionKey
+        ? CORE_BRIEF_DIMENSIONS.find((d) => d.key === dimensionKey)
+        : undefined;
+
+      const buildUpdatedDraft = (curr: BriefAnalysis): BriefAnalysis => {
+        const nextTensions = curr.tensions.filter((t) => t.id !== tensionId);
+        let nextFields = curr.briefFields;
+        let nextAudit = curr.auditItems;
+        let nextQuestions = curr.questions;
+
+        const linkedFieldAlreadyConfirmed = Boolean(
+          dimensionKey &&
+            curr.briefFields.find((f) => f.key === dimensionKey)?.status === 'confirmed',
+        );
+
+        if (dimensionKey && !linkedFieldAlreadyConfirmed) {
+          nextFields = curr.briefFields.map((f) =>
+            f.key === dimensionKey
+              ? {
+                  ...f,
+                  value: trimmed,
+                  status: 'confirmed' as const,
+                  resolvedVia: 'manual' as const,
+                }
+              : f,
+          );
+          nextAudit = curr.auditItems.filter(
+            (a) => !(a.status === 'missing' && a.dimensionKey === dimensionKey),
+          );
+          const existingIdx = nextAudit.findIndex(
+            (a) => a.status === 'confirmed' && a.dimensionKey === dimensionKey,
+          );
+          const confirmedItem: AuditItem = {
+            id:
+              existingIdx >= 0
+                ? nextAudit[existingIdx].id
+                : `audit-confirmed-${dimensionKey}`,
+            status: 'confirmed',
+            dimensionKey,
+            category: dimMeta?.label ?? dimensionKey,
+            title: dimMeta?.label ?? tension.title,
+            detail: trimmed,
+            resolvedAnswer: trimmed,
+            questionAsked,
+            resolvedVia: 'manual',
+            verified: true,
+          };
+          nextAudit =
+            existingIdx >= 0
+              ? nextAudit.map((a, idx) => (idx === existingIdx ? { ...a, ...confirmedItem } : a))
+              : [confirmedItem, ...nextAudit];
+
+          nextQuestions = curr.questions.map((q) =>
+            q.dimensionKey === dimensionKey ? { ...q, included: false } : q,
+          );
+        } else {
+          nextAudit = [
+            {
+              id: `audit-clash-resolved-${tensionId}`,
+              status: 'confirmed',
+              category: 'Scope Alignment',
+              title: `Aligned: ${tension.title}`,
+              detail: trimmed,
+              resolvedAnswer: trimmed,
+              questionAsked,
+              resolvedVia: 'manual',
+              verified: true,
+            },
+            ...curr.auditItems,
+          ];
+        }
+
+        const unclearCount = nextAudit.filter((i) => i.status === 'unclear').length;
+
+        return {
+          ...curr,
+          tensions: nextTensions,
+          briefFields: nextFields,
+          auditItems: nextAudit,
+          questions: nextQuestions,
+          readiness: computeReadiness(
+            nextFields,
+            curr.mlSummary.overallAmbiguityScore,
+            unclearCount,
+          ),
+        };
+      };
+
+      const previewNext = buildUpdatedDraft(activeDraft);
+      const afterGrade = gradeBrief(previewNext);
+      mutateActiveDraft(buildUpdatedDraft);
+
+      setGradeJump(null);
+      setSolveProgress({
+        id: `solve-tension-${tensionId}-${Date.now()}`,
+        draftId: activeDraft.id,
+        label: dimMeta ? `Aligned ${dimMeta.label}` : 'Scope clash resolved',
         answer: trimmed,
         questionAsked,
         beforeScore: beforeGrade.score,
@@ -591,10 +714,37 @@ export default function App() {
             };
           });
 
-          // Remove resolved Missing audit items
-          const updatedAudit = curr.auditItems.filter(
+          // Remove resolved Missing audit items and upsert Confirmed audit items from reply
+          let updatedAudit = curr.auditItems.filter(
             (a) => !(a.status === 'missing' && a.dimensionKey && resolvedKeySet.has(a.dimensionKey)),
           );
+          for (const resItem of result.resolutions) {
+            const dimMeta = CORE_BRIEF_DIMENSIONS.find((d) => d.key === resItem.dimensionKey);
+            const existingIdx = updatedAudit.findIndex(
+              (a) => a.status === 'confirmed' && a.dimensionKey === resItem.dimensionKey,
+            );
+            const confirmedAuditItem: AuditItem = {
+              id:
+                existingIdx >= 0
+                  ? updatedAudit[existingIdx].id
+                  : `audit-reply-${resItem.dimensionKey}-${Date.now()}`,
+              status: 'confirmed',
+              dimensionKey: resItem.dimensionKey,
+              category: dimMeta?.label ?? resItem.dimensionKey,
+              title: dimMeta?.label ?? resItem.dimensionKey,
+              detail: resItem.value,
+              resolvedAnswer: resItem.value,
+              resolvedVia: 'client_reply',
+              verified: true,
+            };
+            if (existingIdx >= 0) {
+              updatedAudit = updatedAudit.map((item, idx) =>
+                idx === existingIdx ? { ...item, ...confirmedAuditItem } : item,
+              );
+            } else {
+              updatedAudit = [confirmedAuditItem, ...updatedAudit];
+            }
+          }
 
           const addedDeliverables = result.newDeliverables.map((nd, i) => ({
             id: `del-reply-${Date.now()}-${i}`,
@@ -629,6 +779,7 @@ export default function App() {
           };
         });
 
+        setSolveProgress(null);
         setGradeJump({
           draftId: activeDraft.id,
           beforeLetter: beforeGrade.letter,
@@ -904,20 +1055,20 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setPage('reviews')}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#5C6170] transition-colors hover:text-[#111317] whitespace-nowrap shrink-0 dark:text-[#98A0B0] dark:hover:text-white"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#4B5E75] transition-colors hover:text-[#142030] whitespace-nowrap shrink-0 dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                     All reviews
                   </button>
-                  <span aria-hidden="true" className="text-[#D2D6E0] dark:text-[#343947]">
+                  <span aria-hidden="true" className="text-[#C0D1E5] dark:text-[#3A5070]">
                     /
                   </span>
-                  <h1 className="truncate font-display text-[15px] font-semibold text-[#111317] dark:text-[#F3F4F6] sm:text-base">
+                  <h1 className="truncate font-display text-[15px] font-semibold text-[#142030] dark:text-[#F0F5FC] sm:text-base">
                     {activeDraft.title}
                   </h1>
                 </div>
 
-                <span className="hidden text-[11px] text-[#6E7482] whitespace-nowrap dark:text-[#8B93A5] sm:inline">
+                <span className="hidden text-[11px] text-[#556982] whitespace-nowrap dark:text-[#9BB0CB] sm:inline">
                   {activeDraft.effectiveDomain} · Saved locally
                 </span>
               </div>
@@ -1070,13 +1221,13 @@ export default function App() {
                         onClick={() => setActiveTab('audit')}
                         className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                           activeTab === 'audit'
-                            ? 'text-[#111317] dark:text-white'
-                            : 'text-[#666C7A] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:text-white'
+                            ? 'text-[#142030] dark:text-[#F8FBFF]'
+                            : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
                         }`}
                       >
                         <span>
                           Problems &amp; Solutions{' '}
-                          <span className="ml-1 font-mono text-[11px] text-[#7A8190] dark:text-[#7E8596] tabular-nums">
+                          <span className="ml-1 font-mono text-[11px] text-[#60758E] dark:text-[#8FA5C2] tabular-nums">
                             {activeDraft.tensions.length +
                               activeDraft.auditItems.filter((i) => i.status !== 'confirmed').length}
                           </span>
@@ -1085,7 +1236,7 @@ export default function App() {
                           <motion.span
                             layoutId="review-tab-underline"
                             transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#111317] dark:bg-[#F3F4F6]"
+                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#1E2E45] dark:bg-[#DCEAF9]"
                             aria-hidden="true"
                           />
                         )}
@@ -1098,8 +1249,8 @@ export default function App() {
                         onClick={() => setActiveTab('brief')}
                         className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                           activeTab === 'brief'
-                            ? 'text-[#111317] dark:text-white'
-                            : 'text-[#666C7A] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:text-white'
+                            ? 'text-[#142030] dark:text-[#F8FBFF]'
+                            : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
                         }`}
                       >
                         <span>Brief &amp; Checklist</span>
@@ -1107,7 +1258,7 @@ export default function App() {
                           <motion.span
                             layoutId="review-tab-underline"
                             transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#111317] dark:bg-[#F3F4F6]"
+                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#1E2E45] dark:bg-[#DCEAF9]"
                             aria-hidden="true"
                           />
                         )}
@@ -1120,13 +1271,13 @@ export default function App() {
                         onClick={() => setActiveTab('questions')}
                         className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                           activeTab === 'questions'
-                            ? 'text-[#111317] dark:text-white'
-                            : 'text-[#666C7A] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:text-white'
+                            ? 'text-[#142030] dark:text-[#F8FBFF]'
+                            : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
                         }`}
                       >
                         <span>
                           Questions{' '}
-                          <span className="ml-1 font-mono text-[11px] text-[#7A8190] dark:text-[#7E8596] tabular-nums">
+                          <span className="ml-1 font-mono text-[11px] text-[#60758E] dark:text-[#8FA5C2] tabular-nums">
                             {activeDraft.questions.filter((q) => q.included).length}
                           </span>
                         </span>
@@ -1134,7 +1285,7 @@ export default function App() {
                           <motion.span
                             layoutId="review-tab-underline"
                             transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#111317] dark:bg-[#F3F4F6]"
+                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#1E2E45] dark:bg-[#DCEAF9]"
                             aria-hidden="true"
                           />
                         )}
@@ -1147,8 +1298,8 @@ export default function App() {
                         onClick={() => setActiveTab('proof')}
                         className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                           activeTab === 'proof'
-                            ? 'text-[#111317] dark:text-white'
-                            : 'text-[#666C7A] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:text-white'
+                            ? 'text-[#142030] dark:text-[#F8FBFF]'
+                            : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
                         }`}
                       >
                         <span>Proof · vs. AI</span>
@@ -1156,7 +1307,7 @@ export default function App() {
                           <motion.span
                             layoutId="review-tab-underline"
                             transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#111317] dark:bg-[#F3F4F6]"
+                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#1E2E45] dark:bg-[#DCEAF9]"
                             aria-hidden="true"
                           />
                         )}
@@ -1184,6 +1335,7 @@ export default function App() {
                           handleUpdateBriefField(key, value, 'confirmed', questionAsked)
                         }
                         onResolveVagueItem={handleResolveVagueItem}
+                        onResolveTension={handleResolveTension}
                         onResolveInBrief={handleResolveInBrief}
                       />
                     )}
@@ -1250,6 +1402,12 @@ export default function App() {
                             questions: curr.questions.map((q) =>
                               q.id === id ? { ...q, included: !q.included } : q,
                             ),
+                          }))
+                        }
+                        onSetAllQuestionsIncluded={(included) =>
+                          mutateActiveDraft((curr) => ({
+                            ...curr,
+                            questions: curr.questions.map((q) => ({ ...q, included })),
                           }))
                         }
                         onUpdateQuestionText={(id, question) =>

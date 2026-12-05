@@ -17,6 +17,21 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
 
   const confirmedFields = analysis.briefFields.filter((f) => f.status === 'confirmed');
   const openFields = analysis.briefFields.filter((f) => f.status === 'to_be_confirmed');
+  const clarifiedTerms = analysis.auditItems
+    .filter(
+      (i) =>
+        i.status === 'confirmed' &&
+        (i.title.startsWith('Clarified ') ||
+          (!i.dimensionKey && (Boolean(i.resolvedAnswer) || i.resolvedVia === 'manual'))),
+    )
+    .map((item) => ({
+      id: item.id,
+      label: item.sourceQuote ? `“${item.sourceQuote}”` : item.title,
+      answer:
+        item.resolvedAnswer ||
+        item.detail.replace(/^Agreed concrete definition:\s*/i, '').trim() ||
+        item.detail,
+    }));
   const todayStr = new Date().toLocaleDateString(undefined, {
     year: 'numeric',
     month: 'long',
@@ -72,17 +87,17 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
       >
         {/* Top Modal Action Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DCE7F4] bg-[#EDF4FB] px-6 py-3.5 no-print dark:border-[#2F415B] dark:bg-[#2A3A52]">
-          <div className="flex items-center gap-2 text-xs font-medium text-[#525763] dark:text-[#A1A7B5]">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#4B5E75] dark:text-[#A8BDD6]">
             <ShieldCheck
               className="h-4 w-4 text-emerald-700 dark:text-emerald-400"
               aria-hidden="true"
             />
             <span>Client Scope Sign-Off Sheet</span>
-            <span aria-hidden="true" className="text-[#D4D8E2] dark:text-[#353A47]">
+            <span aria-hidden="true" className="text-[#C0D1E5] dark:text-[#3A5070]">
               ·
             </span>
-            <span className="font-mono tabular-nums text-[#111317] dark:text-[#F3F4F6]">
-              Grade {grade.letter} ({grade.score}/100)
+            <span className="font-mono tabular-nums text-[#142030] dark:text-[#F0F5FC]">
+              Grade {grade.letter} ({grade.score}%)
             </span>
           </div>
 
@@ -90,7 +105,7 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
             <button
               type="button"
               onClick={handleCopySignOff}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#C5D6E8] bg-[#F7FAFE] px-3 py-1.5 text-xs font-medium text-[#111317] hover:border-[#111317] dark:border-[#3A5070] dark:bg-[#233146] dark:text-[#F3F4F6] dark:hover:border-[#6E7482] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#C5D6E8] bg-[#F7FAFE] px-3 py-1.5 text-xs font-medium text-[#142030] transition-colors hover:border-[#1E2E45] hover:bg-[#E4EEF8] dark:border-[#3E5576] dark:bg-[#233146] dark:text-[#F0F5FC] dark:hover:border-[#6B86AA] whitespace-nowrap"
             >
               {copied ? (
                 <ClipboardCheck
@@ -99,7 +114,7 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
                 />
               ) : (
                 <Copy
-                  className="h-3.5 w-3.5 text-[#6E7482] dark:text-[#8E96A8]"
+                  className="h-3.5 w-3.5 text-[#556982] dark:text-[#9BB0CB]"
                   aria-hidden="true"
                 />
               )}
@@ -109,7 +124,7 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#111317] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#262A34] dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1B2B40] px-3 py-1.5 text-xs font-medium text-[#F4F8FD] transition-all hover:bg-[#263B57] active:scale-[0.98] dark:bg-[#EAF2FB] dark:text-[#142030] dark:hover:bg-[#F7FAFE] whitespace-nowrap"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
               Print / PDF
@@ -119,7 +134,7 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
               type="button"
               onClick={onClose}
               aria-label="Close sign-off sheet"
-              className="rounded-md p-1.5 text-[#6E7482] hover:bg-[#DCE7F4] hover:text-[#111317] dark:text-[#8E96A8] dark:hover:bg-[#334866] dark:hover:text-[#F3F4F6]"
+              className="rounded-md p-1.5 text-[#556982] transition-colors hover:bg-[#DCE7F4] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:bg-[#334866] dark:hover:text-[#F8FBFF]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -197,9 +212,33 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
             )}
           </div>
 
+          {/* Clarified Wording (if any vague terms were resolved) */}
+          {clarifiedTerms.length > 0 && (
+            <div className="mt-6" data-testid="signoff-clarified-terms">
+              <h3 className="text-xs font-semibold tracking-wide text-[#142030] dark:text-[#F0F5FC]">
+                Clarified Wording ({clarifiedTerms.length})
+              </h3>
+              <div className="mt-2.5 divide-y divide-[#DCE7F4] rounded-lg border border-[#D1DFEE] dark:divide-[#2F415B] dark:border-[#344866]">
+                {clarifiedTerms.map((term) => (
+                  <div
+                    key={term.id}
+                    className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-12 sm:gap-4"
+                  >
+                    <div className="font-mono text-xs font-medium text-[#4B5E75] sm:col-span-4 dark:text-[#A8BDD6]">
+                      {term.label}
+                    </div>
+                    <div className="text-xs font-medium text-[#142030] sm:col-span-8 dark:text-[#F0F5FC]">
+                      {term.answer}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Open / Pending Items Protection Box */}
           <div className="mt-6">
-            <h3 className="text-xs font-semibold tracking-wide text-[#111317] dark:text-[#F3F4F6]">
+            <h3 className="text-xs font-semibold tracking-wide text-[#142030] dark:text-[#F0F5FC]">
               2. Pending Client Confirmation ({openFields.length})
             </h3>
             {openFields.length === 0 ? (

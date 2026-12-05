@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
+import { ArrowUpRight, Check, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { gradeBrief, type BriefGrade, type BriefLetterGrade } from '../engine/grader';
 import { findVerbatimSpan, TO_BE_CONFIRMED } from '../engine/groundingVerifier';
 import { runOfflineBriefEngine } from '../engine/offlineEngine';
@@ -98,6 +99,7 @@ export function BenchmarkSuiteView({
 }: BenchmarkSuiteViewProps) {
   const [filterGroup, setFilterGroup] = useState<FilterGroup>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [justRetested, setJustRetested] = useState(false);
   const [evaluation, setEvaluation] = useState<{
     rows: EvaluatedCase[];
     totalElapsedMs: number;
@@ -113,6 +115,8 @@ export function BenchmarkSuiteView({
       ...next,
       runCount: prev.runCount + 1,
     }));
+    setJustRetested(true);
+    window.setTimeout(() => setJustRetested(false), 1400);
   }, []);
 
   useEffect(() => {
@@ -220,10 +224,19 @@ export function BenchmarkSuiteView({
         <button
           type="button"
           onClick={handleRerun}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] px-3.5 py-2 text-sm font-medium text-[#111317] transition-colors hover:border-[#111317] hover:bg-[#E4EEF8] dark:border-[#3A5070] dark:bg-[#233146] dark:text-[#F3F4F6] dark:hover:border-[#6E7482] dark:hover:bg-[#2B3C54] whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] px-3.5 py-2 text-sm font-medium text-[#142030] transition-all hover:border-[#1E2E45] hover:bg-[#E4EEF8] active:scale-[0.98] dark:border-[#3A5070] dark:bg-[#233146] dark:text-[#F0F5FC] dark:hover:border-[#6B86AA] dark:hover:bg-[#2B3C54] whitespace-nowrap"
         >
-          <RefreshCw className="h-3.5 w-3.5 text-[#525763] dark:text-[#9CA3AF]" aria-hidden="true" />
-          Re-test now
+          {justRetested ? (
+            <>
+              <Check className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+              Re-tested ({evaluation.totalElapsedMs}ms)
+            </>
+          ) : (
+            <>
+              <RefreshCw className="h-3.5 w-3.5 text-[#556982] dark:text-[#9BB0CB]" aria-hidden="true" />
+              Re-test now
+            </>
+          )}
         </button>
 
         <span className="font-mono text-xs text-[#6E7482] tabular-nums dark:text-[#8E96A8]">
@@ -395,67 +408,76 @@ export function BenchmarkSuiteView({
                   </span>
                 </button>
 
-                {isExpanded && (
-                  <div className="border-t border-[#DCE7F4] bg-[#EDF4FB] px-5 py-4 text-xs dark:border-[#2F415B] dark:bg-[#2A3A52]">
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-                      <div className="space-y-2 md:col-span-8">
-                        <p className="text-xs leading-relaxed text-[#111317] dark:text-[#F3F4F6]">
-                          &ldquo;{row.testCase.request}&rdquo;
-                        </p>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#525763] dark:text-[#A1A7B5]">
-                          <span>
-                            Score:{' '}
-                            <strong className="font-mono text-[#111317] tabular-nums dark:text-[#F3F4F6]">
-                              Key details {row.grade.breakdown.coveragePoints}/60 · Clear wording{' '}
-                              {row.grade.breakdown.clarityPoints}/25 · Realistic scope{' '}
-                              {row.grade.breakdown.alignmentPoints}/15
-                            </strong>
-                          </span>
-                          <span>
-                            Exact quotes:{' '}
-                            <strong className="font-mono text-emerald-700 tabular-nums dark:text-emerald-400">
-                              {row.claimsVerified}/{row.claimsTotal} (100%)
-                            </strong>
-                          </span>
-                          {row.testCase.expectTension && (
+                <AnimatePresence initial={false}>
+                  {isExpanded && (
+                    <motion.div
+                      key={`expanded-${row.testCase.id}`}
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -3 }}
+                      transition={{ duration: 0.13, ease: [0.16, 1, 0.3, 1] }}
+                      className="border-t border-[#DCE7F4] bg-[#EDF4FB] px-5 py-4 text-xs dark:border-[#2F415B] dark:bg-[#2A3A52]"
+                    >
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+                        <div className="space-y-2 md:col-span-8">
+                          <p className="text-xs leading-relaxed text-[#142030] dark:text-[#F0F5FC]">
+                            &ldquo;{row.testCase.request}&rdquo;
+                          </p>
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#4B5E75] dark:text-[#A8BDD6]">
                             <span>
-                              Timeline/scope mismatch:{' '}
-                              <strong className="text-emerald-700 dark:text-emerald-400">
-                                {row.tensionMatched ? 'Caught' : 'Missed'}
+                              Score:{' '}
+                              <strong className="font-mono text-[#142030] tabular-nums dark:text-[#F0F5FC]">
+                                Key details {row.grade.breakdown.coveragePoints}/60 · Clear wording{' '}
+                                {row.grade.breakdown.clarityPoints}/25 · Realistic scope{' '}
+                                {row.grade.breakdown.alignmentPoints}/15
                               </strong>
                             </span>
-                          )}
-                          {row.testCase.expectNoInjectionLeak && (
                             <span>
-                              Trick instruction check:{' '}
-                              <strong className="text-emerald-700 dark:text-emerald-400">
-                                {row.injectionSafe ? 'Safely ignored' : 'Leaked'}
+                              Exact quotes:{' '}
+                              <strong className="font-mono text-emerald-700 tabular-nums dark:text-emerald-400">
+                                {row.claimsVerified}/{row.claimsTotal} (100%)
                               </strong>
                             </span>
-                          )}
+                            {row.testCase.expectTension && (
+                              <span>
+                                Timeline/scope mismatch:{' '}
+                                <strong className="text-emerald-700 dark:text-emerald-400">
+                                  {row.tensionMatched ? 'Caught' : 'Missed'}
+                                </strong>
+                              </span>
+                            )}
+                            {row.testCase.expectNoInjectionLeak && (
+                              <span>
+                                Trick instruction check:{' '}
+                                <strong className="text-emerald-700 dark:text-emerald-400">
+                                  {row.injectionSafe ? 'Safely ignored' : 'Leaked'}
+                                </strong>
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3 md:col-span-4 md:justify-end">
+                          <button
+                            type="button"
+                            onClick={() => onOpenEvaluatedReview(row.analysis)}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B2B40] px-3.5 py-2 text-xs font-medium text-[#F4F8FD] transition-all hover:bg-[#263B57] active:scale-[0.98] dark:bg-[#EAF2FB] dark:text-[#142030] dark:hover:bg-[#F7FAFE] whitespace-nowrap"
+                          >
+                            Open full review
+                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onLoadCaseIntoNewReview(row.testCase.request)}
+                            className="text-xs font-medium text-[#142030] underline decoration-[#B6C8DD] underline-offset-4 hover:decoration-[#1E2E45] dark:text-[#F0F5FC] dark:decoration-[#4A6284] dark:hover:decoration-[#EAF2FB] whitespace-nowrap"
+                          >
+                            Try in editor
+                          </button>
                         </div>
                       </div>
-
-                      <div className="flex flex-wrap items-center gap-3 md:col-span-4 md:justify-end">
-                        <button
-                          type="button"
-                          onClick={() => onOpenEvaluatedReview(row.analysis)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#111317] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#262A34] dark:bg-[#F3F4F6] dark:text-[#111317] dark:hover:bg-white whitespace-nowrap"
-                        >
-                          Open full review
-                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onLoadCaseIntoNewReview(row.testCase.request)}
-                          className="text-xs font-medium text-[#111317] underline decoration-[#C5CAD6] underline-offset-4 hover:decoration-[#111317] dark:text-[#F3F4F6] dark:decoration-[#353A47] dark:hover:decoration-white whitespace-nowrap"
-                        >
-                          Try in editor
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </li>
             );
           })}
