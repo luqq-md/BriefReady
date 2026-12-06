@@ -6,7 +6,7 @@ import {
   type DeliverableItem,
   type QuoteSpan,
   type ReadinessSummary,
-} from './types';
+} from './types.ts';
 
 export const TO_BE_CONFIRMED = 'To be confirmed';
 

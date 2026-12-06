@@ -2,19 +2,19 @@ import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { runOfflineBriefEngine, runOfflineReplyReconciliation } from './src/engine/offlineEngine';
-import { AnalyzeRequestSchema, ReconcileReplyRequestSchema } from './src/engine/types';
+import { runOfflineBriefEngine, runOfflineReplyReconciliation } from './src/engine/offlineEngine.ts';
+import { AnalyzeRequestSchema, ReconcileReplyRequestSchema } from './src/engine/types.ts';
 import {
   reconcileClientReplyWithGemini,
   runHybridGeminiPipeline,
-} from './src/server/geminiAgent';
+} from './src/server/geminiAgent.ts';
 import {
   getCachedActiveGroqModel,
   hasGroqApiKey,
   reconcileClientReplyWithGroq,
   runHybridGroqPipeline,
   warmGroqModels,
-} from './src/server/groqAgent';
+} from './src/server/groqAgent.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

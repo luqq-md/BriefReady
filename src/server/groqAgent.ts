@@ -1,14 +1,14 @@
 import { z } from 'zod';
-import { deduplicateQuestions } from '../engine/embeddings';
+import { deduplicateQuestions } from '../engine/embeddings.ts';
 import {
   TO_BE_CONFIRMED,
   computeReadiness,
   findVerbatimSpan,
   verifyAndEnforceGrounding,
-} from '../engine/groundingVerifier';
-import { runStage1MLClassifier } from '../engine/mlClassifier';
-import { runOfflineBriefEngine } from '../engine/offlineEngine';
-import { fenceClientRequest, normalizeRequestWhitespace } from '../engine/piiRedactor';
+} from '../engine/groundingVerifier.ts';
+import { runStage1MLClassifier } from '../engine/mlClassifier.ts';
+import { runOfflineBriefEngine } from '../engine/offlineEngine.ts';
+import { fenceClientRequest, normalizeRequestWhitespace } from '../engine/piiRedactor.ts';
 import {
   CORE_BRIEF_DIMENSIONS,
   DOMAIN_LENS_GAPS,
@@ -22,7 +22,7 @@ import {
   type ReplyReconciliationResult,
   type ReplyResolutionItem,
   type ScopeTension,
-} from '../engine/types';
+} from '../engine/types.ts';
 
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODELS_URL = 'https://api.groq.com/openai/v1/models';

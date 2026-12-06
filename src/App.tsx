@@ -827,15 +827,15 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="studio-canvas flex min-h-screen flex-col text-[#142030] transition-colors duration-150 dark:text-[#F0F5FC]">
+      <div className="studio-canvas flex min-h-screen flex-col text-[#172333] transition-colors duration-150 dark:text-[#EEF4FB]">
         {/* Clean 3-Zone Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-[#D1DFEE] bg-[#EBF2F8]/88 backdrop-blur-md transition-colors duration-150 dark:border-[#2F415B] dark:bg-[#1B2638]/88 no-print">
-          <div className="mx-auto flex h-12 max-w-[1180px] items-center justify-between gap-2 px-3 sm:gap-6 sm:px-6">
+        <header className="sticky top-0 z-30 border-b border-[#D5E2EE]/70 bg-[#EEF4F9]/85 backdrop-blur-lg transition-colors duration-150 dark:border-[#2A3B52]/80 dark:bg-[#172130]/85 no-print">
+          <div className="mx-auto flex h-[56px] max-w-[1160px] items-center justify-between gap-3 px-4 sm:gap-8 sm:px-6">
             {/* Zone 1: Brand Wordmark */}
             <button
               type="button"
               onClick={() => setPage('reviews')}
-              className="font-display text-base font-semibold tracking-tight text-[#142030] transition-opacity hover:opacity-80 whitespace-nowrap shrink-0 dark:text-[#F0F5FC] sm:text-[17px]"
+              className="font-display text-base font-semibold tracking-tight text-[#172333] transition-opacity hover:opacity-75 whitespace-nowrap shrink-0 dark:text-[#F2F7FC] sm:text-[18px]"
             >
               BriefReady
             </button>
@@ -843,24 +843,24 @@ export default function App() {
             {/* Zone 2: Single-Line Navigation Links */}
             <nav
               aria-label="Primary navigation"
-              className="flex items-center gap-3.5 text-xs font-medium sm:gap-6 sm:text-[13px]"
+              className="flex items-center gap-4 text-xs font-medium sm:gap-7 sm:text-[13px]"
             >
               <button
                 type="button"
                 onClick={() => setPage('reviews')}
                 aria-current={page === 'reviews' || page === 'review' ? 'page' : undefined}
-                className={`relative py-3 transition-colors whitespace-nowrap shrink-0 ${
+                className={`relative py-3.5 transition-colors whitespace-nowrap shrink-0 ${
                   page === 'reviews' || page === 'review'
-                    ? 'text-[#142030] dark:text-[#F8FBFF]'
-                    : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
+                    ? 'text-[#172333] dark:text-[#F6FAFF]'
+                    : 'text-[#546880] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]'
                 }`}
               >
                 Reviews
                 {(page === 'reviews' || page === 'review') && (
                   <motion.span
                     layoutId="top-nav-indicator"
-                    transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                    className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#1E2E45] dark:bg-[#DCEAF9]"
+                    transition={{ type: 'spring', stiffness: 540, damping: 40 }}
+                    className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#243954] dark:bg-[#CFE2F7]"
                     aria-hidden="true"
                   />
                 )}
@@ -869,18 +869,18 @@ export default function App() {
                 type="button"
                 onClick={() => setPage('results')}
                 aria-current={page === 'results' ? 'page' : undefined}
-                className={`relative py-3 transition-colors whitespace-nowrap shrink-0 ${
+                className={`relative py-3.5 transition-colors whitespace-nowrap shrink-0 ${
                   page === 'results'
-                    ? 'text-[#142030] dark:text-[#F8FBFF]'
-                    : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
+                    ? 'text-[#172333] dark:text-[#F6FAFF]'
+                    : 'text-[#546880] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]'
                 }`}
               >
                 Results
                 {page === 'results' && (
                   <motion.span
                     layoutId="top-nav-indicator"
-                    transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                    className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#1E2E45] dark:bg-[#DCEAF9]"
+                    transition={{ type: 'spring', stiffness: 540, damping: 40 }}
+                    className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#243954] dark:bg-[#CFE2F7]"
                     aria-hidden="true"
                   />
                 )}
@@ -889,19 +889,19 @@ export default function App() {
                 type="button"
                 onClick={() => setPage('how')}
                 aria-current={page === 'how' ? 'page' : undefined}
-                className={`relative py-3 transition-colors whitespace-nowrap shrink-0 ${
+                className={`relative py-3.5 transition-colors whitespace-nowrap shrink-0 ${
                   page === 'how'
-                    ? 'text-[#142030] dark:text-[#F8FBFF]'
-                    : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
+                    ? 'text-[#172333] dark:text-[#F6FAFF]'
+                    : 'text-[#546880] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]'
                 }`}
               >
                 <span className="hidden sm:inline">How it works</span>
-                <span className="sm:hidden">Method</span>
+                <span className="sm:hidden">Guide</span>
                 {page === 'how' && (
                   <motion.span
                     layoutId="top-nav-indicator"
-                    transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                    className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#1E2E45] dark:bg-[#DCEAF9]"
+                    transition={{ type: 'spring', stiffness: 540, damping: 40 }}
+                    className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#243954] dark:bg-[#CFE2F7]"
                     aria-hidden="true"
                   />
                 )}
@@ -909,13 +909,13 @@ export default function App() {
             </nav>
 
             {/* Zone 3: Theme Switch (first click -> Bright mode) + Primary Action */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={toggleTheme}
                 aria-label={theme === 'dark' ? 'Switch to bright mode' : 'Switch to dark mode'}
                 data-testid="theme-toggle-button"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#C6D6E8] bg-[#F6FAFF] px-2.5 py-1.5 text-xs font-medium text-[#142030] transition-all hover:border-[#1E2E45] hover:bg-[#E4EEF9] active:scale-[0.97] whitespace-nowrap shrink-0 dark:border-[#364B68] dark:bg-[#233146] dark:text-[#EAF2FB] dark:hover:border-[#5D779C] dark:hover:bg-[#2B3D57]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#CEDCEB] bg-[#F8FBFE] px-2.5 py-1.5 text-xs font-medium text-[#24364B] transition-all hover:border-[#9EB5CF] hover:bg-[#E7F0F9] active:scale-[0.98] whitespace-nowrap shrink-0 dark:border-[#344864] dark:bg-[#212F43] dark:text-[#E7F0FA] dark:hover:border-[#536D8F] dark:hover:bg-[#293A52]"
               >
                 {theme === 'dark' ? (
                   <>
@@ -924,7 +924,7 @@ export default function App() {
                   </>
                 ) : (
                   <>
-                    <Moon className="h-3.5 w-3.5 text-[#3B516E]" aria-hidden="true" />
+                    <Moon className="h-3.5 w-3.5 text-[#47607D]" aria-hidden="true" />
                     <span className="hidden sm:inline">Dark</span>
                   </>
                 )}
@@ -933,7 +933,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleOpenNewReview()}
-                className="rounded-lg bg-[#1B2B40] px-2.5 py-1.5 text-xs font-medium text-[#F4F8FD] transition-all hover:bg-[#263B57] active:scale-[0.98] whitespace-nowrap shrink-0 dark:bg-[#EAF2FB] dark:text-[#142030] dark:hover:bg-[#F7FAFE] sm:px-3.5 sm:py-1.5"
+                className="rounded-lg bg-[#1D2F45] px-3 py-1.5 text-xs font-medium text-[#F5F9FD] transition-all hover:bg-[#28405D] active:scale-[0.98] whitespace-nowrap shrink-0 dark:bg-[#E7F0FA] dark:text-[#172333] dark:hover:bg-[#F6FAFF] sm:px-3.5"
               >
                 New<span className="hidden sm:inline"> brief</span>
               </button>
@@ -1047,29 +1047,29 @@ export default function App() {
               initial={{ opacity: 0, y: 3 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
-              className="mx-auto flex w-full max-w-[1320px] flex-col px-3.5 pt-2.5 pb-5 sm:px-5 md:h-[calc(100vh-3rem)] md:overflow-hidden md:pb-0"
+              className="mx-auto flex w-full max-w-[1300px] flex-col px-4 pt-3.5 pb-6 sm:px-6 md:h-[calc(100vh-3.5rem)] md:overflow-hidden md:pb-0"
             >
-              {/* Compact Single-Line Editorial Breadcrumb Header */}
-              <div className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#D1DFEE] pb-2 dark:border-[#2F415B] no-print">
-                <div className="flex min-w-0 items-center gap-2">
+              {/* Compact Single-Line Breadcrumb */}
+              <div className="mb-3.5 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#D5E2EE]/75 pb-2.5 dark:border-[#2A3B52]/80 no-print">
+                <div className="flex min-w-0 items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => setPage('reviews')}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#4B5E75] transition-colors hover:text-[#142030] whitespace-nowrap shrink-0 dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#546880] transition-colors hover:text-[#172333] whitespace-nowrap shrink-0 dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    All reviews
+                    Reviews
                   </button>
-                  <span aria-hidden="true" className="text-[#C0D1E5] dark:text-[#3A5070]">
+                  <span aria-hidden="true" className="text-[#C5D5E6] dark:text-[#3A4F6D]">
                     /
                   </span>
-                  <h1 className="truncate font-display text-[15px] font-semibold text-[#142030] dark:text-[#F0F5FC] sm:text-base">
+                  <h1 className="truncate font-display text-[15px] font-semibold text-[#172333] dark:text-[#F2F7FC] sm:text-base">
                     {activeDraft.title}
                   </h1>
                 </div>
 
-                <span className="hidden text-[11px] text-[#556982] whitespace-nowrap dark:text-[#9BB0CB] sm:inline">
-                  {activeDraft.effectiveDomain} · Saved locally
+                <span className="hidden text-[11px] font-medium text-[#647992] whitespace-nowrap dark:text-[#8BA2BE] sm:inline">
+                  {activeDraft.effectiveDomain}
                 </span>
               </div>
 
@@ -1212,7 +1212,7 @@ export default function App() {
                     <div
                       role="tablist"
                       aria-label="Brief review sections"
-                      className="flex items-center gap-5 overflow-x-auto border-b border-[#D1DFEE] dark:border-[#2F415B] no-print"
+                      className="flex items-center gap-6 overflow-x-auto border-b border-[#D5E2EE]/80 dark:border-[#2A3B52] no-print"
                     >
                       <button
                         type="button"
@@ -1221,13 +1221,13 @@ export default function App() {
                         onClick={() => setActiveTab('audit')}
                         className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                           activeTab === 'audit'
-                            ? 'text-[#142030] dark:text-[#F8FBFF]'
-                            : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
+                            ? 'text-[#172333] dark:text-[#F6FAFF]'
+                            : 'text-[#546880] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]'
                         }`}
                       >
                         <span>
-                          Problems &amp; Solutions{' '}
-                          <span className="ml-1 font-mono text-[11px] text-[#60758E] dark:text-[#8FA5C2] tabular-nums">
+                          To fix{' '}
+                          <span className="ml-1 font-mono text-[11px] text-[#647992] dark:text-[#8BA2BE] tabular-nums">
                             {activeDraft.tensions.length +
                               activeDraft.auditItems.filter((i) => i.status !== 'confirmed').length}
                           </span>
@@ -1235,8 +1235,8 @@ export default function App() {
                         {activeTab === 'audit' && (
                           <motion.span
                             layoutId="review-tab-underline"
-                            transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#1E2E45] dark:bg-[#DCEAF9]"
+                            transition={{ type: 'spring', stiffness: 540, damping: 40 }}
+                            className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#243954] dark:bg-[#CFE2F7]"
                             aria-hidden="true"
                           />
                         )}
@@ -1249,16 +1249,16 @@ export default function App() {
                         onClick={() => setActiveTab('brief')}
                         className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                           activeTab === 'brief'
-                            ? 'text-[#142030] dark:text-[#F8FBFF]'
-                            : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
+                            ? 'text-[#172333] dark:text-[#F6FAFF]'
+                            : 'text-[#546880] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]'
                         }`}
                       >
-                        <span>Brief &amp; Checklist</span>
+                        <span>Brief</span>
                         {activeTab === 'brief' && (
                           <motion.span
                             layoutId="review-tab-underline"
-                            transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#1E2E45] dark:bg-[#DCEAF9]"
+                            transition={{ type: 'spring', stiffness: 540, damping: 40 }}
+                            className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#243954] dark:bg-[#CFE2F7]"
                             aria-hidden="true"
                           />
                         )}
@@ -1271,21 +1271,21 @@ export default function App() {
                         onClick={() => setActiveTab('questions')}
                         className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                           activeTab === 'questions'
-                            ? 'text-[#142030] dark:text-[#F8FBFF]'
-                            : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
+                            ? 'text-[#172333] dark:text-[#F6FAFF]'
+                            : 'text-[#546880] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]'
                         }`}
                       >
                         <span>
                           Questions{' '}
-                          <span className="ml-1 font-mono text-[11px] text-[#60758E] dark:text-[#8FA5C2] tabular-nums">
+                          <span className="ml-1 font-mono text-[11px] text-[#647992] dark:text-[#8BA2BE] tabular-nums">
                             {activeDraft.questions.filter((q) => q.included).length}
                           </span>
                         </span>
                         {activeTab === 'questions' && (
                           <motion.span
                             layoutId="review-tab-underline"
-                            transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#1E2E45] dark:bg-[#DCEAF9]"
+                            transition={{ type: 'spring', stiffness: 540, damping: 40 }}
+                            className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#243954] dark:bg-[#CFE2F7]"
                             aria-hidden="true"
                           />
                         )}
@@ -1298,16 +1298,16 @@ export default function App() {
                         onClick={() => setActiveTab('proof')}
                         className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                           activeTab === 'proof'
-                            ? 'text-[#142030] dark:text-[#F8FBFF]'
-                            : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
+                            ? 'text-[#172333] dark:text-[#F6FAFF]'
+                            : 'text-[#546880] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]'
                         }`}
                       >
-                        <span>Proof · vs. AI</span>
+                        <span>Fact check</span>
                         {activeTab === 'proof' && (
                           <motion.span
                             layoutId="review-tab-underline"
-                            transition={{ type: 'spring', stiffness: 580, damping: 42 }}
-                            className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#1E2E45] dark:bg-[#DCEAF9]"
+                            transition={{ type: 'spring', stiffness: 540, damping: 40 }}
+                            className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#243954] dark:bg-[#CFE2F7]"
                             aria-hidden="true"
                           />
                         )}
@@ -1453,11 +1453,11 @@ export default function App() {
 
         {/* Quiet Editorial Footer (hidden on desktop split-pane review so right pane owns full height) */}
         <footer
-          className={`border-t border-[#D1DFEE] bg-[#EDF4FB] py-5 text-xs text-[#6E7482] transition-colors duration-150 dark:border-[#2F415B] dark:bg-[#1B2638] dark:text-[#868E9E] no-print ${
+          className={`border-t border-[#D5E2F0]/80 py-5 text-xs text-[#5B7089] transition-colors duration-150 dark:border-[#2C3E58]/80 dark:text-[#8FA5C2] no-print ${
             page === 'review' ? 'md:hidden' : ''
           }`}
         >
-          <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
             <span>BriefReady · Check client briefs before you quote</span>
             <span>Private by default · Saved only in your browser</span>
           </div>

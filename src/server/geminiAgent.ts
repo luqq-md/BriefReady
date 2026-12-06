@@ -1,14 +1,14 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { z } from 'zod';
-import { deduplicateQuestions } from '../engine/embeddings';
+import { deduplicateQuestions } from '../engine/embeddings.ts';
 import {
   TO_BE_CONFIRMED,
   computeReadiness,
   findVerbatimSpan,
   verifyAndEnforceGrounding,
-} from '../engine/groundingVerifier';
-import { runStage1MLClassifier } from '../engine/mlClassifier';
-import { fenceClientRequest, normalizeRequestWhitespace } from '../engine/piiRedactor';
+} from '../engine/groundingVerifier.ts';
+import { runStage1MLClassifier } from '../engine/mlClassifier.ts';
+import { fenceClientRequest, normalizeRequestWhitespace } from '../engine/piiRedactor.ts';
 import {
   CORE_BRIEF_DIMENSIONS,
   DOMAIN_LENS_GAPS,
@@ -22,7 +22,7 @@ import {
   type ReplyReconciliationResult,
   type ReplyResolutionItem,
   type ScopeTension,
-} from '../engine/types';
+} from '../engine/types.ts';
 
 const PRIMARY_MODEL = 'gemini-4-hydrogen';
 const FALLBACK_MODEL = 'gemini-3.1-flash-lite';

@@ -5,8 +5,8 @@ import type {
   ScopeTension,
   SentenceAnalysis,
   Stage1MLResult,
-} from './types';
-import { normalizeRequestWhitespace } from './piiRedactor';
+} from './types.ts';
+import { normalizeRequestWhitespace } from './piiRedactor.ts';
 
 interface LexiconRule {
   pattern: RegExp;

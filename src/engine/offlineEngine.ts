@@ -1,12 +1,12 @@
-import { deduplicateQuestions } from './embeddings';
+import { deduplicateQuestions } from './embeddings.ts';
 import {
   TO_BE_CONFIRMED,
   computeReadiness,
   findVerbatimSpan,
   verifyAndEnforceGrounding,
-} from './groundingVerifier';
-import { runStage1MLClassifier } from './mlClassifier';
-import { normalizeRequestWhitespace } from './piiRedactor';
+} from './groundingVerifier.ts';
+import { runStage1MLClassifier } from './mlClassifier.ts';
+import { normalizeRequestWhitespace } from './piiRedactor.ts';
 import {
   DOMAIN_LENS_GAPS,
   type AuditItem,
@@ -18,7 +18,7 @@ import {
   type DomainLensOption,
   type ReplyReconciliationResult,
   type ReplyResolutionItem,
-} from './types';
+} from './types.ts';
 
 interface PatternExtractor {
   regex: RegExp;

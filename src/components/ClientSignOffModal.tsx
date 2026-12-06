@@ -83,10 +83,10 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.98, y: 4 }}
         transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#C5D6E8] bg-[#F7FAFE] shadow-xl dark:border-[#3A5070] dark:bg-[#233146]"
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#C5D6E8] bg-[#F7FAFE] shadow-xl dark:border-[#344866] dark:bg-[#223045]"
       >
         {/* Top Modal Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DCE7F4] bg-[#EDF4FB] px-6 py-3.5 no-print dark:border-[#2F415B] dark:bg-[#2A3A52]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DCE7F4]/90 bg-[#EFF5FC] px-6 py-3.5 no-print dark:border-[#2C3E58] dark:bg-[#1C283B]">
           <div className="flex items-center gap-2 text-xs font-medium text-[#4B5E75] dark:text-[#A8BDD6]">
             <ShieldCheck
               className="h-4 w-4 text-emerald-700 dark:text-emerald-400"

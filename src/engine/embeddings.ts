@@ -1,4 +1,4 @@
-import type { ClientQuestion } from './types';
+import type { ClientQuestion } from './types.ts';
 
 const STOP_WORDS = new Set([
   'a', 'an', 'the', 'is', 'are', 'was', 'were', 'be', 'been', 'being',

@@ -39,18 +39,18 @@ interface UnifiedBriefItem {
 
 function getGradeBadgeClasses(letter: BriefLetterGrade): string {
   if (letter === 'A' || letter === 'B') {
-    return 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/12 dark:text-emerald-300';
+    return 'border-emerald-200/80 bg-emerald-50/80 text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300';
   }
   if (letter === 'C') {
-    return 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/12 dark:text-amber-300';
+    return 'border-amber-200/80 bg-amber-50/80 text-amber-800 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300';
   }
-  return 'border-red-200 bg-red-50 text-red-900 dark:border-red-500/30 dark:bg-red-500/12 dark:text-red-300';
+  return 'border-rose-200/80 bg-rose-50/80 text-rose-800 dark:border-rose-400/25 dark:bg-rose-400/10 dark:text-rose-300';
 }
 
 function getGradeTextColor(letter: BriefLetterGrade): string {
-  if (letter === 'A' || letter === 'B') return 'text-emerald-700 dark:text-emerald-400';
-  if (letter === 'C') return 'text-amber-700 dark:text-amber-400';
-  return 'text-red-700 dark:text-red-400';
+  if (letter === 'A' || letter === 'B') return 'text-emerald-700 dark:text-emerald-300';
+  if (letter === 'C') return 'text-amber-700 dark:text-amber-300';
+  return 'text-rose-700 dark:text-rose-300';
 }
 
 export function ReviewsHomeView({
@@ -120,7 +120,7 @@ export function ReviewsHomeView({
           source: 'example',
           analysis: sample.analysis,
           grade: sample.grade,
-          metaLine: `Example · ${sample.channel} · ${sample.analysis.effectiveDomain}`,
+          metaLine: `${sample.channel} · ${sample.analysis.effectiveDomain}`,
           gapSummary: isClear
             ? 'All 6 clear'
             : unclearCount > 0
@@ -177,92 +177,55 @@ export function ReviewsHomeView({
       tabs.push({ key: 'saved', label: `Saved (${drafts.length})` });
     }
     tabs.push(
-      { key: 'risky', label: `Risky D–F (${riskyCount})` },
-      { key: 'ready', label: `Ready A–B (${readyCount})` },
+      { key: 'risky', label: `Needs clarity (${riskyCount})` },
+      { key: 'ready', label: `Ready (${readyCount})` },
     );
     return tabs;
   }, [unifiedItems, drafts.length]);
 
   return (
-    <div className="mx-auto w-full max-w-[1160px] px-4 py-6 sm:px-6 md:py-7">
-      {/* Zone 1: Split Hero */}
-      <section className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
-        <div className="flex flex-col justify-between py-1 lg:col-span-6">
-          <div>
-            <p className="text-[11px] font-medium tracking-wide text-[#6E7482] dark:text-[#8E96A8]">
-              Zero-guesswork brief workbench
-            </p>
-            <h1
-              className="mt-1.5 font-display text-3xl font-semibold tracking-tight text-[#111317] sm:text-[40px] dark:text-[#F3F4F6]"
-              style={{ textWrap: 'balance', lineHeight: 1.07 }}
+    <div className="mx-auto w-full max-w-[1160px] px-4 py-10 sm:px-6 md:py-14">
+      {/* Zone 1: Calm Split Hero */}
+      <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="flex flex-col justify-center lg:col-span-6">
+          <h1
+            className="font-display text-3xl font-semibold tracking-tight text-[#172333] sm:text-[46px] dark:text-[#F2F7FC]"
+            style={{ textWrap: 'balance', lineHeight: 1.07 }}
+          >
+            Check a client brief <em className="font-normal italic">before</em> you quote.
+          </h1>
+          <p className="mt-4 max-w-md text-[15.5px] leading-relaxed text-[#52657D] dark:text-[#A4B8D0]">
+            Paste any client message. See what&apos;s clear, spot vague words, and get short
+            questions to confirm the rest.
+          </p>
+
+          {/* Primary + Secondary CTA Row */}
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onStartNewReview()}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#1D2F45] px-5 py-2.5 text-[13.5px] font-medium text-[#F5F9FD] shadow-xs transition-all hover:bg-[#28405D] active:scale-[0.985] dark:bg-[#E7F0FA] dark:text-[#172333] dark:hover:bg-[#F6FAFF] whitespace-nowrap shrink-0"
             >
-              Check a client brief <em className="font-normal italic">before</em> you quote.
-            </h1>
-            <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-[#525763] dark:text-[#A1A7B5]">
-              Paste any WhatsApp message or email. BriefReady highlights exact quotes, catches every
-              vague word, locks missing details to{' '}
-              <strong className="font-semibold text-[#111317] dark:text-[#F3F4F6]">
-                To be confirmed
-              </strong>
-              , and drafts short questions ready to send.
-            </p>
+              Check a client message
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
 
-            {/* Primary + Secondary CTA Row */}
-            <div className="mt-4 flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => onStartNewReview()}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#1B2B40] px-4 py-2.5 text-[13px] font-medium text-[#F4F8FD] shadow-xs transition-all hover:bg-[#263B57] active:scale-[0.985] dark:bg-[#EAF2FB] dark:text-[#142030] dark:hover:bg-[#F7FAFE] whitespace-nowrap shrink-0"
-              >
-                Check a client message
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  canonicalSample &&
-                  onOpenSampleReview(canonicalSample.analysis, {
-                    resetSample: true,
-                  })
-                }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] px-3.5 py-2.5 text-[13px] font-medium text-[#142030] transition-all hover:border-[#1E2E45] hover:bg-[#E4EEF8] active:scale-[0.985] dark:border-[#3A5070] dark:bg-[#233146] dark:text-[#F0F5FC] dark:hover:border-[#6B86AA] dark:hover:bg-[#2B3C54] whitespace-nowrap shrink-0"
-              >
-                Try live demo
-              </button>
-            </div>
-          </div>
-
-          {/* Crisp 3-Metric Proof Ledger */}
-          <div className="mt-5 grid grid-cols-3 gap-3 border-t border-[#D1DFEE] pt-3.5 dark:border-[#2F415B]">
-            <div>
-              <p className="font-mono text-base font-semibold text-[#111317] tabular-nums sm:text-lg dark:text-[#F3F4F6]">
-                100%
-              </p>
-              <p className="text-[11px] leading-snug text-[#6E7482] dark:text-[#8E96A8]">
-                Exact quotes verified
-              </p>
-            </div>
-            <div>
-              <p className="font-mono text-base font-semibold text-emerald-700 tabular-nums sm:text-lg dark:text-emerald-400">
-                0%
-              </p>
-              <p className="text-[11px] leading-snug text-[#6E7482] dark:text-[#8E96A8]">
-                Invented scope
-              </p>
-            </div>
-            <div>
-              <p className="font-mono text-base font-semibold text-[#111317] tabular-nums sm:text-lg dark:text-[#F3F4F6]">
-                6/6
-              </p>
-              <p className="text-[11px] leading-snug text-[#6E7482] dark:text-[#8E96A8]">
-                Brief details audited
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={() =>
+                canonicalSample &&
+                onOpenSampleReview(canonicalSample.analysis, {
+                  resetSample: true,
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD9E8] bg-[#F8FBFE]/90 px-4 py-2.5 text-[13.5px] font-medium text-[#24364B] transition-all hover:border-[#9EB5CF] hover:bg-[#E7F0F9] active:scale-[0.985] dark:border-[#344864] dark:bg-[#202E42] dark:text-[#EAF2FB] dark:hover:border-[#536D8F] dark:hover:bg-[#293A52] whitespace-nowrap shrink-0"
+            >
+              Try live demo
+            </button>
           </div>
         </div>
 
-        {/* Right Focal Anchor: Interactive Live X-Ray Workbench */}
+        {/* Right Focal Anchor: Interactive Live Preview */}
         <div className="lg:col-span-6">
           <HeroLiveScanner
             onOpenFullReview={(analysis) => onOpenSampleReview(analysis, { resetSample: true })}
@@ -270,40 +233,35 @@ export function ReviewsHomeView({
         </div>
       </section>
 
-      {/* Zone 2: Unified Briefs Directory */}
+      {/* Zone 2: Briefs Directory */}
       <section
         aria-label="Briefs directory"
-        className="mt-7 border-t border-[#D1DFEE] pt-5 dark:border-[#2F415B]"
+        className="mt-12 border-t border-[#D5E2EE]/75 pt-9 dark:border-[#2A3B52]/80"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-            <h2 className="font-display text-lg font-semibold tracking-tight text-[#111317] dark:text-[#F3F4F6]">
-              Briefs &amp; Examples
-            </h2>
-            <span className="text-xs text-[#6E7482] dark:text-[#8E96A8]">
-              Click any brief to inspect problems, solutions, and client questions
-            </span>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-lg font-semibold tracking-tight text-[#172333] dark:text-[#F2F7FC]">
+            Recent &amp; examples
+          </h2>
 
           {drafts.length > 0 && (
             <div className="flex items-center gap-2">
               {confirmClearAll ? (
-                <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs dark:border-red-500/30 dark:bg-red-500/12">
-                  <span className="font-medium text-red-900 dark:text-red-300">Clear saved?</span>
+                <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs dark:border-rose-400/30 dark:bg-rose-500/12">
+                  <span className="font-medium text-rose-900 dark:text-rose-200">Clear saved?</span>
                   <button
                     type="button"
                     onClick={() => {
                       onClearAllData();
                       setConfirmClearAll(false);
                     }}
-                    className="rounded bg-red-700 px-2 py-0.5 font-medium text-white hover:bg-red-800 dark:bg-red-500 dark:hover:bg-red-600"
+                    className="rounded bg-rose-700 px-2 py-0.5 font-medium text-white hover:bg-rose-800 dark:bg-rose-500 dark:hover:bg-rose-600"
                   >
                     Yes
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmClearAll(false)}
-                    className="font-medium text-[#525763] hover:text-[#111317] dark:text-[#A1A7B5] dark:hover:text-[#F3F4F6]"
+                    className="font-medium text-[#546880] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]"
                   >
                     Cancel
                   </button>
@@ -312,7 +270,7 @@ export function ReviewsHomeView({
                 <button
                   type="button"
                   onClick={() => setConfirmClearAll(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#D1DFEE] bg-[#F7FAFE] px-2.5 py-1 text-xs font-medium text-[#525763] transition-colors hover:border-red-300 hover:text-red-700 dark:border-[#344866] dark:bg-[#233146] dark:text-[#A1A7B5] dark:hover:border-red-500/40 dark:hover:text-red-400 whitespace-nowrap"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#D5E2EE] bg-[#F8FBFE] px-2.5 py-1 text-xs font-medium text-[#546880] transition-colors hover:border-rose-300 hover:text-rose-700 dark:border-[#324560] dark:bg-[#202E42] dark:text-[#96ACC7] dark:hover:border-rose-400/40 dark:hover:text-rose-300 whitespace-nowrap"
                 >
                   <Trash2 className="h-3 w-3" aria-hidden="true" />
                   Clear saved
@@ -322,10 +280,10 @@ export function ReviewsHomeView({
           )}
         </div>
 
-        {/* Unified Filter + Search Toolbar */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
+        {/* Filter + Search Toolbar */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div
-            className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-[#DCE7F4] p-1 dark:bg-[#2A3A52]"
+            className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#DFEAF5]/90 p-1 dark:bg-[#243349]"
             role="group"
             aria-label="Filter briefs"
           >
@@ -336,17 +294,17 @@ export function ReviewsHomeView({
                   key={tab.key}
                   type="button"
                   onClick={() => setActiveFilter(tab.key)}
-                  className={`relative rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`relative rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'text-[#142030] dark:text-[#F0F5FC]'
-                      : 'text-[#4B5E75] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:text-[#F8FBFF]'
+                      ? 'text-[#172333] dark:text-[#F2F7FC]'
+                      : 'text-[#52657D] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="home-unified-filter"
-                      transition={{ type: 'spring', stiffness: 580, damping: 40 }}
-                      className="absolute inset-0 rounded-md bg-[#F7FAFE] shadow-xs dark:bg-[#324663]"
+                      transition={{ type: 'spring', stiffness: 540, damping: 40 }}
+                      className="absolute inset-0 rounded-lg bg-[#F8FBFE] shadow-xs dark:bg-[#314460]"
                       aria-hidden="true"
                     />
                   )}
@@ -356,9 +314,9 @@ export function ReviewsHomeView({
             })}
           </div>
 
-          <div className="relative w-full sm:w-60">
+          <div className="relative w-full sm:w-64">
             <Search
-              className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#556982] dark:text-[#9BB0CB]"
+              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#647992] dark:text-[#8BA2BE]"
               aria-hidden="true"
             />
             <label htmlFor="brief-directory-search" className="sr-only">
@@ -370,14 +328,14 @@ export function ReviewsHomeView({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search briefs…"
-              className="w-full rounded-lg border border-[#C5D6E8] bg-[#F7FAFE] py-1.5 pr-7 pl-8 text-xs text-[#142030] placeholder:text-[#6D8199] focus:border-[#1E2E45] focus:outline-none dark:border-[#3A5070] dark:bg-[#233146] dark:text-[#F0F5FC] dark:placeholder:text-[#7D93B0] dark:focus:border-[#89A5C7]"
+              className="w-full rounded-xl border border-[#CBD9E8] bg-[#F8FBFE] py-2 pr-8 pl-8.5 text-xs text-[#172333] placeholder:text-[#73879E] focus:border-[#2B4C73] focus:outline-none dark:border-[#344864] dark:bg-[#202E42] dark:text-[#EEF4FB] dark:placeholder:text-[#7F95B0] dark:focus:border-[#7EA4CE]"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Clear search"
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-[#556982] hover:bg-[#DCE7F4] hover:text-[#142030] dark:text-[#9BB0CB] dark:hover:bg-[#324663] dark:hover:text-[#F8FBFF]"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5 text-[#647992] hover:bg-[#DFEAF5] hover:text-[#172333] dark:text-[#8BA2BE] dark:hover:bg-[#314460] dark:hover:text-[#F6FAFF]"
               >
                 <X className="h-3 w-3" aria-hidden="true" />
               </button>
@@ -385,17 +343,17 @@ export function ReviewsHomeView({
           </div>
         </div>
 
-        {/* Unified Fluid List Container */}
+        {/* Calm List Container */}
         <div
           data-testid="unified-briefs-list"
-          className="mt-3 overflow-hidden rounded-xl border border-[#D1DFEE] bg-[#F7FAFE] shadow-xs dark:border-[#344866] dark:bg-[#233146]"
+          className="mt-4 overflow-hidden rounded-2xl border border-[#D5E2EE]/80 bg-[#F8FBFE]/95 shadow-[0_1px_3px_rgba(23,35,51,0.03)] dark:border-[#2C3D55]/85 dark:bg-[#1E2B3E]/95"
         >
           {filteredItems.length === 0 ? (
-            <div className="px-4 py-8 text-center text-xs text-[#6E7482] dark:text-[#8E96A8]">
+            <div className="px-5 py-10 text-center text-xs text-[#647992] dark:text-[#8BA2BE]">
               No briefs match &ldquo;{query}&rdquo;. Try clearing your search or switching filters.
             </div>
           ) : (
-            <ul className="divide-y divide-[#DCE7F4] dark:divide-[#2F415B]">
+            <ul className="divide-y divide-[#E2ECF6] dark:divide-[#2A3B52]">
               {filteredItems.map((item) => {
                 const openItem = () => {
                   if (item.source === 'saved') {
@@ -408,15 +366,15 @@ export function ReviewsHomeView({
                 return (
                   <li
                     key={item.key}
-                    className="group flex flex-col gap-2.5 px-4 py-3 transition-colors hover:bg-[#E4EEF8] sm:flex-row sm:items-center sm:justify-between sm:gap-4 dark:hover:bg-[#2B3C54]"
+                    className="group flex flex-col gap-2.5 px-5 py-3.5 transition-colors hover:bg-[#EDF4FB]/90 sm:flex-row sm:items-center sm:justify-between sm:gap-4 dark:hover:bg-[#26364D]"
                   >
                     <button
                       type="button"
                       onClick={openItem}
-                      className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                      className="flex min-w-0 flex-1 items-start gap-3.5 text-left"
                     >
                       <div
-                        className={`mt-0.5 flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-lg border font-mono ${getGradeBadgeClasses(item.grade.letter)}`}
+                        className={`mt-0.5 flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-xl border font-mono ${getGradeBadgeClasses(item.grade.letter)}`}
                       >
                         <span className="text-xs font-bold leading-none">{item.grade.letter}</span>
                         <span className="mt-0.5 text-[9px] leading-none opacity-80 tabular-nums">
@@ -426,14 +384,14 @@ export function ReviewsHomeView({
 
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="truncate text-[13px] font-semibold text-[#142030] group-hover:underline decoration-[#8FA5C2] underline-offset-2 dark:text-[#F0F5FC]">
+                          <span className="truncate text-[13.5px] font-semibold text-[#172333] group-hover:underline decoration-[#95ADC7] underline-offset-2 dark:text-[#F2F7FC]">
                             {item.analysis.title}
                           </span>
-                          <span className="text-[11px] font-medium text-[#556982] dark:text-[#9BB0CB]">
+                          <span className="text-[11px] font-medium text-[#647992] dark:text-[#8BA2BE]">
                             {item.metaLine}
                           </span>
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-[#4B5E75] dark:text-[#A8BDD6]">
+                        <p className="mt-0.5 truncate text-xs text-[#52657D] dark:text-[#A4B8D0]">
                           &ldquo;{item.analysis.originalRequest}&rdquo;
                         </p>
                       </div>
@@ -444,14 +402,14 @@ export function ReviewsHomeView({
                         <p
                           className={`text-xs font-medium whitespace-nowrap ${
                             item.isClear
-                              ? 'text-emerald-700 dark:text-emerald-400'
+                              ? 'text-emerald-700 dark:text-emerald-300'
                               : getGradeTextColor(item.grade.letter)
                           }`}
                         >
                           {item.grade.verdict}
                         </p>
-                        <p className="text-[11px] text-[#556982] whitespace-nowrap tabular-nums dark:text-[#9BB0CB]">
-                          {item.analysis.readiness.confirmedCount}/6 · {item.gapSummary}
+                        <p className="text-[11px] text-[#647992] whitespace-nowrap tabular-nums dark:text-[#8BA2BE]">
+                          {item.analysis.readiness.confirmedCount}/6 clear · {item.gapSummary}
                         </p>
                       </div>
 
@@ -459,7 +417,7 @@ export function ReviewsHomeView({
                         <button
                           type="button"
                           onClick={openItem}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#C5D6E8] bg-[#F7FAFE] px-2.5 py-1 text-xs font-medium text-[#142030] transition-all hover:border-[#1B2B40] hover:bg-[#1B2B40] hover:text-[#F4F8FD] active:scale-[0.98] dark:border-[#3A5070] dark:bg-[#2A3A52] dark:text-[#F0F5FC] dark:hover:border-[#EAF2FB] dark:hover:bg-[#EAF2FB] dark:hover:text-[#142030] whitespace-nowrap"
+                          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#445A75] transition-all group-hover:bg-[#1D2F45] group-hover:text-[#F5F9FD] hover:bg-[#1D2F45] hover:text-[#F5F9FD] active:scale-[0.98] dark:text-[#A4B8D0] dark:group-hover:bg-[#E7F0FA] dark:group-hover:text-[#172333] dark:hover:bg-[#E7F0FA] dark:hover:text-[#172333] whitespace-nowrap"
                         >
                           Open
                           <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -470,7 +428,7 @@ export function ReviewsHomeView({
                             type="button"
                             onClick={() => onDeleteDraft(item.analysis.id)}
                             aria-label={`Delete saved brief ${item.analysis.title}`}
-                            className="rounded-md p-1.5 text-[#6E7482] transition-colors hover:bg-red-50 hover:text-red-700 dark:text-[#8E96A8] dark:hover:bg-red-500/15 dark:hover:text-red-400"
+                            className="rounded-lg p-1.5 text-[#647992] transition-colors hover:bg-rose-50 hover:text-rose-700 dark:text-[#8BA2BE] dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
