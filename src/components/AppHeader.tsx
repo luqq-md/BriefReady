@@ -58,8 +58,8 @@ export function AppHeader({
           type="button"
           onClick={() => onNavigate(item.id)}
           aria-current={active ? 'page' : undefined}
-          className={`relative inline-flex h-full items-center text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-            isMobile ? 'px-2.5' : 'px-0'
+          className={`relative inline-flex h-full items-center font-medium transition-colors whitespace-nowrap shrink-0 ${
+            isMobile ? 'px-2 text-xs' : 'px-0 text-[13px]'
           } ${
             active
               ? 'text-[var(--ink-shell)]'
@@ -70,7 +70,7 @@ export function AppHeader({
           {active && (
             <span
               aria-hidden="true"
-              className="absolute inset-x-0 bottom-0 h-[2px] bg-[#60A5FA]"
+              className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--accent)]"
             />
           )}
         </button>
@@ -92,7 +92,7 @@ export function AppHeader({
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
-            className="shrink-0 text-[#60A5FA]"
+            className="shrink-0 text-[var(--accent)]"
           >
             <rect
               x="3.5"

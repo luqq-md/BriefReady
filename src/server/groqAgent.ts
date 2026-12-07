@@ -117,7 +117,7 @@ export async function resolveAvailableGroqModels(forceRefresh = false): Promise<
   if (!apiKey) return [];
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 5_000);
+  const timeoutId = setTimeout(() => controller.abort(), 3_500);
 
   try {
     const res = await fetch(GROQ_MODELS_URL, {
@@ -362,7 +362,7 @@ async function callGroqJson(params: {
   }
 
   const availableModels = await resolveAvailableGroqModels();
-  const candidates = availableModels.slice(0, 3);
+  const candidates = availableModels.slice(0, 2);
   if (candidates.length === 0) {
     throw new Error('No active Groq chat models available for this API key.');
   }
@@ -371,7 +371,7 @@ async function callGroqJson(params: {
 
   for (const model of candidates) {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10_000);
+    const timeoutId = setTimeout(() => controller.abort(), 9_000);
     const isReasoningModel = /gpt-oss|qwen3|deepseek-r1/i.test(model);
 
     try {
@@ -597,6 +597,12 @@ ${fencedRequest}`;
     dedupedAudit.push(item);
   }
 
+  // Baseline deterministic extraction for verbatim-slot fusion when Groq omits an explicit stated fact (e.g., "website")
+  const baseline = runOfflineBriefEngine({
+    rawRequest: normalized,
+    domainLens: params.domainLens,
+  });
+
   const candidateBriefSlots: Partial<
     Record<BriefDimensionKey, { value: string; sourceQuote?: string }>
   > = {};
@@ -607,6 +613,31 @@ ${fencedRequest}`;
         value: slot.value.trim(),
         sourceQuote: slot.sourceQuote.trim(),
       };
+    } else {
+      const baseField = baseline.briefFields.find(
+        (f) => f.key === dim.key && f.status === 'confirmed' && f.sourceQuote,
+      );
+      if (baseField?.sourceQuote) {
+        candidateBriefSlots[dim.key] = {
+          value: baseField.value,
+          sourceQuote: baseField.sourceQuote,
+        };
+        const alreadyConfirmed = dedupedAudit.some(
+          (a) => a.status === 'confirmed' && a.dimensionKey === dim.key,
+        );
+        if (!alreadyConfirmed) {
+          dedupedAudit.unshift({
+            id: `audit-${auditCounter++}`,
+            status: 'confirmed',
+            dimensionKey: dim.key,
+            category: baseField.label,
+            title: baseField.value,
+            detail: `Confirmed verbatim from client message: "${baseField.sourceQuote}".`,
+            sourceQuote: baseField.sourceQuote,
+            verified: false,
+          });
+        }
+      }
     }
   }
 
@@ -639,8 +670,15 @@ ${fencedRequest}`;
     candidateDeliverables,
   );
 
-  // Ensure every To be confirmed core dimension has a Missing audit entry
-  const verifiedAudit = [...verification.verifiedAudit];
+  // Reconcile audit entries with verified brief fields: remove stale 'missing' entries for confirmed slots
+  const confirmedDimKeys = new Set(
+    verification.verifiedBriefFields
+      .filter((f) => f.status === 'confirmed')
+      .map((f) => f.key),
+  );
+  const verifiedAudit = verification.verifiedAudit.filter(
+    (a) => !(a.status === 'missing' && a.dimensionKey && confirmedDimKeys.has(a.dimensionKey)),
+  );
   for (const field of verification.verifiedBriefFields) {
     if (field.status === 'to_be_confirmed') {
       const hasMissingEntry = verifiedAudit.some(
@@ -688,7 +726,11 @@ ${fencedRequest}`;
 
   // Deduplicate client questions via semantic cosine-similarity embeddings (cap 7)
   const rawQuestions: ClientQuestion[] = parsed.questions
-    .filter((q) => q.question.trim().length > 5)
+    .filter((q) => {
+      if (q.question.trim().length <= 5) return false;
+      if (q.dimensionKey && confirmedDimKeys.has(q.dimensionKey)) return false;
+      return true;
+    })
     .map((q, idx) => ({
       id: `q-${idx + 1}`,
       priority: q.priority,
@@ -705,10 +747,6 @@ ${fencedRequest}`;
       .map((f) => f.key),
   );
   if (rawQuestions.length < 4 && (openDimKeys.size > 0 || verifiedAudit.some((a) => a.status === 'unclear'))) {
-    const baseline = runOfflineBriefEngine({
-      rawRequest: normalized,
-      domainLens: params.domainLens,
-    });
     for (const bq of baseline.questions) {
       if (bq.dimensionKey && !openDimKeys.has(bq.dimensionKey)) continue;
       rawQuestions.push({ ...bq, id: `q-base-${rawQuestions.length + 1}` });

@@ -120,19 +120,30 @@ function classifyAiError(err: unknown): { status: number; message: string; code:
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(express.json({ limit: '64kb' }));
 
-  app.get('/api/health', (_req, res) => {
+  const healthPayload = () => {
     const groqReady = hasGroqApiKey();
     const geminiReady = hasGeminiApiKey();
-    res.json({
+    const activeProvider = groqReady ? 'groq' : geminiReady ? 'gemini' : 'offline_ml';
+    return {
       status: 'ok',
+      provider: activeProvider,
+      activeProvider,
       hasGroqKey: groqReady,
       hasGeminiKey: geminiReady,
-      activeProvider: groqReady ? 'groq' : geminiReady ? 'gemini' : 'offline_ml',
       groqModel: getCachedActiveGroqModel(),
-    });
+    };
+  };
+
+  app.get('/healthz', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  app.get('/api/health', (_req, res) => {
+    res.json(healthPayload());
   });
 
   app.post('/api/analyze', apiRateLimiter, async (req, res) => {
@@ -158,31 +169,53 @@ async function startServer() {
       return;
     }
 
+    const payload = { rawRequest, domainLens, piiRedacted, piiRedactionCount };
+
     try {
-      const payload = { rawRequest, domainLens, piiRedacted, piiRedactionCount };
       if (hasGroqApiKey()) {
         try {
           const analysis = await runHybridGroqPipeline(payload);
+          res.setHeader('X-BriefReady-Engine', 'hybrid_groq');
           res.json(analysis);
           return;
         } catch (groqErr) {
+          const mapped = classifyAiError(groqErr);
+          console.warn(`[BriefReady] Groq analyze fallback (${mapped.code})`);
           if (hasGeminiApiKey()) {
-            const analysis = await runHybridGeminiPipeline(payload);
-            res.json(analysis);
-            return;
+            try {
+              const analysis = await runHybridGeminiPipeline(payload);
+              res.setHeader('X-BriefReady-Engine', 'hybrid_gemini');
+              res.json(analysis);
+              return;
+            } catch {
+              // Fall through to deterministic verifier below
+            }
           }
-          throw groqErr;
+          // Seamless server-side deterministic fallback so mobile/live users never hit a broken 502 wall
+          const fallbackAnalysis = runOfflineBriefEngine(payload);
+          res.setHeader('X-BriefReady-Engine', 'offline_ml_fallback');
+          res.json(fallbackAnalysis);
+          return;
         }
       }
 
       if (hasGeminiApiKey()) {
-        const analysis = await runHybridGeminiPipeline(payload);
-        res.json(analysis);
-        return;
+        try {
+          const analysis = await runHybridGeminiPipeline(payload);
+          res.setHeader('X-BriefReady-Engine', 'hybrid_gemini');
+          res.json(analysis);
+          return;
+        } catch {
+          const fallbackAnalysis = runOfflineBriefEngine(payload);
+          res.setHeader('X-BriefReady-Engine', 'offline_ml_fallback');
+          res.json(fallbackAnalysis);
+          return;
+        }
       }
 
       // Neither cloud key configured: run instant deterministic ML engine cleanly so the workflow never stalls
       const analysis = runOfflineBriefEngine(payload);
+      res.setHeader('X-BriefReady-Engine', 'offline_ml');
       res.json(analysis);
     } catch (err) {
       const mapped = classifyAiError(err);
@@ -220,33 +253,53 @@ async function startServer() {
             replyText,
             openDimensions,
           });
+          res.setHeader('X-BriefReady-Engine', 'hybrid_groq');
           res.json(result);
           return;
         } catch (groqErr) {
+          const mapped = classifyAiError(groqErr);
+          console.warn(`[BriefReady] Groq reply reconcile fallback (${mapped.code})`);
           if (hasGeminiApiKey()) {
-            const result = await reconcileClientReplyWithGemini({
-              originalRequest,
-              replyText,
-              openDimensions,
-            });
-            res.json(result);
-            return;
+            try {
+              const result = await reconcileClientReplyWithGemini({
+                originalRequest,
+                replyText,
+                openDimensions,
+              });
+              res.setHeader('X-BriefReady-Engine', 'hybrid_gemini');
+              res.json(result);
+              return;
+            } catch {
+              // Fall through to deterministic reconciler below
+            }
           }
-          throw groqErr;
+          const fallbackResult = runOfflineReplyReconciliation(replyText, openDimensions);
+          res.setHeader('X-BriefReady-Engine', 'offline_ml_fallback');
+          res.json(fallbackResult);
+          return;
         }
       }
 
       if (hasGeminiApiKey()) {
-        const result = await reconcileClientReplyWithGemini({
-          originalRequest,
-          replyText,
-          openDimensions,
-        });
-        res.json(result);
-        return;
+        try {
+          const result = await reconcileClientReplyWithGemini({
+            originalRequest,
+            replyText,
+            openDimensions,
+          });
+          res.setHeader('X-BriefReady-Engine', 'hybrid_gemini');
+          res.json(result);
+          return;
+        } catch {
+          const fallbackResult = runOfflineReplyReconciliation(replyText, openDimensions);
+          res.setHeader('X-BriefReady-Engine', 'offline_ml_fallback');
+          res.json(fallbackResult);
+          return;
+        }
       }
 
       const result = runOfflineReplyReconciliation(replyText, openDimensions);
+      res.setHeader('X-BriefReady-Engine', 'offline_ml');
       res.json(result);
     } catch (err) {
       const mapped = classifyAiError(err);
@@ -256,6 +309,26 @@ async function startServer() {
         canFallbackOffline: true,
       });
     }
+  });
+
+  // Never serve HTML for unknown /api/* paths
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.', code: 'NOT_FOUND' });
+  });
+
+  // Always return clean JSON on malformed JSON bodies or unexpected API errors
+  app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+    if (!req.path.startsWith('/api/')) {
+      next(err);
+      return;
+    }
+    const status = (err as { status?: number; statusCode?: number })?.status ?? 400;
+    const isJsonSyntax = err instanceof SyntaxError && 'body' in err;
+    res.status(isJsonSyntax ? 400 : status).json({
+      error: isJsonSyntax ? 'Malformed JSON request body.' : 'Request could not be processed.',
+      code: isJsonSyntax ? 'INVALID_JSON' : 'SERVER_ERROR',
+      canFallbackOffline: true,
+    });
   });
 
   // Mount Vite middleware in development or static dist in production

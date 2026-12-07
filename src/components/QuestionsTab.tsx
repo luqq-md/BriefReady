@@ -259,8 +259,8 @@ export function QuestionsTab({
               onClick={() => setTone('whatsapp')}
               className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 tone === 'whatsapp'
-                  ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                  ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'border border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
               }`}
             >
               WhatsApp
@@ -270,8 +270,8 @@ export function QuestionsTab({
               onClick={() => setTone('email')}
               className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 tone === 'email'
-                  ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                  ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'border border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
               }`}
             >
               Email

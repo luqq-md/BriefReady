@@ -81,7 +81,7 @@ interface ReviewWorkspaceProps {
     resolution: string,
     questionAsked?: string,
   ) => void;
-  onReconcileReply: (replyText: string, mode: 'hybrid' | 'offline_ml') => Promise<void>;
+  onReconcileReply: (replyText: string, mode: 'hybrid' | 'offline_ml') => Promise<boolean>;
   onMutateDraft: (updater: (current: BriefAnalysis) => BriefAnalysis) => void;
 }
 
@@ -124,6 +124,9 @@ export function ReviewWorkspace({
   onMutateDraft,
 }: ReviewWorkspaceProps) {
   const [copiedQs, setCopiedQs] = useState(false);
+  const [jumpRequest, setJumpRequest] = useState<{ auditId: string; nonce: number } | null>(() =>
+    activeAuditId ? { auditId: activeAuditId, nonce: Date.now() } : null,
+  );
 
   const grade = gradeBrief(activeDraft);
   const openCount =
@@ -133,6 +136,12 @@ export function ReviewWorkspace({
 
   const railMode: 'resolve' | 'questions' | 'proof' =
     activeTab === 'questions' ? 'questions' : activeTab === 'proof' ? 'proof' : 'resolve';
+
+  const handleJumpToAuditItem = (auditId: string) => {
+    onTabChange('audit');
+    onSelectSpanFromRequest(auditId);
+    setJumpRequest({ auditId, nonce: Date.now() });
+  };
 
   const handleCopyQuestions = async () => {
     const msg = formatClientQuestionsMessage(activeDraft, 'whatsapp');
@@ -157,12 +166,12 @@ export function ReviewWorkspace({
       (i) => i.dimensionKey === dimKey && i.status === 'missing',
     );
     if (missingItem) {
-      onSelectSpanFromRequest(missingItem.id);
+      handleJumpToAuditItem(missingItem.id);
       return;
     }
     const anyItem = activeDraft.auditItems.find((i) => i.dimensionKey === dimKey);
     if (anyItem) {
-      onSelectSpanFromRequest(anyItem.id);
+      handleJumpToAuditItem(anyItem.id);
     }
   };
 
@@ -189,8 +198,8 @@ export function ReviewWorkspace({
       className="mx-auto w-full max-w-[1280px] px-4 pt-5 pb-14 sm:px-6"
     >
       {/* Top Command Ribbon */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-4 no-print">
-        <div className="flex min-w-0 flex-1 items-center gap-3.5">
+      <div className="flex flex-col gap-3.5 border-b border-[var(--border-hairline)] pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 no-print">
+        <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-3.5">
           {/* Tabular Grade & Readiness Readout */}
           <div
             data-testid="workspace-grade-readout"
@@ -203,7 +212,7 @@ export function ReviewWorkspace({
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--ink-muted)]">
               <button
                 type="button"
                 onClick={onBackToReviews}
@@ -218,7 +227,7 @@ export function ReviewWorkspace({
               <span className={`font-semibold ${verdictTone}`}>{grade.verdict}</span>
             </div>
 
-            <h1 className="mt-0.5 truncate font-display text-xl font-bold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-2xl">
+            <h1 className="mt-0.5 line-clamp-2 font-display text-lg font-bold tracking-[-0.02em] text-[var(--ink-primary)] sm:truncate sm:text-2xl">
               {activeDraft.title}
             </h1>
           </div>
@@ -228,11 +237,14 @@ export function ReviewWorkspace({
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
+            disabled={activeDraft.readiness.confirmedCount >= activeDraft.readiness.totalDimensions}
             onClick={handleOpenReplySection}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
           >
             <MessageSquarePlus className="h-3.5 w-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
-            Paste reply
+            {activeDraft.readiness.confirmedCount >= activeDraft.readiness.totalDimensions
+              ? 'All 6 locked'
+              : 'Paste reply'}
           </button>
 
           {activeQuestionsCount > 0 ? (
@@ -261,7 +273,7 @@ export function ReviewWorkspace({
                   .getElementById('workspace-brief-checklist')
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
               }
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--status-ok)] px-3.5 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--status-ok-solid)] px-3.5 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 whitespace-nowrap"
             >
               Sign-off sheet
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -430,7 +442,7 @@ export function ReviewWorkspace({
           <PinnedRequestPane
             analysis={activeDraft}
             activeAuditId={activeAuditId}
-            onSelectSpanFromRequest={onSelectSpanFromRequest}
+            onSelectSpanFromRequest={handleJumpToAuditItem}
             isReanalyzing={isAnalyzing}
             onChangeDomainLens={(newLens) => {
               onExecuteAnalysis(
@@ -559,7 +571,7 @@ export function ReviewWorkspace({
           {railMode === 'resolve' && (
             <CompactFindingsRail
               analysis={activeDraft}
-              activeAuditId={activeAuditId}
+              jumpRequest={jumpRequest}
               onSelectAuditItem={onSelectAuditItem}
               onQuickConfirmDimension={(key, value, questionAsked) =>
                 onUpdateBriefField(key, value, 'confirmed', questionAsked)

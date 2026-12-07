@@ -417,8 +417,8 @@ export function BulkCheckView({ scopeKit, onOpenReview }: BulkCheckViewProps) {
                         onClick={() => setQueueFilter(f.key)}
                         className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
                           queueFilter === f.key
-                            ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                            : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                            ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                            : 'border border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                         }`}
                       >
                         {f.label}
@@ -463,7 +463,13 @@ export function BulkCheckView({ scopeKit, onOpenReview }: BulkCheckViewProps) {
 
               {/* Ranked Hairline Ledger */}
               <div className="divide-y divide-[var(--border-hairline)] overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-                {filteredRows.map((row) => (
+                {filteredRows.length === 0 ? (
+                  <p className="px-5 py-10 text-center text-xs text-[var(--ink-muted)]">
+                    No briefs match this filter. Switch to &ldquo;All&rdquo; to see every triaged
+                    inquiry.
+                  </p>
+                ) : (
+                  filteredRows.map((row) => (
                   <article
                     key={row.id}
                     className="group flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[var(--bg-surface-hover)] sm:flex-row sm:items-center sm:justify-between"
@@ -522,7 +528,8 @@ export function BulkCheckView({ scopeKit, onOpenReview }: BulkCheckViewProps) {
                       <ArrowUpRight className="h-3.5 w-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
                     </button>
                   </article>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           )}

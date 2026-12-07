@@ -356,7 +356,7 @@ export function ScopeKitView({ scopeKit, onUpdateScopeKit }: ScopeKitViewProps) 
                     }`}
                   >
                     <span
-                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-[var(--bg-surface)] transition-transform ${
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-[var(--accent-ink)] transition-transform ${
                         rule.enabled ? 'translate-x-4.5' : 'translate-x-1'
                       }`}
                     />

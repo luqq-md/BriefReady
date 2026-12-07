@@ -23,7 +23,7 @@ interface ReviewsHomeViewProps {
   onOpenHowItWorks: () => void;
   onOpenSampleReview: (
     sampleAnalysis: BriefAnalysis,
-    options?: { openReplyDrawer?: boolean; resetSample?: boolean },
+    options?: { openReplyDrawer?: boolean; resetSample?: boolean; focusAuditId?: string },
   ) => void;
   onOpenDraft: (id: string) => void;
   onDeleteDraft: (id: string) => void;
@@ -267,7 +267,9 @@ export function ReviewsHomeView({
         <div className="lg:col-span-7">
           <HeroLiveScanner
             externalPresetTrigger={externalHeroPreset}
-            onOpenFullReview={(analysis) => onOpenSampleReview(analysis, { resetSample: true })}
+            onOpenFullReview={(analysis, focusAuditId) =>
+              onOpenSampleReview(analysis, { resetSample: true, focusAuditId })
+            }
           />
         </div>
       </section>
@@ -307,7 +309,7 @@ export function ReviewsHomeView({
                       onClearAllData();
                       setConfirmClearAll(false);
                     }}
-                    className="rounded bg-[var(--status-risk)] px-2 py-0.5 font-semibold text-white"
+                    className="rounded bg-[var(--status-risk-solid)] px-2 py-0.5 font-semibold text-white"
                   >
                     Yes
                   </button>
@@ -349,8 +351,8 @@ export function ReviewsHomeView({
                   onClick={() => setActiveFilter(tab.key)}
                   className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                      : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                      ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                      : 'border border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                   }`}
                 >
                   {tab.label}
@@ -404,7 +406,9 @@ export function ReviewsHomeView({
         >
           {filteredItems.length === 0 ? (
             <div className="px-5 py-10 text-center text-xs text-[var(--ink-muted)]">
-              No briefs match &ldquo;{query}&rdquo;. Try clearing your search or switching filters.
+              {query.trim()
+                ? `No briefs match “${query.trim()}”. Try clearing your search or switching filters.`
+                : 'No briefs in this category yet. Switch filters or start a new brief review.'}
             </div>
           ) : (
             <ul className="divide-y divide-[var(--border-hairline)]">

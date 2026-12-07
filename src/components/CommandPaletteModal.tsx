@@ -102,8 +102,8 @@ export function CommandPaletteModal({
         title: theme === 'dark' ? 'Switch to Bright mode' : 'Switch to Dark mode',
         subtitle:
           theme === 'dark'
-            ? 'Cool mineral chalk workspace with cobalt accents'
-            : 'Deep mineral slate workspace for low-light review',
+            ? 'Crisp bright paper workspace with cobalt accents'
+            : 'Deep charcoal studio workspace for low-light review',
         icon: 'theme',
         run: () => {
           onToggleTheme();

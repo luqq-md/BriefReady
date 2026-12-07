@@ -1,7 +1,7 @@
 import type { BriefAnalysis } from '../engine/types';
 
 const STORAGE_KEY = 'briefready_workspace_v1';
-const THEME_STORAGE_KEY = 'briefready_theme_v1';
+const THEME_STORAGE_KEY = 'briefready_theme_v2';
 
 export type AppTheme = 'dark' | 'bright';
 
@@ -12,7 +12,7 @@ export function loadTheme(): AppTheme {
   } catch {
     // Ignore storage errors
   }
-  return 'bright';
+  return 'dark';
 }
 
 export function saveTheme(theme: AppTheme): void {

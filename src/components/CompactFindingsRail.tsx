@@ -20,7 +20,7 @@ import { copyToClipboard } from '../utils/storage';
 
 interface CompactFindingsRailProps {
   analysis: BriefAnalysis;
-  activeAuditId: string | null;
+  jumpRequest: { auditId: string; nonce: number } | null;
   onSelectAuditItem: (item: AuditItem) => void;
   onQuickConfirmDimension: (
     key: BriefDimensionKey,
@@ -68,7 +68,7 @@ function cleanCardDetail(card: ProblemSolutionCard): string {
 
 export function CompactFindingsRail({
   analysis,
-  activeAuditId,
+  jumpRequest,
   onSelectAuditItem,
   onQuickConfirmDimension,
   onResolveVagueItem,
@@ -92,12 +92,14 @@ export function CompactFindingsRail({
 
   const [filter, setFilter] = useState<QueueFilter>('all');
   const [expandedId, setExpandedId] = useState<string | null>(() => flatOpen[0]?.id ?? null);
+  const [arrivedId, setArrivedId] = useState<string | null>(null);
   const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     setFilter('all');
     setExpandedId(flatOpen[0]?.id ?? null);
+    setArrivedId(null);
     setAnswerDrafts({});
     setCopiedId(null);
   }, [analysis.id]);
@@ -117,18 +119,71 @@ export function CompactFindingsRail({
     }
   }, [visibleOpen, expandedId, filter]);
 
+  // Explicit smooth jump when user clicks a highlighted word in Client transcript or Precision Scope Ruler
   useEffect(() => {
-    if (!activeAuditId) return;
-    if (flatOpen.some((f) => f.id === activeAuditId)) {
-      setFilter('all');
-      setExpandedId(activeAuditId);
-      window.setTimeout(() => {
-        document
-          .getElementById(`workbench-item-${activeAuditId}`)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }, 40);
+    if (!jumpRequest) return;
+    const { auditId } = jumpRequest;
+    let raf1 = 0;
+    let raf2 = 0;
+    let scrollTimer = 0;
+    let clearArrivalTimer = 0;
+
+    const openMatch = flatOpen.find((f) => f.id === auditId);
+    if (openMatch) {
+      // Ensure the target item is visible under the current filter without unnecessary tab flips
+      setFilter((curr) =>
+        curr === 'all' || curr === openMatch.kind ? curr : 'all',
+      );
+      setExpandedId(auditId);
+      setArrivedId(auditId);
+
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          scrollTimer = window.setTimeout(() => {
+            const el = document.getElementById(`workbench-item-${auditId}`);
+            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 90);
+        });
+      });
+
+      clearArrivalTimer = window.setTimeout(() => {
+        setArrivedId((curr) => (curr === auditId ? null : curr));
+      }, 1100);
+
+      return () => {
+        window.cancelAnimationFrame(raf1);
+        window.cancelAnimationFrame(raf2);
+        window.clearTimeout(scrollTimer);
+        window.clearTimeout(clearArrivalTimer);
+      };
     }
-  }, [activeAuditId, flatOpen]);
+
+    const confirmedMatch = modules.confirmedItems.find((item) => item.id === auditId);
+    if (confirmedMatch) {
+      setFilter('confirmed');
+      setArrivedId(auditId);
+
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          scrollTimer = window.setTimeout(() => {
+            const el = document.getElementById(`workbench-locked-${auditId}`);
+            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 60);
+        });
+      });
+
+      clearArrivalTimer = window.setTimeout(() => {
+        setArrivedId((curr) => (curr === auditId ? null : curr));
+      }, 1100);
+
+      return () => {
+        window.cancelAnimationFrame(raf1);
+        window.cancelAnimationFrame(raf2);
+        window.clearTimeout(scrollTimer);
+        window.clearTimeout(clearArrivalTimer);
+      };
+    }
+  }, [jumpRequest, flatOpen, modules.confirmedItems]);
 
   // Lightweight keyboard stepping: J/K move · C copy question
   useEffect(() => {
@@ -234,8 +289,8 @@ export function CompactFindingsRail({
                 onClick={() => setFilter(btn.key)}
                 className={`rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                    ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                    : 'border border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 {btn.label}{' '}
@@ -258,20 +313,29 @@ export function CompactFindingsRail({
               No details locked yet. Answer an open item to lock it here.
             </p>
           ) : (
-            modules.confirmedItems.map((item) => (
-              <div key={item.id} className="flex items-start gap-2.5 px-4 py-3 text-xs">
-                <CheckCircle2
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-ok)]"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-[var(--ink-primary)]">{item.category}</p>
-                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-[var(--ink-secondary)]">
-                    {item.resolvedAnswer ?? item.detail}
-                  </p>
+            modules.confirmedItems.map((item) => {
+              const isArrived = arrivedId === item.id;
+              return (
+                <div
+                  key={item.id}
+                  id={`workbench-locked-${item.id}`}
+                  className={`scroll-mt-24 flex items-start gap-2.5 px-4 py-3 text-xs transition-colors duration-200 ${
+                    isArrived ? 'row-arrival-flash bg-[var(--accent-soft)]/30' : ''
+                  }`}
+                >
+                  <CheckCircle2
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-ok)]"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-[var(--ink-primary)]">{item.category}</p>
+                    <p className="mt-0.5 text-[11.5px] leading-relaxed text-[var(--ink-secondary)]">
+                      {item.resolvedAnswer ?? item.detail}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       ) : visibleOpen.length === 0 ? (
@@ -327,11 +391,20 @@ export function CompactFindingsRail({
                     };
             const KindIcon = kindMeta.icon;
 
+            const isArrived = arrivedId === entry.id;
+
             return (
               <article
                 key={entry.id}
                 id={`workbench-item-${entry.id}`}
-                className={isExpanded ? 'bg-[var(--bg-surface)]' : 'hover:bg-[var(--bg-surface-hover)]'}
+                data-expanded={isExpanded ? 'true' : 'false'}
+                className={`scroll-mt-24 transition-colors duration-200 ${
+                  isArrived
+                    ? 'row-arrival-flash'
+                    : isExpanded
+                      ? 'bg-[var(--bg-surface)]'
+                      : 'hover:bg-[var(--bg-surface-hover)]'
+                }`}
               >
                 <button
                   type="button"
@@ -342,7 +415,11 @@ export function CompactFindingsRail({
                     }
                   }}
                   aria-expanded={isExpanded}
-                  className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors"
+                  className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-all duration-150 ease-out active:scale-[0.995] ${
+                    isArrived
+                      ? 'ring-1 ring-inset ring-[var(--accent)]/45'
+                      : ''
+                  }`}
                 >
                   <KindIcon
                     className={`mt-0.5 h-4 w-4 shrink-0 ${kindMeta.tone}`}
@@ -365,12 +442,12 @@ export function CompactFindingsRail({
 
                   {isExpanded ? (
                     <ChevronDown
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]"
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)] transition-transform duration-150"
                       aria-hidden="true"
                     />
                   ) : (
                     <ChevronRight
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]"
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)] transition-transform duration-150"
                       aria-hidden="true"
                     />
                   )}
@@ -382,7 +459,7 @@ export function CompactFindingsRail({
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                       className="overflow-hidden"
                     >
                       <div className="space-y-3 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)] px-4 py-3.5">

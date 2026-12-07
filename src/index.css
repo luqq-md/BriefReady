@@ -8,79 +8,96 @@
 }
 
 :root {
-  /* Mineral Studio Specification Desk — Bright Mode (Cool Chalk Slate, never pure white) */
-  --bg-canvas: #ebeff3;
-  --bg-surface: #f5f7f9;
-  --bg-surface-hover: #edf1f5;
-  --bg-inset: #e3e8ee;
-  --bg-shell: #14202c;
-  --bg-shell-hover: #1e2f40;
+  /* Bright Mode — Crisp Luminous Studio Paper (high-contrast bright canvas & white surfaces) */
+  --bg-canvas: #f6f8fb;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f1f5f9;
+  --bg-inset: #eef2f6;
+  --bg-shell: #ffffff;
+  --bg-shell-hover: #f1f5f9;
 
-  --border-hairline: #d2dae2;
-  --border-strong: #b6c3cf;
-  --border-shell: #223344;
+  --border-hairline: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-shell: #e2e8f0;
 
-  --ink-primary: #121c26;
-  --ink-secondary: #435464;
-  --ink-muted: #5d6f80;
-  --ink-shell: #f2f6fa;
-  --ink-shell-muted: #9eb0c2;
+  --ink-primary: #0f172a;
+  --ink-secondary: #475569;
+  --ink-muted: #64748b;
+  --ink-shell: #0f172a;
+  --ink-shell-muted: #475569;
 
-  --accent: #1d4ed8;
-  --accent-hover: #1e40af;
-  --accent-ink: #f8fafc;
-  --accent-soft: #dde7fb;
-  --accent-soft-ink: #1e3a8a;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-ink: #ffffff;
+  --accent-soft: #eff6ff;
+  --accent-soft-ink: #1d4ed8;
 
-  --status-ok: #0f7651;
-  --status-ok-bg: #e3f4ec;
-  --status-ok-border: #a7dec5;
+  --status-ok: #047857;
+  --status-ok-solid: #059669;
+  --status-ok-bg: #ecfdf5;
+  --status-ok-border: #a7f3d0;
 
-  --status-warn: #a6520a;
-  --status-warn-bg: #fbf1df;
-  --status-warn-border: #ebd0a0;
+  --status-warn: #b45309;
+  --status-warn-bg: #fffbeb;
+  --status-warn-border: #fcd34d;
 
   --status-risk: #be123c;
-  --status-risk-bg: #fbe8ed;
-  --status-risk-border: #f2bcc9;
+  --status-risk-solid: #e11d48;
+  --status-risk-bg: #fff1f2;
+  --status-risk-border: #fecdd3;
+
+  /* Code / API terminal surfaces stay crisp dark console in both themes */
+  --bg-code: #14171d;
+  --bg-code-hover: #1f242e;
+  --border-code: #2a303c;
+  --ink-code: #edf2f7;
+  --ink-code-muted: #94a3b8;
 }
 
 html.dark {
-  /* Deep Mineral Fjord — Dark Mode (Calm Slate-Charcoal, never pure black) */
-  --bg-canvas: #121921;
-  --bg-surface: #18222c;
-  --bg-surface-hover: #1e2a36;
-  --bg-inset: #10161d;
-  --bg-shell: #0d131a;
-  --bg-shell-hover: #17222d;
+  /* Dark Mode — Deep Graphite Charcoal Studio (matches user-approved dark look) */
+  --bg-canvas: #161719;
+  --bg-surface: #1d1e21;
+  --bg-surface-hover: #25272b;
+  --bg-inset: #131416;
+  --bg-shell: #11161d;
+  --bg-shell-hover: #1b232e;
 
-  --border-hairline: #263442;
-  --border-strong: #374a5d;
-  --border-shell: #1f2d3b;
+  --border-hairline: #2a2d32;
+  --border-strong: #3b3f47;
+  --border-shell: #212a36;
 
-  --ink-primary: #eaf0f6;
-  --ink-secondary: #a8b8c8;
-  --ink-muted: #7f93a6;
-  --ink-shell: #f1f6fa;
-  --ink-shell-muted: #8ea1b4;
+  --ink-primary: #eceef2;
+  --ink-secondary: #a1a8b5;
+  --ink-muted: #7b8391;
+  --ink-shell: #f1f5f9;
+  --ink-shell-muted: #94a3b8;
 
-  --accent: #60a5fa;
-  --accent-hover: #93c5fd;
-  --accent-ink: #0b131c;
-  --accent-soft: #1a2d45;
-  --accent-soft-ink: #bfdbfe;
+  --accent: #2563eb;
+  --accent-hover: #3b82f6;
+  --accent-ink: #ffffff;
+  --accent-soft: #1b2b4a;
+  --accent-soft-ink: #93c5fd;
 
   --status-ok: #34d399;
-  --status-ok-bg: #112a24;
-  --status-ok-border: #1e4d40;
+  --status-ok-solid: #059669;
+  --status-ok-bg: #132a21;
+  --status-ok-border: #204b39;
 
-  --status-warn: #fbbf24;
-  --status-warn-bg: #2c2313;
-  --status-warn-border: #4d3b1b;
+  --status-warn: #f5b855;
+  --status-warn-bg: #2e2211;
+  --status-warn-border: #523b19;
 
   --status-risk: #fb7185;
-  --status-risk-bg: #2e1720;
-  --status-risk-border: #572536;
+  --status-risk-solid: #e11d48;
+  --status-risk-bg: #2f161d;
+  --status-risk-border: #5a2534;
+
+  --bg-code: #111317;
+  --bg-code-hover: #1c2028;
+  --border-code: #272b33;
+  --ink-code: #e6edf3;
+  --ink-code-muted: #8b949e;
 }
 
 @layer base {
@@ -89,7 +106,8 @@ html.dark {
     scroll-behavior: smooth;
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
-    color-scheme: light;
+    /* 'only light' prevents browser Auto Dark Mode from inverting Bright mode */
+    color-scheme: only light;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -167,25 +185,39 @@ html.dark {
 
 @keyframes quoteFocusFlash {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 32%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 34%, transparent);
   }
-  70% {
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 0%, transparent);
+  65% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
   }
   100% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent);
   }
 }
 
+@keyframes rowArrivalGlow {
+  0% {
+    background-color: color-mix(in srgb, var(--accent) 14%, var(--bg-surface));
+  }
+  100% {
+    background-color: var(--bg-surface);
+  }
+}
+
 .highlight-flash {
-  animation: quoteFocusFlash 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: quoteFocusFlash 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.row-arrival-flash {
+  animation: rowArrivalGlow 0.95s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .highlight-flash {
+  .highlight-flash,
+  .row-arrival-flash {
     animation: none;
   }
 }

@@ -18,7 +18,7 @@ interface ApiCallLog {
 export function ApiPlaygroundView() {
   const [endpoint, setEndpoint] = useState<EndpointKey>('analyze');
   const [snippetLang, setSnippetLang] = useState<SnippetLang>('curl');
-  const [mode, setMode] = useState<'offline_ml' | 'hybrid'>('offline_ml');
+  const [mode, setMode] = useState<'offline_ml' | 'hybrid'>('hybrid');
   const [domainLens, setDomainLens] = useState('Auto');
   const [rawRequest, setRawRequest] = useState(
     'Build a modern website quickly with a clean homepage and contact form.',
@@ -76,13 +76,27 @@ export function ApiPlaygroundView() {
         payloadObject
           ? {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              credentials: 'same-origin',
+              headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+              },
               body: JSON.stringify(payloadObject),
             }
-          : { method: 'GET' },
+          : {
+              method: 'GET',
+              credentials: 'same-origin',
+              headers: { Accept: 'application/json' },
+            },
       );
       const elapsed = Math.round(performance.now() - start);
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: Record<string, any> = {};
+      try {
+        data = rawText.trim() ? (JSON.parse(rawText) as Record<string, any>) : {};
+      } catch {
+        data = { error: `Unexpected non-JSON response (HTTP ${res.status})` };
+      }
 
       setLastStatus(res.status);
       setLastLatency(elapsed);
@@ -90,11 +104,11 @@ export function ApiPlaygroundView() {
 
       const summary =
         endpoint === 'analyze' && res.ok
-          ? `${data?.readiness?.confirmedCount ?? 0}/6 locked · ${data?.grounding?.groundingAccuracyPct ?? 100}% grounded`
+          ? `${data?.readiness?.confirmedCount ?? 0}/6 locked · ${data?.grounding?.engineUsed ?? 'verified'} · ${data?.grounding?.groundingAccuracyPct ?? 100}% grounded`
           : endpoint === 'reconcile' && res.ok
             ? `${data?.resolutions?.length ?? 0} fields resolved`
             : endpoint === 'health' && res.ok
-              ? `Provider: ${data?.provider ?? 'online'}`
+              ? `Provider: ${data?.activeProvider ?? data?.provider ?? 'online'}${data?.groqModel ? ` (${data.groqModel})` : ''}`
               : data?.error || `HTTP ${res.status}`;
 
       setCallLogs((prev) => [
@@ -310,7 +324,11 @@ export function ApiPlaygroundView() {
 
             <button
               type="button"
-              disabled={isRunning || (endpoint !== 'health' && rawRequest.trim().length < 3)}
+              disabled={
+                isRunning ||
+                (endpoint !== 'health' && rawRequest.trim().length < 3) ||
+                (endpoint === 'reconcile' && replyText.trim().length < 2)
+              }
               onClick={handleRunRequest}
               data-testid="api-run-btn"
               className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-45"
@@ -321,8 +339,8 @@ export function ApiPlaygroundView() {
           </section>
 
           {/* Code Snippet Terminal */}
-          <section className="overflow-hidden rounded-xl border border-[var(--border-shell)] bg-[var(--bg-shell)] text-[var(--ink-shell)]">
-            <div className="flex items-center justify-between border-b border-[var(--border-shell)] px-4 py-2.5">
+          <section className="overflow-hidden rounded-xl border border-[var(--border-code)] bg-[var(--bg-code)] text-[var(--ink-code)]">
+            <div className="flex items-center justify-between border-b border-[var(--border-code)] px-4 py-2.5">
               <div className="flex items-center gap-1">
                 {(['curl', 'js'] as SnippetLang[]).map((lang) => (
                   <button
@@ -331,8 +349,8 @@ export function ApiPlaygroundView() {
                     onClick={() => setSnippetLang(lang)}
                     className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
                       snippetLang === lang
-                        ? 'bg-[var(--bg-shell-hover)] text-[var(--ink-shell)]'
-                        : 'text-[var(--ink-shell-muted)] hover:text-[var(--ink-shell)]'
+                        ? 'bg-[var(--bg-code-hover)] text-[var(--ink-code)]'
+                        : 'text-[var(--ink-code-muted)] hover:text-[var(--ink-code)]'
                     }`}
                   >
                     {lang === 'curl' ? 'cURL' : 'fetch (JS)'}
@@ -342,11 +360,11 @@ export function ApiPlaygroundView() {
               <button
                 type="button"
                 onClick={handleCopySnippet}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[var(--ink-shell-muted)] hover:bg-[var(--bg-shell-hover)] hover:text-[var(--ink-shell)]"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[var(--ink-code-muted)] hover:bg-[var(--bg-code-hover)] hover:text-[var(--ink-code)]"
               >
                 {copiedSnippet ? (
                   <>
-                    <Check className="h-3 w-3 text-[#60A5FA]" />
+                    <Check className="h-3 w-3 text-sky-400" />
                     Copied
                   </>
                 ) : (
@@ -357,7 +375,7 @@ export function ApiPlaygroundView() {
                 )}
               </button>
             </div>
-            <pre className="overflow-x-auto p-4 font-mono text-[11px] leading-relaxed text-[var(--ink-shell)] opacity-90 pane-scroll">
+            <pre className="overflow-x-auto p-4 font-mono text-[11px] leading-relaxed text-[var(--ink-code)] opacity-90 pane-scroll">
               {snippet}
             </pre>
           </section>
@@ -365,8 +383,8 @@ export function ApiPlaygroundView() {
 
         {/* Right: Live JSON Response Console + Collapsible History */}
         <div className="space-y-4 lg:col-span-7">
-          <section className="overflow-hidden rounded-xl border border-[var(--border-shell)] bg-[var(--bg-shell)] text-[var(--ink-shell)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-shell)] px-5 py-3">
+          <section className="overflow-hidden rounded-xl border border-[var(--border-code)] bg-[var(--bg-code)] text-[var(--ink-code)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-code)] px-5 py-3">
               <div className="flex items-center gap-3">
                 <span className="font-display text-sm font-bold">Live response</span>
                 {lastStatus !== null && lastLatency !== null && (
@@ -374,7 +392,7 @@ export function ApiPlaygroundView() {
                     <span className={lastStatus < 300 ? 'text-emerald-400' : 'text-rose-400'}>
                       HTTP {lastStatus}
                     </span>
-                    <span className="ml-2 text-[var(--ink-shell-muted)]">{lastLatency} ms</span>
+                    <span className="ml-2 text-[var(--ink-code-muted)]">{lastLatency} ms</span>
                   </span>
                 )}
               </div>
@@ -383,11 +401,11 @@ export function ApiPlaygroundView() {
                 <button
                   type="button"
                   onClick={handleCopyResponse}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[var(--ink-shell-muted)] hover:bg-[var(--bg-shell-hover)] hover:text-[var(--ink-shell)]"
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[var(--ink-code-muted)] hover:bg-[var(--bg-code-hover)] hover:text-[var(--ink-code)]"
                 >
                   {copiedResponse ? (
                     <>
-                      <Check className="h-3 w-3 text-[#60A5FA]" />
+                      <Check className="h-3 w-3 text-sky-400" />
                       Copied JSON
                     </>
                   ) : (
@@ -403,19 +421,19 @@ export function ApiPlaygroundView() {
             {responseJson ? (
               <pre
                 data-testid="api-response-output"
-                className="max-h-[460px] overflow-auto p-5 font-mono text-[11.5px] leading-relaxed text-[var(--ink-shell)] opacity-90 pane-scroll"
+                className="max-h-[460px] overflow-auto p-5 font-mono text-[11.5px] leading-relaxed text-[var(--ink-code)] opacity-90 pane-scroll"
               >
                 {responseJson}
               </pre>
             ) : (
               <div className="flex min-h-[340px] flex-col items-center justify-center px-6 py-12 text-center">
-                <p className="font-mono text-xs text-[var(--ink-shell-muted)]">
+                <p className="font-mono text-xs text-[var(--ink-code-muted)]">
                   Ready to call{' '}
-                  <span className="font-semibold text-[#60A5FA]">
+                  <span className="font-semibold text-sky-400">
                     {method} {path}
                   </span>
                 </p>
-                <p className="mt-1.5 max-w-sm text-xs text-[var(--ink-shell-muted)] opacity-80">
+                <p className="mt-1.5 max-w-sm text-xs text-[var(--ink-code-muted)] opacity-80">
                   Send a request on the left to inspect the exact verified JSON contract returned by
                   your server.
                 </p>

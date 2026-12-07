@@ -270,14 +270,19 @@ export function PinnedRequestPane({
                     id={`request-span-${item.id}`}
                     type="button"
                     onClick={() => onSelectSpanFromRequest(item.id)}
-                    aria-label={`${isConfirmed ? 'Verified' : 'Vague'} quote: ${seg.text}. Focus on workbench.`}
-                    className={`inline rounded-[3px] px-1 py-0.5 text-left font-medium transition-colors ${
+                    title={
                       isConfirmed
-                        ? 'border-b-2 border-[var(--status-ok)] bg-[var(--status-ok-bg)] text-[var(--ink-primary)]'
-                        : 'border-b-2 border-[var(--status-warn)] bg-[var(--status-warn-bg)] text-[var(--ink-primary)]'
+                        ? `Jump to locked detail for “${seg.text}”`
+                        : `Jump to clarify “${seg.text}”`
+                    }
+                    aria-label={`${isConfirmed ? 'Verified' : 'Vague'} quote: ${seg.text}. Jump to section in workbench.`}
+                    className={`inline cursor-pointer px-1.5 py-0.5 text-left font-medium transition-all duration-150 ease-out active:scale-[0.97] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+                      isConfirmed
+                        ? 'border-b-2 border-[var(--status-ok)] bg-[var(--status-ok-bg)] text-[var(--ink-primary)] hover:brightness-95 dark:hover:brightness-110'
+                        : 'border-b-2 border-[var(--status-warn)] bg-[var(--status-warn-bg)] text-[var(--ink-primary)] hover:brightness-95 dark:hover:brightness-110'
                     } ${
                       isSelected
-                        ? 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--bg-inset)] highlight-flash'
+                        ? 'border-b-[3px] border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-soft-ink)] highlight-flash'
                         : ''
                     }`}
                   >

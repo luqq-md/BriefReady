@@ -18,6 +18,7 @@ import { ScopeKitView } from './components/ScopeKitView';
 import { ScrollToTopButton } from './components/ScrollProgressBar';
 import { buildPreSeededSampleReviews, gradeBrief } from './engine/grader';
 import { computeReadiness, TO_BE_CONFIRMED } from './engine/groundingVerifier';
+import { runOfflineBriefEngine, runOfflineReplyReconciliation } from './engine/offlineEngine';
 import { redactPii } from './engine/piiRedactor';
 import { BUILT_IN_SAMPLES } from './engine/samples';
 import {
@@ -51,6 +52,66 @@ const STAGE_LABELS = [
 
 const SLANG_LIVE_DEMO_TEXT =
   'Build a super clean modern website quick asf with cool animations and make it smooth';
+
+async function postJsonWithRetry<T>(
+  url: string,
+  payload: unknown,
+  options: { timeoutMs?: number; maxRetries?: number } = {},
+): Promise<{ ok: boolean; status: number; data: T | null }> {
+  const timeoutMs = options.timeoutMs ?? 18_000;
+  const maxRetries = options.maxRetries ?? 1;
+  let lastError: unknown = null;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+
+      const rawText = await response.text();
+      let parsed: T | null = null;
+      if (rawText) {
+        try {
+          parsed = JSON.parse(rawText) as T;
+        } catch {
+          parsed = null;
+        }
+      }
+
+      const isTransientGateway =
+        response.status === 502 ||
+        response.status === 503 ||
+        response.status === 504 ||
+        (!response.ok && parsed === null);
+
+      if (isTransientGateway && attempt < maxRetries) {
+        await new Promise((resolve) => window.setTimeout(resolve, 450));
+        continue;
+      }
+
+      return { ok: response.ok, status: response.status, data: parsed };
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxRetries) {
+        await new Promise((resolve) => window.setTimeout(resolve, 450));
+        continue;
+      }
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error('Network request failed');
+}
 
 export default function App() {
   const initialPersisted = useMemo(() => loadWorkspace(), []);
@@ -121,6 +182,7 @@ export default function App() {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
     root.dataset.theme = theme;
+    root.style.colorScheme = theme === 'dark' ? 'dark' : 'only light';
     saveTheme(theme);
   }, [theme]);
 
@@ -187,7 +249,10 @@ export default function App() {
   );
 
   const openSampleOrEvaluatedAnalysis = useCallback(
-    (analysis: BriefAnalysis, options?: { openReplyDrawer?: boolean; resetSample?: boolean }) => {
+    (
+      analysis: BriefAnalysis,
+      options?: { openReplyDrawer?: boolean; resetSample?: boolean; focusAuditId?: string },
+    ) => {
       const enriched = applyScopeKitToAnalysis(analysis, scopeKit);
       setDrafts((prev) => {
         const exists = prev.some((d) => d.id === enriched.id);
@@ -204,7 +269,7 @@ export default function App() {
       setReplyNotice(null);
       setGradeJump(null);
       setSolveProgress(null);
-      setActiveAuditId(null);
+      setActiveAuditId(options?.focusAuditId ?? null);
       setFocusedDimension(null);
 
       if (options?.openReplyDrawer) {
@@ -215,7 +280,9 @@ export default function App() {
         setShowReplyDrawer(false);
       }
       setPage('review');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (!options?.focusAuditId) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     },
     [scopeKit],
   );
@@ -256,27 +323,8 @@ export default function App() {
         piiRedactionCount = redacted.redactionCount;
       }
 
-      try {
-        const response = await fetch('/api/analyze', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            rawRequest: payloadText,
-            domainLens: lens,
-            mode,
-            piiRedacted: applyPiiMask && piiRedactionCount > 0,
-            piiRedactionCount,
-          }),
-        });
-
-        const data = await response.json();
-        if (!response.ok) {
-          setErrorMessage(data?.error || 'Could not analyze request. Please try again.');
-          setCanFallbackOffline(Boolean(data?.canFallbackOffline));
-          return;
-        }
-
-        const analysis = applyScopeKitToAnalysis(data as BriefAnalysis, scopeKit);
+      const commitAnalysis = (rawAnalysis: BriefAnalysis) => {
+        const analysis = applyScopeKitToAnalysis(rawAnalysis, scopeKit);
         const finalAnalysis: BriefAnalysis = {
           ...analysis,
           id: replaceDraftId ?? analysis.id,
@@ -296,11 +344,60 @@ export default function App() {
         setShowReplyDrawer(false);
         setPage('review');
         window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      // Instant check runs directly in-browser (<5ms) with zero network dependency
+      if (mode === 'offline_ml') {
+        const localAnalysis = runOfflineBriefEngine({
+          rawRequest: payloadText,
+          domainLens: lens,
+          piiRedacted: applyPiiMask && piiRedactionCount > 0,
+          piiRedactionCount,
+        });
+        commitAnalysis(localAnalysis);
+        setIsAnalyzing(false);
+        return;
+      }
+
+      try {
+        const { ok, status, data } = await postJsonWithRetry<
+          BriefAnalysis & { error?: string; canFallbackOffline?: boolean }
+        >('/api/analyze', {
+          rawRequest: payloadText,
+          domainLens: lens,
+          mode,
+          piiRedacted: applyPiiMask && piiRedactionCount > 0,
+          piiRedactionCount,
+        });
+
+        if (ok && data && Array.isArray(data.briefFields)) {
+          commitAnalysis(data);
+          return;
+        }
+
+        // Only surface user-fixable validation/rate-limit errors; auto-recover from transient server hiccups
+        if (status === 400 || status === 429) {
+          setErrorMessage(data?.error || 'Could not analyze request. Please try again.');
+          setCanFallbackOffline(status === 429);
+          return;
+        }
+
+        const localFallback = runOfflineBriefEngine({
+          rawRequest: payloadText,
+          domainLens: lens,
+          piiRedacted: applyPiiMask && piiRedactionCount > 0,
+          piiRedactionCount,
+        });
+        commitAnalysis(localFallback);
       } catch {
-        setErrorMessage(
-          'Could not reach the server. You can retry or run the instant offline check.',
-        );
-        setCanFallbackOffline(true);
+        // Seamless local fallback when mobile device drops connection or server is waking up
+        const localFallback = runOfflineBriefEngine({
+          rawRequest: payloadText,
+          domainLens: lens,
+          piiRedacted: applyPiiMask && piiRedactionCount > 0,
+          piiRedactionCount,
+        });
+        commitAnalysis(localFallback);
       } finally {
         setIsAnalyzing(false);
       }
@@ -314,13 +411,15 @@ export default function App() {
     setActiveTab('audit');
   }, []);
 
-  // Bi-directional highlight sync: Right Finding -> Left Message Quote
+  // Bi-directional highlight sync: Right Finding -> Left Message Quote (never hijack scroll on stacked layouts)
   const handleSelectAuditItem = useCallback((item: AuditItem) => {
     setActiveAuditId(item.id);
-    window.setTimeout(() => {
-      const el = document.getElementById(`request-span-${item.id}`);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 30);
+    if (window.innerWidth >= 1024) {
+      window.setTimeout(() => {
+        const el = document.getElementById(`request-span-${item.id}`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 40);
+    }
   }, []);
 
   const handleUpdateBriefField = useCallback(
@@ -645,44 +744,50 @@ export default function App() {
   );
 
   const handleReconcileReply = useCallback(
-    async (replyText: string, mode: 'hybrid' | 'offline_ml') => {
-      if (!activeDraft) return;
+    async (replyText: string, mode: 'hybrid' | 'offline_ml'): Promise<boolean> => {
+      if (!activeDraft) return false;
       const openDimensions = activeDraft.briefFields
         .filter((f) => f.status === 'to_be_confirmed')
         .map((f) => f.key);
 
-      if (openDimensions.length === 0) return;
+      if (openDimensions.length === 0) return false;
 
       setIsReconcilingReply(true);
       setReplyError(null);
       setReplyNotice(null);
 
       try {
-        const res = await fetch('/api/reconcile-reply', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            originalRequest: activeDraft.originalRequest,
-            replyText,
-            openDimensions,
-            mode,
-          }),
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          setReplyError(
-            data?.error || 'Could not read that reply. Try Update instantly (Offline).',
-          );
-          return;
+        let result: ReplyReconciliationResult;
+        if (mode === 'offline_ml') {
+          result = runOfflineReplyReconciliation(replyText, openDimensions);
+        } else {
+          try {
+            const { ok, status, data } = await postJsonWithRetry<
+              ReplyReconciliationResult & { error?: string }
+            >('/api/reconcile-reply', {
+              originalRequest: activeDraft.originalRequest,
+              replyText,
+              openDimensions,
+              mode,
+            });
+            if (ok && data && Array.isArray(data.resolutions)) {
+              result = data;
+            } else if (status === 400 || status === 429) {
+              setReplyError(data?.error || 'Could not read that reply. Please try again.');
+              return false;
+            } else {
+              result = runOfflineReplyReconciliation(replyText, openDimensions);
+            }
+          } catch {
+            result = runOfflineReplyReconciliation(replyText, openDimensions);
+          }
         }
 
-        const result = data as ReplyReconciliationResult;
         if (result.resolutions.length === 0 && result.newDeliverables.length === 0) {
           setReplyNotice(
             'No new concrete answers were found in that reply — open details stayed safely locked to To be confirmed.',
           );
-          return;
+          return false;
         }
 
         const beforeGrade = gradeBrief(activeDraft);
@@ -809,8 +914,10 @@ export default function App() {
           } from the client reply. Your brief grade has been updated.`,
         );
         setShowReplyDrawer(false);
+        return true;
       } catch {
         setReplyError('Connection issue while checking the reply. Try Update instantly (Offline).');
+        return false;
       } finally {
         setIsReconcilingReply(false);
       }

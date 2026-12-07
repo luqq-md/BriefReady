@@ -30,7 +30,7 @@ interface BriefChecklistTabProps {
   isReconcilingReply: boolean;
   replyError: string | null;
   replyNotice: string | null;
-  onReconcileReply: (replyText: string, mode: 'hybrid' | 'offline_ml') => Promise<void>;
+  onReconcileReply: (replyText: string, mode: 'hybrid' | 'offline_ml') => Promise<boolean>;
   onUpdateBriefTitle: (title: string) => void;
   onUpdateBriefField: (
     key: BriefDimensionKey,
@@ -288,8 +288,8 @@ export function BriefChecklistTab({
                     replyText.trim().length >= 3
                   ) {
                     e.preventDefault();
-                    await onReconcileReply(replyText, 'hybrid');
-                    setReplyText('');
+                    const applied = await onReconcileReply(replyText, 'hybrid');
+                    if (applied) setReplyText('');
                   }
                 }}
                 rows={3}
@@ -312,8 +312,8 @@ export function BriefChecklistTab({
                   type="button"
                   disabled={isReconcilingReply || replyText.trim().length < 3}
                   onClick={async () => {
-                    await onReconcileReply(replyText, 'offline_ml');
-                    setReplyText('');
+                    const applied = await onReconcileReply(replyText, 'offline_ml');
+                    if (applied) setReplyText('');
                   }}
                   className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-surface-hover)] disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
@@ -323,8 +323,8 @@ export function BriefChecklistTab({
                   type="button"
                   disabled={isReconcilingReply || replyText.trim().length < 3}
                   onClick={async () => {
-                    await onReconcileReply(replyText, 'hybrid');
-                    setReplyText('');
+                    const applied = await onReconcileReply(replyText, 'hybrid');
+                    if (applied) setReplyText('');
                   }}
                   className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50 whitespace-nowrap shrink-0"
                 >

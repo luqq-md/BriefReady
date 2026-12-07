@@ -14,6 +14,7 @@
       content="Zero-Assumption Project Brief Reviewer — Turning informal client requests into evidence-backed briefs, deliverables checklists, and prioritized clarification questions."
     />
     <meta property="og:type" content="website" />
+    <meta name="color-scheme" content="dark light" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -24,13 +25,15 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('briefready_theme_v1');
-          var theme = saved === 'bright' || saved === 'dark' ? saved : 'bright';
+          var saved = localStorage.getItem('briefready_theme_v2');
+          var theme = saved === 'bright' || saved === 'dark' ? saved : 'dark';
           document.documentElement.classList.toggle('dark', theme === 'dark');
           document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme === 'dark' ? 'dark' : 'only light';
         } catch (e) {
-          document.documentElement.classList.remove('dark');
-          document.documentElement.dataset.theme = 'bright';
+          document.documentElement.classList.add('dark');
+          document.documentElement.dataset.theme = 'dark';
+          document.documentElement.style.colorScheme = 'dark';
         }
       })();
     </script>

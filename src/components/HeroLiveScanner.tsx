@@ -10,9 +10,10 @@ import {
 import { runOfflineBriefEngine } from '../engine/offlineEngine';
 import { gradeBrief } from '../engine/grader';
 import type { BriefAnalysis } from '../engine/types';
+import { copyToClipboard } from '../utils/storage';
 
 interface HeroLiveScannerProps {
-  onOpenFullReview: (analysis: BriefAnalysis) => void;
+  onOpenFullReview: (analysis: BriefAnalysis, focusAuditId?: string) => void;
   externalPresetTrigger?: { text: string; nonce: number } | null;
 }
 
@@ -56,6 +57,7 @@ const RULER_LABELS: Record<string, string> = {
 interface SpanChunk {
   text: string;
   kind: 'plain' | 'confirmed' | 'vague';
+  auditId?: string;
 }
 
 function buildInlineChunks(analysis: BriefAnalysis): SpanChunk[] {
@@ -87,6 +89,7 @@ function buildInlineChunks(analysis: BriefAnalysis): SpanChunk[] {
     chunks.push({
       text: text.slice(item.span.start, item.span.end),
       kind: item.status === 'confirmed' ? 'confirmed' : 'vague',
+      auditId: item.id,
     });
     cursor = item.span.end;
   }
@@ -160,12 +163,10 @@ export function HeroLiveScanner({
       '',
       ...openQuestions.map((q, idx) => `${idx + 1}. ${q.question}`),
     ].join('\n');
-    try {
-      await navigator.clipboard.writeText(draftMessage);
+    const ok = await copyToClipboard(draftMessage);
+    if (ok) {
       setCopiedQuestions(true);
       window.setTimeout(() => setCopiedQuestions(false), 1800);
-    } catch {
-      // Clipboard blocked in restricted context
     }
   };
 
@@ -202,8 +203,8 @@ export function HeroLiveScanner({
                 onClick={() => handleSelectPreset(preset)}
                 className={`rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                    ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                    : 'border border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 {preset.label}
@@ -241,22 +242,28 @@ export function HeroLiveScanner({
           {chunks.map((chunk, idx) => {
             if (chunk.kind === 'confirmed') {
               return (
-                <span
+                <button
                   key={idx}
-                  className="border-b-2 border-[var(--status-ok)] bg-[var(--status-ok-bg)] px-1 py-0.5 font-medium text-[var(--ink-primary)]"
+                  type="button"
+                  onClick={() => onOpenFullReview(liveAnalysis, chunk.auditId)}
+                  title={`Open Desk at locked fact “${chunk.text}”`}
+                  className="inline cursor-pointer border-b-2 border-[var(--status-ok)] bg-[var(--status-ok-bg)] px-1 py-0.5 font-medium text-[var(--ink-primary)] transition-all duration-150 ease-out hover:brightness-95 active:scale-[0.97] dark:hover:brightness-110"
                 >
                   {chunk.text}
-                </span>
+                </button>
               );
             }
             if (chunk.kind === 'vague') {
               return (
-                <span
+                <button
                   key={idx}
-                  className="border-b-2 border-[var(--status-warn)] bg-[var(--status-warn-bg)] px-1 py-0.5 font-medium text-[var(--ink-primary)]"
+                  type="button"
+                  onClick={() => onOpenFullReview(liveAnalysis, chunk.auditId)}
+                  title={`Open Desk to clarify “${chunk.text}”`}
+                  className="inline cursor-pointer border-b-2 border-[var(--status-warn)] bg-[var(--status-warn-bg)] px-1 py-0.5 font-medium text-[var(--ink-primary)] transition-all duration-150 ease-out hover:brightness-95 active:scale-[0.97] dark:hover:brightness-110"
                 >
                   {chunk.text}
-                </span>
+                </button>
               );
             }
             return <span key={idx}>{chunk.text}</span>;
