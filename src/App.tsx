@@ -3,6 +3,7 @@ import { MotionConfig, motion } from 'motion/react';
 import { ApiPlaygroundView } from './components/ApiPlaygroundView';
 import { AppHeader, type AppPage } from './components/AppHeader';
 import { BulkCheckView } from './components/BulkCheckView';
+import { CalmBackdrop } from './components/CalmBackdrop';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { HowItWorksView } from './components/HowItWorksView';
 import { InsightsView } from './components/InsightsView';
@@ -972,17 +973,19 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors duration-150">
-        <AppHeader
-            page={page}
-            theme={theme}
-            onNavigate={handleNavigate}
-            onToggleTheme={toggleTheme}
-            onStartNewReview={() => handleOpenNewReview()}
-          />
+      <div className="relative flex min-h-screen flex-col text-[var(--ink-primary)] transition-colors duration-200">
+        <CalmBackdrop />
 
-          {/* Main Content */}
-          <main className="flex-1">
+        <AppHeader
+          page={page}
+          theme={theme}
+          onNavigate={handleNavigate}
+          onToggleTheme={toggleTheme}
+          onStartNewReview={() => handleOpenNewReview()}
+        />
+
+        {/* Main Content */}
+        <main className="relative z-10 flex-1">
             {page === 'reviews' && (
               <motion.div
                 key="page-reviews"
@@ -1151,7 +1154,7 @@ export default function App() {
           </main>
 
           {/* Quiet Footer */}
-          <footer className="border-t border-[var(--border-hairline)] py-5 text-xs text-[var(--ink-muted)] transition-colors duration-150 no-print">
+          <footer className="relative z-10 border-t border-[var(--border-hairline)] bg-[var(--bg-shell-translucent)] backdrop-blur-sm py-5 text-xs text-[var(--ink-muted)] transition-colors duration-150 no-print">
             <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
               <span>BriefReady · Pre-quote scope desk</span>
               <div className="flex items-center gap-3">

@@ -78,7 +78,7 @@ export function AppHeader({
     });
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border-shell)] bg-[var(--bg-shell)] text-[var(--ink-shell)] no-print">
+    <header className="sticky top-0 z-30 border-b border-[var(--border-shell)] bg-[var(--bg-shell-translucent)] text-[var(--ink-shell)] backdrop-blur-md transition-colors duration-200 no-print">
       <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-4 px-4 sm:gap-8 sm:px-6">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button

@@ -9,15 +9,24 @@
 
 :root {
   /* Bright Mode — Crisp Luminous Studio Paper (high-contrast bright canvas & white surfaces) */
-  --bg-canvas: #f6f8fb;
+  --bg-canvas: #f4f7fb;
   --bg-surface: #ffffff;
-  --bg-surface-hover: #f1f5f9;
-  --bg-inset: #eef2f6;
+  --bg-surface-hover: #f2f6fb;
+  --bg-inset: #edf2f8;
   --bg-shell: #ffffff;
+  --bg-shell-translucent: rgba(255, 255, 255, 0.84);
   --bg-shell-hover: #f1f5f9;
 
-  --border-hairline: #e2e8f0;
-  --border-strong: #cbd5e1;
+  /* Calm Bright Backdrop — Morning Mist & Sea-Glass Daylight */
+  --backdrop-base: linear-gradient(165deg, #f8fbff 0%, #f3f7fc 48%, #eef4f7 100%);
+  --backdrop-wash-1: radial-gradient(circle at 35% 35%, rgba(96, 165, 250, 0.16), rgba(147, 197, 253, 0.06) 52%, transparent 74%);
+  --backdrop-wash-2: radial-gradient(circle at 60% 35%, rgba(52, 211, 153, 0.12), rgba(110, 231, 183, 0.04) 50%, transparent 74%);
+  --backdrop-wash-3: radial-gradient(circle at 50% 65%, rgba(196, 181, 253, 0.09), rgba(224, 231, 255, 0.04) 48%, transparent 72%);
+  --backdrop-contour-ink: rgba(51, 88, 138, 0.11);
+  --backdrop-grain-opacity: 0.022;
+
+  --border-hairline: #dfe6f0;
+  --border-strong: #c8d3e3;
   --border-shell: #e2e8f0;
 
   --ink-primary: #0f172a;
@@ -56,16 +65,25 @@
 
 html.dark {
   /* Dark Mode — Deep Graphite Charcoal Studio (matches user-approved dark look) */
-  --bg-canvas: #161719;
-  --bg-surface: #1d1e21;
-  --bg-surface-hover: #25272b;
-  --bg-inset: #131416;
-  --bg-shell: #11161d;
-  --bg-shell-hover: #1b232e;
+  --bg-canvas: #14161a;
+  --bg-surface: #1c1e23;
+  --bg-surface-hover: #24272d;
+  --bg-inset: #121418;
+  --bg-shell: #11151c;
+  --bg-shell-translucent: rgba(17, 21, 28, 0.82);
+  --bg-shell-hover: #1b222e;
 
-  --border-hairline: #2a2d32;
-  --border-strong: #3b3f47;
-  --border-shell: #212a36;
+  /* Calm Dark Backdrop — Quiet Midnight Graphite & Soft Fjord-Teal Wash */
+  --backdrop-base: linear-gradient(168deg, #12151c 0%, #15171c 48%, #121619 100%);
+  --backdrop-wash-1: radial-gradient(circle at 32% 32%, rgba(56, 122, 232, 0.16), rgba(37, 99, 235, 0.05) 50%, transparent 74%);
+  --backdrop-wash-2: radial-gradient(circle at 65% 34%, rgba(20, 158, 146, 0.13), rgba(15, 118, 110, 0.04) 50%, transparent 74%);
+  --backdrop-wash-3: radial-gradient(circle at 50% 65%, rgba(120, 145, 190, 0.08), rgba(71, 85, 105, 0.03) 48%, transparent 74%);
+  --backdrop-contour-ink: rgba(186, 212, 244, 0.085);
+  --backdrop-grain-opacity: 0.032;
+
+  --border-hairline: #2a2e36;
+  --border-strong: #3b404b;
+  --border-shell: #212936;
 
   --ink-primary: #eceef2;
   --ink-secondary: #a1a8b5;
@@ -204,6 +222,54 @@ html.dark {
   }
 }
 
+@keyframes calmDriftPrimary {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2.5%, 2%, 0) scale(1.04);
+  }
+}
+
+@keyframes calmDriftSecondary {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-2.5%, 2.5%, 0) scale(1.03);
+  }
+}
+
+.calm-bg-base {
+  background: var(--backdrop-base);
+}
+
+.calm-wash-primary {
+  background: var(--backdrop-wash-1);
+  animation: calmDriftPrimary 28s ease-in-out infinite;
+  will-change: transform;
+}
+
+.calm-wash-secondary {
+  background: var(--backdrop-wash-2);
+  animation: calmDriftSecondary 34s ease-in-out infinite;
+  will-change: transform;
+}
+
+.calm-wash-horizon {
+  background: var(--backdrop-wash-3);
+}
+
+.calm-contours {
+  color: var(--backdrop-contour-ink);
+}
+
+.calm-grain {
+  opacity: var(--backdrop-grain-opacity);
+}
+
 .highlight-flash {
   animation: quoteFocusFlash 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -216,6 +282,8 @@ html.dark {
   html {
     scroll-behavior: auto;
   }
+  .calm-wash-primary,
+  .calm-wash-secondary,
   .highlight-flash,
   .row-arrival-flash {
     animation: none;
