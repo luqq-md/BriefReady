@@ -12,7 +12,7 @@ export function loadTheme(): AppTheme {
   } catch {
     // Ignore storage errors
   }
-  return 'dark';
+  return 'bright';
 }
 
 export function saveTheme(theme: AppTheme): void {

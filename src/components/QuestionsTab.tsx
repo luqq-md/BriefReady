@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { ClipboardCheck, Copy, Edit3, Plus, Trash2 } from 'lucide-react';
-import { motion } from 'motion/react';
 import { formatClientQuestionsMessage, type ClientReplyTone } from '../engine/exportFormatter';
 import type { BriefAnalysis, ClientQuestion } from '../engine/types';
 import { copyToClipboard } from '../utils/storage';
@@ -51,17 +50,17 @@ export function QuestionsTab({
 
   const renderQuestionList = (list: ClientQuestion[], emptyText: string) => {
     if (list.length === 0) {
-      return <p className="px-5 py-4 text-xs text-[#647992] dark:text-[#8BA2BE]">{emptyText}</p>;
+      return <p className="px-4 py-4 text-xs text-[var(--ink-muted)]">{emptyText}</p>;
     }
 
     return (
-      <ul className="divide-y divide-[#E2ECF6] dark:divide-[#2A3B52]">
+      <ul className="divide-y divide-[var(--border-hairline)]">
         {list.map((q) => {
           const isEditing = editingId === q.id;
           return (
             <li
               key={q.id}
-              className="flex items-start justify-between gap-3 px-5 py-3 hover:bg-[#F1F6FC] dark:hover:bg-[#24344B]"
+              className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-[var(--bg-surface-hover)]"
             >
               <div className="flex min-w-0 flex-1 items-start gap-3">
                 <input
@@ -69,7 +68,7 @@ export function QuestionsTab({
                   checked={q.included}
                   onChange={() => onToggleQuestion(q.id)}
                   aria-label={`Include question: ${q.question}`}
-                  className="mt-1 h-4 w-4 shrink-0 rounded border-[#CBD9E8] text-[#1D2F45] focus:ring-[#4D698B] dark:border-[#3A5070] dark:bg-[#162030]"
+                  className="mt-1 h-4 w-4 shrink-0 rounded border-[var(--border-strong)] accent-[var(--accent)]"
                 />
                 <div className="min-w-0 flex-1">
                   {isEditing ? (
@@ -86,7 +85,7 @@ export function QuestionsTab({
                           if (e.key === 'Escape') setEditingId(null);
                         }}
                         aria-label="Edit client question"
-                        className="w-full rounded-lg border border-[#4D698B] bg-[#F8FBFE] px-2.5 py-1 text-sm text-[#172333] focus:outline-none dark:border-[#7B97BA] dark:bg-[#162030] dark:text-[#F2F7FC]"
+                        className="w-full rounded-lg border border-[var(--accent)] bg-[var(--bg-inset)] px-2.5 py-1 text-xs text-[var(--ink-primary)] focus:outline-none"
                         autoFocus
                       />
                       <button
@@ -95,7 +94,7 @@ export function QuestionsTab({
                           if (editDraft.trim()) onUpdateQuestionText(q.id, editDraft.trim());
                           setEditingId(null);
                         }}
-                        className="rounded-lg bg-[#1D2F45] px-2.5 py-1 text-xs font-medium text-[#F5F9FD] hover:bg-[#28405D] dark:bg-[#E7F0FA] dark:text-[#172333] dark:hover:bg-[#F6FAFF]"
+                        className="rounded-lg bg-[var(--accent)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-hover)]"
                       >
                         Save
                       </button>
@@ -103,15 +102,15 @@ export function QuestionsTab({
                   ) : (
                     <>
                       <p
-                        className={`text-sm leading-relaxed ${
+                        className={`text-[13px] leading-relaxed ${
                           q.included
-                            ? 'font-medium text-[#172333] dark:text-[#F2F7FC]'
-                            : 'text-[#7A8FA8] line-through dark:text-[#6C829E]'
+                            ? 'font-medium text-[var(--ink-primary)]'
+                            : 'text-[var(--ink-muted)] line-through'
                         }`}
                       >
                         {q.question}
                       </p>
-                      <p className="mt-0.5 text-xs text-[#647992] dark:text-[#8BA2BE]">
+                      <p className="mt-0.5 text-[11.5px] text-[var(--ink-muted)]">
                         Why ask: {q.rationale}
                       </p>
                     </>
@@ -128,7 +127,7 @@ export function QuestionsTab({
                       setEditDraft(q.question);
                     }}
                     aria-label={`Edit question: ${q.question}`}
-                    className="rounded-lg p-1.5 text-[#647992] transition-colors hover:bg-[#E2ECF6] hover:text-[#172333] dark:text-[#8BA2BE] dark:hover:bg-[#2A3C55] dark:hover:text-[#F2F7FC]"
+                    className="rounded-md p-1.5 text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-inset)] hover:text-[var(--ink-primary)]"
                   >
                     <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -136,7 +135,7 @@ export function QuestionsTab({
                     type="button"
                     onClick={() => onDeleteQuestion(q.id)}
                     aria-label={`Delete question: ${q.question}`}
-                    className="rounded-lg p-1.5 text-[#647992] hover:bg-rose-50 hover:text-rose-700 dark:text-[#8BA2BE] dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+                    className="rounded-md p-1.5 text-[var(--ink-muted)] transition-colors hover:bg-[var(--status-risk-bg)] hover:text-[var(--status-risk)]"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -152,20 +151,18 @@ export function QuestionsTab({
   return (
     <div className="space-y-4">
       {/* Ask Before Quoting */}
-      <div className="rounded-2xl border border-[#D5E2EE]/80 bg-[#F8FBFE]/95 shadow-[0_1px_2px_rgba(23,35,51,0.03)] dark:border-[#2C3D55]/85 dark:bg-[#1E2B3E]/95">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2ECF6] px-5 py-3 dark:border-[#2A3B52]">
-          <h3 className="text-[13px] font-semibold text-[#172333] dark:text-[#F2F7FC]">
-            Ask before quoting
-          </h3>
+      <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 py-3">
+          <h3 className="text-xs font-semibold text-[var(--ink-primary)]">Ask before quoting</h3>
           <div className="flex items-center gap-3">
-            <span className="font-mono text-xs text-[#647992] tabular-nums dark:text-[#8BA2BE]">
+            <span className="font-mono text-[11px] text-[var(--ink-muted)] tabular-nums">
               {blockers.filter((q) => q.included).length} selected
             </span>
             {analysis.questions.length > 0 && (
               <button
                 type="button"
                 onClick={() => onSetAllQuestionsIncluded(includedCount < analysis.questions.length)}
-                className="text-xs font-medium text-[#3A4D65] underline decoration-[#CBD9E8] underline-offset-4 transition-colors hover:text-[#172333] dark:text-[#C8D8EA] dark:decoration-[#3A5070] dark:hover:text-[#F6FAFF]"
+                className="text-xs font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]"
               >
                 {includedCount < analysis.questions.length ? 'Select all' : 'Clear all'}
               </button>
@@ -179,12 +176,10 @@ export function QuestionsTab({
       </div>
 
       {/* Ask Before Starting */}
-      <div className="rounded-2xl border border-[#D5E2EE]/80 bg-[#F8FBFE]/95 shadow-[0_1px_2px_rgba(23,35,51,0.03)] dark:border-[#2C3D55]/85 dark:bg-[#1E2B3E]/95">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2ECF6] px-5 py-3 dark:border-[#2A3B52]">
-          <h3 className="text-[13px] font-semibold text-[#172333] dark:text-[#F2F7FC]">
-            Ask before starting
-          </h3>
-          <span className="font-mono text-xs text-[#647992] tabular-nums dark:text-[#8BA2BE]">
+      <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 py-3">
+          <h3 className="text-xs font-semibold text-[var(--ink-primary)]">Ask before starting</h3>
+          <span className="font-mono text-[11px] text-[var(--ink-muted)] tabular-nums">
             {details.filter((q) => q.included).length} selected
           </span>
         </div>
@@ -198,7 +193,7 @@ export function QuestionsTab({
             onAddQuestion(newQuestionText.trim(), newPriority);
             setNewQuestionText('');
           }}
-          className="flex flex-col gap-2 border-t border-[#E2ECF6] bg-[#F1F6FC]/85 px-5 py-3.5 sm:flex-row sm:items-center dark:border-[#2A3B52] dark:bg-[#192434]/85"
+          className="flex flex-col gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)] px-4 py-3 sm:flex-row sm:items-center"
         >
           <label htmlFor="custom-question-input" className="sr-only">
             Add your own question
@@ -209,7 +204,7 @@ export function QuestionsTab({
             value={newQuestionText}
             onChange={(e) => setNewQuestionText(e.target.value)}
             placeholder="Add your own question for the client…"
-            className="min-w-0 flex-1 rounded-xl border border-[#CBD9E8] bg-[#F8FBFE] px-3 py-2 text-sm text-[#172333] placeholder:text-[#7A8FA8] focus:border-[#4D698B] focus:outline-none dark:border-[#344864] dark:bg-[#162030] dark:text-[#F2F7FC] dark:placeholder:text-[#7E96B2] dark:focus:border-[#7B97BA]"
+            className="min-w-0 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none"
           />
           <select
             aria-label="New question priority"
@@ -217,32 +212,32 @@ export function QuestionsTab({
             onChange={(e) =>
               setNewPriority(e.target.value as 'quote_blocker' | 'execution_detail')
             }
-            className="rounded-xl border border-[#CBD9E8] bg-[#F8FBFE] px-2.5 py-2 text-xs font-medium text-[#3A4D65] focus:border-[#4D698B] focus:outline-none dark:border-[#344864] dark:bg-[#162030] dark:text-[#C8D8EA] dark:focus:border-[#7B97BA]"
+            className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] focus:border-[var(--accent)] focus:outline-none"
           >
-            <option value="quote_blocker">Ask before quoting</option>
-            <option value="execution_detail">Ask before starting</option>
+            <option value="quote_blocker">Before quoting</option>
+            <option value="execution_detail">Before starting</option>
           </select>
           <button
             type="submit"
             disabled={!newQuestionText.trim()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1D2F45] px-3.5 py-2 text-xs font-medium text-[#F5F9FD] transition-all hover:bg-[#28405D] active:scale-[0.985] disabled:opacity-40 dark:bg-[#E7F0FA] dark:text-[#172333] dark:hover:bg-[#F6FAFF] whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-40 whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Add question
+            Add
           </button>
         </form>
       </div>
 
       {/* Ready-to-Send Client Reply Composer */}
-      <div className="rounded-2xl border border-[#D5E2EE]/80 bg-[#F8FBFE]/95 shadow-[0_1px_2px_rgba(23,35,51,0.03)] dark:border-[#2C3D55]/85 dark:bg-[#1E2B3E]/95">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2ECF6] px-5 py-3 dark:border-[#2A3B52]">
+      <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 py-3">
           <div>
-            <h3 className="text-[13px] font-semibold text-[#172333] dark:text-[#F2F7FC]">
+            <h3 className="text-xs font-semibold text-[var(--ink-primary)]">
               Message ready to send
             </h3>
-            <p className="mt-0.5 text-xs text-[#647992] dark:text-[#8BA2BE]">
+            <p className="mt-0.5 text-[11.5px] text-[var(--ink-muted)]">
               {includedCount === 0 ? (
-                <span className="font-medium text-emerald-700 dark:text-emerald-300">
+                <span className="font-medium text-[var(--status-ok)]">
                   All questions answered — ready-to-proceed confirmation note
                 </span>
               ) : (
@@ -255,76 +250,60 @@ export function QuestionsTab({
           </div>
 
           <div
-            className="inline-flex items-center gap-1 rounded-xl bg-[#E6EFF8] p-1 dark:bg-[#162030]"
+            className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5"
             role="group"
             aria-label="Select message style"
           >
             <button
               type="button"
               onClick={() => setTone('whatsapp')}
-              className={`relative rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 tone === 'whatsapp'
-                  ? 'text-[#172333] dark:text-[#F2F7FC]'
-                  : 'text-[#52657D] hover:text-[#172333] dark:text-[#8BA2BE] dark:hover:text-[#F2F7FC]'
+                  ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
               }`}
             >
-              {tone === 'whatsapp' && (
-                <motion.span
-                  layoutId="tone-thumb"
-                  transition={{ type: 'spring', stiffness: 580, damping: 40 }}
-                  className="absolute inset-0 rounded-lg bg-[#F8FBFE] shadow-xs dark:bg-[#26364D]"
-                  aria-hidden="true"
-                />
-              )}
-              <span className="relative z-10">WhatsApp</span>
+              WhatsApp
             </button>
             <button
               type="button"
               onClick={() => setTone('email')}
-              className={`relative rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 tone === 'email'
-                  ? 'text-[#172333] dark:text-[#F2F7FC]'
-                  : 'text-[#52657D] hover:text-[#172333] dark:text-[#8BA2BE] dark:hover:text-[#F2F7FC]'
+                  ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
               }`}
             >
-              {tone === 'email' && (
-                <motion.span
-                  layoutId="tone-thumb"
-                  transition={{ type: 'spring', stiffness: 580, damping: 40 }}
-                  className="absolute inset-0 rounded-lg bg-[#F8FBFE] shadow-xs dark:bg-[#26364D]"
-                  aria-hidden="true"
-                />
-              )}
-              <span className="relative z-10">Email</span>
+              Email
             </button>
           </div>
         </div>
 
-        <div className="p-5">
+        <div className="p-4">
           <pre
             data-testid="client-message-preview"
-            className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-xl border border-[#DCE7F4] bg-[#F1F6FC] p-4 font-sans text-sm leading-relaxed text-[#172333] dark:border-[#2A3B52] dark:bg-[#162030] dark:text-[#EBF3FB]"
+            className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-3.5 font-sans text-xs leading-relaxed text-[var(--ink-primary)] pane-scroll"
           >
             {formattedMessage}
           </pre>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-[#647992] dark:text-[#8BA2BE]">
-              Kept short and friendly so clients reply quickly.
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-[11.5px] text-[var(--ink-muted)]">
+              Kept short so clients reply quickly.
             </span>
             <button
               type="button"
               onClick={handleCopyMessage}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#1D2F45] px-4 py-2 text-sm font-medium text-[#F5F9FD] transition-all hover:bg-[#28405D] active:scale-[0.985] dark:bg-[#E7F0FA] dark:text-[#172333] dark:hover:bg-[#F6FAFF] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] whitespace-nowrap shrink-0"
             >
               {copied ? (
                 <>
-                  <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
-                  Copied!
+                  <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  Copied
                 </>
               ) : (
                 <>
-                  <Copy className="h-4 w-4" aria-hidden="true" />
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                   Copy message
                 </>
               )}

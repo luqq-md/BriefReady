@@ -18,24 +18,24 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,400..600&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <script>
       (function () {
         try {
           var saved = localStorage.getItem('briefready_theme_v1');
-          var theme = saved === 'bright' || saved === 'dark' ? saved : 'dark';
+          var theme = saved === 'bright' || saved === 'dark' ? saved : 'bright';
           document.documentElement.classList.toggle('dark', theme === 'dark');
           document.documentElement.dataset.theme = theme;
         } catch (e) {
-          document.documentElement.classList.add('dark');
-          document.documentElement.dataset.theme = 'dark';
+          document.documentElement.classList.remove('dark');
+          document.documentElement.dataset.theme = 'bright';
         }
       })();
     </script>
   </head>
-  <body class="bg-[#EEF4F9] text-[#172333] antialiased selection:bg-[#D4E4F4] selection:text-[#172333] dark:bg-[#172130] dark:text-[#EEF4FB] dark:selection:bg-[#2F4460] dark:selection:text-[#F4F8FD]">
+  <body class="bg-[var(--bg-canvas)] text-[var(--ink-primary)] antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Moon, Sun, X } from 'lucide-react';
-import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { AuditTab, type AuditFilter } from './components/AuditTab';
-import { BenchmarkSuiteView } from './components/BenchmarkSuiteView';
-import { BriefChecklistTab } from './components/BriefChecklistTab';
-import { HallucinationProofTab } from './components/HallucinationProofTab';
+import { MotionConfig, motion } from 'motion/react';
+import { ApiPlaygroundView } from './components/ApiPlaygroundView';
+import { AppHeader, type AppPage } from './components/AppHeader';
+import { BulkCheckView } from './components/BulkCheckView';
+import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { HowItWorksView } from './components/HowItWorksView';
+import { InsightsView } from './components/InsightsView';
 import { IntakePanel } from './components/IntakePanel';
-import { PinnedRequestPane } from './components/PinnedRequestPane';
-import { QuestionsTab } from './components/QuestionsTab';
-import { ReadinessBar, type SolveProgressEvent } from './components/ReadinessBar';
+import type { SolveProgressEvent } from './components/ReadinessBar';
+import {
+  ReviewWorkspace,
+  type GradeJumpState,
+  type ReviewTab,
+} from './components/ReviewWorkspace';
 import { ReviewsHomeView } from './components/ReviewsHomeView';
-import { buildPreSeededSampleReviews, gradeBrief, type BriefLetterGrade } from './engine/grader';
+import { ScopeKitView } from './components/ScopeKitView';
+import { ScrollToTopButton } from './components/ScrollProgressBar';
+import { buildPreSeededSampleReviews, gradeBrief } from './engine/grader';
 import { computeReadiness, TO_BE_CONFIRMED } from './engine/groundingVerifier';
 import { redactPii } from './engine/piiRedactor';
 import { BUILT_IN_SAMPLES } from './engine/samples';
@@ -24,6 +29,12 @@ import {
   type ReplyReconciliationResult,
 } from './engine/types';
 import {
+  applyScopeKitToAnalysis,
+  loadScopeKit,
+  saveScopeKit,
+  type ScopeKitConfig,
+} from './utils/scopeKit';
+import {
   clearWorkspaceStorage,
   loadTheme,
   loadWorkspace,
@@ -32,23 +43,14 @@ import {
   type AppTheme,
 } from './utils/storage';
 
-type AppPage = 'reviews' | 'new' | 'review' | 'results' | 'how';
-type ReviewTab = 'audit' | 'brief' | 'questions' | 'proof';
-
-interface GradeJumpState {
-  draftId: string;
-  beforeLetter: BriefLetterGrade;
-  beforeScore: number;
-  afterLetter: BriefLetterGrade;
-  afterScore: number;
-  resolvedCount: number;
-}
-
 const STAGE_LABELS = [
   'Checking message clarity…',
   'Pulling out confirmed facts…',
   'Verifying every exact quote…',
 ];
+
+const SLANG_LIVE_DEMO_TEXT =
+  'Build a super clean modern website quick asf with cool animations and make it smooth';
 
 export default function App() {
   const initialPersisted = useMemo(() => loadWorkspace(), []);
@@ -76,7 +78,13 @@ export default function App() {
   });
 
   const [theme, setTheme] = useState<AppTheme>(() => loadTheme());
+  const [scopeKit, setScopeKit] = useState<ScopeKitConfig>(() => loadScopeKit());
   const [page, setPage] = useState<AppPage>(() => (shouldAutostart ? 'review' : 'reviews'));
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [externalHeroPreset, setExternalHeroPreset] = useState<{
+    text: string;
+    nonce: number;
+  } | null>(null);
 
   // Intake controls
   const [briefTitle, setBriefTitle] = useState('');
@@ -92,7 +100,6 @@ export default function App() {
 
   // Review workspace UI state
   const [activeTab, setActiveTab] = useState<ReviewTab>('audit');
-  const [auditFilter, setAuditFilter] = useState<AuditFilter>('all');
   const [activeAuditId, setActiveAuditId] = useState<string | null>(null);
   const [focusedDimension, setFocusedDimension] = useState<BriefDimensionKey | null>(null);
 
@@ -119,6 +126,24 @@ export default function App() {
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'bright' : 'dark'));
+  }, []);
+
+  // Persist Scope Kit rules & guardrails
+  const handleUpdateScopeKit = useCallback((next: ScopeKitConfig) => {
+    setScopeKit(next);
+    saveScopeKit(next);
+  }, []);
+
+  // Global Cmd+K / Ctrl+K shortcut for Quick Command Palette
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, []);
 
   // Persist workspace to browser localStorage automatically
@@ -163,27 +188,27 @@ export default function App() {
 
   const openSampleOrEvaluatedAnalysis = useCallback(
     (analysis: BriefAnalysis, options?: { openReplyDrawer?: boolean; resetSample?: boolean }) => {
+      const enriched = applyScopeKitToAnalysis(analysis, scopeKit);
       setDrafts((prev) => {
-        const exists = prev.some((d) => d.id === analysis.id);
+        const exists = prev.some((d) => d.id === enriched.id);
         if (exists) {
           return options?.resetSample
-            ? prev.map((d) => (d.id === analysis.id ? analysis : d))
+            ? prev.map((d) => (d.id === enriched.id ? enriched : d))
             : prev;
         }
-        return [analysis, ...prev.slice(0, 24)];
+        return [enriched, ...prev.slice(0, 24)];
       });
-      setActiveDraftId(analysis.id);
+      setActiveDraftId(enriched.id);
       setErrorMessage(null);
       setReplyError(null);
       setReplyNotice(null);
       setGradeJump(null);
       setSolveProgress(null);
-      setAuditFilter('all');
       setActiveAuditId(null);
       setFocusedDimension(null);
 
       if (options?.openReplyDrawer) {
-        setActiveTab('brief');
+        setActiveTab('audit');
         setShowReplyDrawer(true);
       } else {
         setActiveTab('audit');
@@ -192,8 +217,14 @@ export default function App() {
       setPage('review');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [],
+    [scopeKit],
   );
+
+  const handleTriggerHeroSlang = useCallback(() => {
+    setPage('reviews');
+    setExternalHeroPreset({ text: SLANG_LIVE_DEMO_TEXT, nonce: Date.now() });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   const executeAnalysis = useCallback(
     async (
@@ -245,7 +276,7 @@ export default function App() {
           return;
         }
 
-        const analysis = data as BriefAnalysis;
+        const analysis = applyScopeKitToAnalysis(data as BriefAnalysis, scopeKit);
         const finalAnalysis: BriefAnalysis = {
           ...analysis,
           id: replaceDraftId ?? analysis.id,
@@ -260,7 +291,6 @@ export default function App() {
         });
         setActiveDraftId(finalAnalysis.id);
         setActiveTab('audit');
-        setAuditFilter('all');
         setActiveAuditId(null);
         setFocusedDimension(null);
         setShowReplyDrawer(false);
@@ -275,36 +305,22 @@ export default function App() {
         setIsAnalyzing(false);
       }
     },
-    [],
+    [scopeKit],
   );
 
-  // Bi-directional highlight sync: Left Pinned Request -> Right Audit Card
+  // Bi-directional highlight sync: Left Message Quote -> Right Compact Finding
   const handleSelectSpanFromRequest = useCallback((auditId: string) => {
     setActiveAuditId(auditId);
     setActiveTab('audit');
-    setAuditFilter('all');
-    window.setTimeout(() => {
-      const el = document.getElementById(`audit-card-${auditId}`);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 60);
   }, []);
 
-  // Bi-directional highlight sync: Right Audit Quote -> Left Pinned Request Span
+  // Bi-directional highlight sync: Right Finding -> Left Message Quote
   const handleSelectAuditItem = useCallback((item: AuditItem) => {
     setActiveAuditId(item.id);
     window.setTimeout(() => {
       const el = document.getElementById(`request-span-${item.id}`);
       el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el?.focus({ preventScroll: true });
     }, 30);
-  }, []);
-
-  const handleResolveInBrief = useCallback((dimensionKey?: BriefDimensionKey) => {
-    setActiveTab('brief');
-    if (dimensionKey) {
-      setFocusedDimension(null);
-      window.setTimeout(() => setFocusedDimension(dimensionKey), 30);
-    }
   }, []);
 
   const handleUpdateBriefField = useCallback(
@@ -714,7 +730,6 @@ export default function App() {
             };
           });
 
-          // Remove resolved Missing audit items and upsert Confirmed audit items from reply
           let updatedAudit = curr.auditItems.filter(
             (a) => !(a.status === 'missing' && a.dimensionKey && resolvedKeySet.has(a.dimensionKey)),
           );
@@ -754,7 +769,6 @@ export default function App() {
             sourceQuote: nd.sourceQuote,
           }));
 
-          // Uncheck clarification questions whose dimensions have now been confirmed
           const updatedQuestions = curr.questions.map((q) =>
             q.dimensionKey && resolvedKeySet.has(q.dimensionKey)
               ? { ...q, included: false }
@@ -804,664 +818,277 @@ export default function App() {
     [activeDraft, mutateActiveDraft],
   );
 
-  const handleOpenNewReview = useCallback((prefillSampleId?: string) => {
-    if (prefillSampleId) {
-      const sample = BUILT_IN_SAMPLES.find((s) => s.id === prefillSampleId);
-      if (sample) {
-        setRawText(sample.text);
-        setBriefTitle(sample.label);
+  const handleOpenNewReview = useCallback(
+    (prefillSampleId?: string) => {
+      if (prefillSampleId) {
+        const sample = BUILT_IN_SAMPLES.find((s) => s.id === prefillSampleId);
+        if (sample) {
+          setRawText(sample.text);
+          setBriefTitle(sample.label);
+        }
+      } else if (page !== 'new') {
+        setRawText('');
+        setBriefTitle('');
+        setDomainLens('Auto');
+        setRedactPiiEnabled(false);
       }
-    } else if (page !== 'new') {
-      setRawText('');
-      setBriefTitle('');
-      setDomainLens('Auto');
-      setRedactPiiEnabled(false);
-    }
-    setErrorMessage(null);
-    setReplyError(null);
-    setReplyNotice(null);
+      setErrorMessage(null);
+      setReplyError(null);
+      setReplyNotice(null);
+      setShowReplyDrawer(false);
+      setPage('new');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [page],
+  );
+
+  const handleNavigate = useCallback(
+    (nextPage: 'reviews' | 'bulk' | 'kit' | 'insights' | 'results' | 'api' | 'how') => {
+      setPage(nextPage);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [],
+  );
+
+  const handleOpenDraft = useCallback((id: string) => {
+    setActiveDraftId(id);
+    setActiveTab('audit');
     setShowReplyDrawer(false);
-    setPage('new');
+    setPage('review');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [page]);
+  }, []);
+
+  const enabledRulesCount = useMemo(
+    () => scopeKit.rules.filter((r) => r.enabled).length,
+    [scopeKit.rules],
+  );
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="studio-canvas flex min-h-screen flex-col text-[#172333] transition-colors duration-150 dark:text-[#EEF4FB]">
-        {/* Clean 3-Zone Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-[#D5E2EE]/70 bg-[#EEF4F9]/85 backdrop-blur-lg transition-colors duration-150 dark:border-[#2A3B52]/80 dark:bg-[#172130]/85 no-print">
-          <div className="mx-auto flex h-[56px] max-w-[1160px] items-center justify-between gap-3 px-4 sm:gap-8 sm:px-6">
-            {/* Zone 1: Brand Wordmark */}
-            <button
-              type="button"
-              onClick={() => setPage('reviews')}
-              className="font-display text-base font-semibold tracking-tight text-[#172333] transition-opacity hover:opacity-75 whitespace-nowrap shrink-0 dark:text-[#F2F7FC] sm:text-[18px]"
-            >
-              BriefReady
-            </button>
+      <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors duration-150">
+        <AppHeader
+            page={page}
+            theme={theme}
+            onNavigate={handleNavigate}
+            onToggleTheme={toggleTheme}
+            onStartNewReview={() => handleOpenNewReview()}
+          />
 
-            {/* Zone 2: Single-Line Navigation Links */}
-            <nav
-              aria-label="Primary navigation"
-              className="flex items-center gap-4 text-xs font-medium sm:gap-7 sm:text-[13px]"
-            >
-              <button
-                type="button"
-                onClick={() => setPage('reviews')}
-                aria-current={page === 'reviews' || page === 'review' ? 'page' : undefined}
-                className={`relative py-3.5 transition-colors whitespace-nowrap shrink-0 ${
-                  page === 'reviews' || page === 'review'
-                    ? 'text-[#172333] dark:text-[#F6FAFF]'
-                    : 'text-[#546880] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]'
-                }`}
+          {/* Main Content */}
+          <main className="flex-1">
+            {page === 'reviews' && (
+              <motion.div
+                key="page-reviews"
+                initial={{ opacity: 0, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
               >
-                Reviews
-                {(page === 'reviews' || page === 'review') && (
-                  <motion.span
-                    layoutId="top-nav-indicator"
-                    transition={{ type: 'spring', stiffness: 540, damping: 40 }}
-                    className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#243954] dark:bg-[#CFE2F7]"
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPage('results')}
-                aria-current={page === 'results' ? 'page' : undefined}
-                className={`relative py-3.5 transition-colors whitespace-nowrap shrink-0 ${
-                  page === 'results'
-                    ? 'text-[#172333] dark:text-[#F6FAFF]'
-                    : 'text-[#546880] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]'
-                }`}
-              >
-                Results
-                {page === 'results' && (
-                  <motion.span
-                    layoutId="top-nav-indicator"
-                    transition={{ type: 'spring', stiffness: 540, damping: 40 }}
-                    className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#243954] dark:bg-[#CFE2F7]"
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPage('how')}
-                aria-current={page === 'how' ? 'page' : undefined}
-                className={`relative py-3.5 transition-colors whitespace-nowrap shrink-0 ${
-                  page === 'how'
-                    ? 'text-[#172333] dark:text-[#F6FAFF]'
-                    : 'text-[#546880] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]'
-                }`}
-              >
-                <span className="hidden sm:inline">How it works</span>
-                <span className="sm:hidden">Guide</span>
-                {page === 'how' && (
-                  <motion.span
-                    layoutId="top-nav-indicator"
-                    transition={{ type: 'spring', stiffness: 540, damping: 40 }}
-                    className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#243954] dark:bg-[#CFE2F7]"
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            </nav>
+                <ReviewsHomeView
+                  drafts={drafts}
+                  activeRulesCount={enabledRulesCount}
+                  externalHeroPreset={externalHeroPreset}
+                  onOpenCommandPalette={() => setPaletteOpen(true)}
+                  onOpenBulkCheck={() => handleNavigate('bulk')}
+                  onOpenScopeKit={() => handleNavigate('kit')}
+                  onOpenApiPlayground={() => handleNavigate('api')}
+                  onOpenHowItWorks={() => handleNavigate('how')}
+                  onOpenSampleReview={openSampleOrEvaluatedAnalysis}
+                  onOpenDraft={handleOpenDraft}
+                  onDeleteDraft={(id) => {
+                    setDrafts((prev) => prev.filter((d) => d.id !== id));
+                    if (activeDraftId === id) setActiveDraftId(null);
+                  }}
+                  onClearAllData={() => {
+                    setDrafts([]);
+                    setActiveDraftId(null);
+                    clearWorkspaceStorage();
+                  }}
+                  onStartNewReview={handleOpenNewReview}
+                  onOpenMeasuredResults={() => handleNavigate('results')}
+                />
+              </motion.div>
+            )}
 
-            {/* Zone 3: Theme Switch (first click -> Bright mode) + Primary Action */}
-            <div className="flex items-center gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={theme === 'dark' ? 'Switch to bright mode' : 'Switch to dark mode'}
-                data-testid="theme-toggle-button"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#CEDCEB] bg-[#F8FBFE] px-2.5 py-1.5 text-xs font-medium text-[#24364B] transition-all hover:border-[#9EB5CF] hover:bg-[#E7F0F9] active:scale-[0.98] whitespace-nowrap shrink-0 dark:border-[#344864] dark:bg-[#212F43] dark:text-[#E7F0FA] dark:hover:border-[#536D8F] dark:hover:bg-[#293A52]"
+            {page === 'new' && (
+              <motion.div
+                key="page-new"
+                initial={{ opacity: 0, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
               >
-                {theme === 'dark' ? (
-                  <>
-                    <Sun className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-                    <span className="hidden sm:inline">Bright</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon className="h-3.5 w-3.5 text-[#47607D]" aria-hidden="true" />
-                    <span className="hidden sm:inline">Dark</span>
-                  </>
-                )}
-              </button>
+                <IntakePanel
+                  briefTitle={briefTitle}
+                  onBriefTitleChange={setBriefTitle}
+                  rawText={rawText}
+                  onRawTextChange={setRawText}
+                  domainLens={domainLens}
+                  onDomainLensChange={setDomainLens}
+                  redactPiiEnabled={redactPiiEnabled}
+                  onToggleRedactPii={setRedactPiiEnabled}
+                  isAnalyzing={isAnalyzing}
+                  analysisStageLabel={STAGE_LABELS[stageIdx]}
+                  errorMessage={errorMessage}
+                  canFallbackOffline={canFallbackOffline}
+                  onAnalyze={(mode) =>
+                    executeAnalysis(rawText, domainLens, mode, redactPiiEnabled, briefTitle)
+                  }
+                />
+              </motion.div>
+            )}
 
-              <button
-                type="button"
-                onClick={() => handleOpenNewReview()}
-                className="rounded-lg bg-[#1D2F45] px-3 py-1.5 text-xs font-medium text-[#F5F9FD] transition-all hover:bg-[#28405D] active:scale-[0.98] whitespace-nowrap shrink-0 dark:bg-[#E7F0FA] dark:text-[#172333] dark:hover:bg-[#F6FAFF] sm:px-3.5"
+            {page === 'bulk' && (
+              <motion.div
+                key="page-bulk"
+                initial={{ opacity: 0, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
               >
-                New<span className="hidden sm:inline"> brief</span>
-              </button>
-            </div>
-          </div>
-        </header>
+                <BulkCheckView
+                  scopeKit={scopeKit}
+                  onOpenReview={(analysis) => openSampleOrEvaluatedAnalysis(analysis)}
+                />
+              </motion.div>
+            )}
 
-        {/* Main Content */}
-        <main className="flex-1">
-          {page === 'reviews' && (
-            <motion.div
-              key="page-reviews"
-              initial={{ opacity: 0, y: 3 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <ReviewsHomeView
-                drafts={drafts}
-                onOpenSampleReview={openSampleOrEvaluatedAnalysis}
-                onOpenDraft={(id) => {
-                  setActiveDraftId(id);
-                  setActiveTab('audit');
-                  setShowReplyDrawer(false);
-                  setPage('review');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                onDeleteDraft={(id) => {
-                  setDrafts((prev) => prev.filter((d) => d.id !== id));
-                  if (activeDraftId === id) setActiveDraftId(null);
-                }}
-                onClearAllData={() => {
-                  setDrafts([]);
-                  setActiveDraftId(null);
-                  clearWorkspaceStorage();
-                }}
-                onStartNewReview={handleOpenNewReview}
-                onOpenMeasuredResults={() => {
-                  setPage('results');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              />
-            </motion.div>
-          )}
+            {page === 'kit' && (
+              <motion.div
+                key="page-kit"
+                initial={{ opacity: 0, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <ScopeKitView scopeKit={scopeKit} onUpdateScopeKit={handleUpdateScopeKit} />
+              </motion.div>
+            )}
 
-          {page === 'new' && (
-            <motion.div
-              key="page-new"
-              initial={{ opacity: 0, y: 3 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <IntakePanel
-                briefTitle={briefTitle}
-                onBriefTitleChange={setBriefTitle}
-                rawText={rawText}
-                onRawTextChange={setRawText}
-                domainLens={domainLens}
-                onDomainLensChange={setDomainLens}
-                redactPiiEnabled={redactPiiEnabled}
-                onToggleRedactPii={setRedactPiiEnabled}
+            {(page === 'insights' || page === 'results') && (
+              <motion.div
+                key={`page-patterns-${page}`}
+                initial={{ opacity: 0, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <InsightsView
+                  drafts={drafts}
+                  initialSubView={page === 'results' ? 'benchmark' : 'patterns'}
+                  onOpenDraft={handleOpenDraft}
+                  onOpenSample={(analysis) =>
+                    openSampleOrEvaluatedAnalysis(analysis, { resetSample: true })
+                  }
+                  onLoadCaseIntoNewReview={(requestText) => {
+                    setRawText(requestText);
+                    setBriefTitle('');
+                    setPage('new');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                />
+              </motion.div>
+            )}
+
+            {page === 'api' && (
+              <motion.div
+                key="page-api"
+                initial={{ opacity: 0, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <ApiPlaygroundView />
+              </motion.div>
+            )}
+
+            {page === 'how' && (
+              <motion.div
+                key="page-how"
+                initial={{ opacity: 0, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <HowItWorksView
+                  onStartNewReview={() => handleOpenNewReview()}
+                  onOpenMeasuredResults={() => handleNavigate('results')}
+                />
+              </motion.div>
+            )}
+
+            {page === 'review' && activeDraft && (
+              <ReviewWorkspace
+                activeDraft={activeDraft}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                activeAuditId={activeAuditId}
+                focusedDimension={focusedDimension}
                 isAnalyzing={isAnalyzing}
-                analysisStageLabel={STAGE_LABELS[stageIdx]}
                 errorMessage={errorMessage}
                 canFallbackOffline={canFallbackOffline}
-                onAnalyze={(mode) =>
-                  executeAnalysis(rawText, domainLens, mode, redactPiiEnabled, briefTitle)
-                }
+                redactPiiEnabled={redactPiiEnabled}
+                showReplyDrawer={showReplyDrawer}
+                onToggleReplyDrawer={setShowReplyDrawer}
+                isReconcilingReply={isReconcilingReply}
+                replyError={replyError}
+                replyNotice={replyNotice}
+                gradeJump={gradeJump}
+                onDismissGradeJump={() => setGradeJump(null)}
+                solveProgress={solveProgress}
+                onDismissSolveProgress={() => setSolveProgress(null)}
+                onBackToReviews={() => handleNavigate('reviews')}
+                onExecuteAnalysis={executeAnalysis}
+                onSelectSpanFromRequest={handleSelectSpanFromRequest}
+                onSelectAuditItem={handleSelectAuditItem}
+                onUpdateBriefField={handleUpdateBriefField}
+                onResolveVagueItem={handleResolveVagueItem}
+                onResolveTension={handleResolveTension}
+                onReconcileReply={handleReconcileReply}
+                onMutateDraft={mutateActiveDraft}
               />
-            </motion.div>
-          )}
+            )}
+          </main>
 
-          {page === 'results' && (
-            <motion.div
-              key="page-results"
-              initial={{ opacity: 0, y: 3 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <BenchmarkSuiteView
-                onOpenEvaluatedReview={(analysis) => openSampleOrEvaluatedAnalysis(analysis)}
-                onLoadCaseIntoNewReview={(requestText) => {
-                  setRawText(requestText);
-                  setBriefTitle('');
-                  setPage('new');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              />
-            </motion.div>
-          )}
-
-          {page === 'how' && (
-            <motion.div
-              key="page-how"
-              initial={{ opacity: 0, y: 3 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <HowItWorksView
-                onStartNewReview={() => handleOpenNewReview()}
-                onOpenMeasuredResults={() => {
-                  setPage('results');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              />
-            </motion.div>
-          )}
-
-          {page === 'review' && activeDraft && (
-            <motion.div
-              key={`page-review-${activeDraft.id}`}
-              initial={{ opacity: 0, y: 3 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
-              className="mx-auto flex w-full max-w-[1300px] flex-col px-4 pt-3.5 pb-6 sm:px-6 md:h-[calc(100vh-3.5rem)] md:overflow-hidden md:pb-0"
-            >
-              {/* Compact Single-Line Breadcrumb */}
-              <div className="mb-3.5 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#D5E2EE]/75 pb-2.5 dark:border-[#2A3B52]/80 no-print">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setPage('reviews')}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#546880] transition-colors hover:text-[#172333] whitespace-nowrap shrink-0 dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    Reviews
-                  </button>
-                  <span aria-hidden="true" className="text-[#C5D5E6] dark:text-[#3A4F6D]">
-                    /
-                  </span>
-                  <h1 className="truncate font-display text-[15px] font-semibold text-[#172333] dark:text-[#F2F7FC] sm:text-base">
-                    {activeDraft.title}
-                  </h1>
-                </div>
-
-                <span className="hidden text-[11px] font-medium text-[#647992] whitespace-nowrap dark:text-[#8BA2BE] sm:inline">
-                  {activeDraft.effectiveDomain}
+          {/* Quiet Footer */}
+          <footer className="border-t border-[var(--border-hairline)] py-5 text-xs text-[var(--ink-muted)] transition-colors duration-150 no-print">
+            <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
+              <span>BriefReady · Pre-quote scope desk</span>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('how')}
+                  className="transition-colors hover:text-[var(--ink-primary)]"
+                >
+                  How it works
+                </button>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">
+                  ·
                 </span>
+                <button
+                  type="button"
+                  onClick={() => setPaletteOpen(true)}
+                  className="font-mono text-[11px] transition-colors hover:text-[var(--ink-primary)]"
+                >
+                  ⌘K Quick switcher
+                </button>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">
+                  ·
+                </span>
+                <span>Saved locally in your browser</span>
               </div>
+            </div>
+          </footer>
 
-              {/* Re-analysis error notice if a lens change / re-run fails */}
-              {errorMessage && (
-                <div
-                  role="alert"
-                  className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-900 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200 no-print"
-                >
-                  <span>{errorMessage}</span>
-                  {canFallbackOffline && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        executeAnalysis(
-                          activeDraft.originalRequest,
-                          activeDraft.selectedDomain,
-                          'offline_ml',
-                          false,
-                          activeDraft.title,
-                          activeDraft.id,
-                        )
-                      }
-                      className="rounded-md border border-red-300 bg-white px-2.5 py-1 text-xs font-semibold text-red-800 hover:bg-red-100 whitespace-nowrap dark:border-red-800 dark:bg-red-950 dark:text-red-200 dark:hover:bg-red-900/50"
-                    >
-                      Run quick check instead
-                    </button>
-                  )}
-                </div>
-              )}
+        {/* Floating Smooth Back-to-Top Control */}
+        <ScrollToTopButton />
 
-              {/* Split-Pane Workspace: Compact Message on Left + Dedicated Scrolling Problems & Solutions Pane on Right */}
-              <div className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row md:gap-4">
-                {/* Left Compact Pinned Message Pane */}
-                <div
-                  data-testid="left-message-pane"
-                  className="w-full shrink-0 md:w-[290px] lg:w-[320px] xl:w-[340px] md:overflow-y-auto md:pb-4 pane-scroll"
-                >
-                  <PinnedRequestPane
-                    analysis={activeDraft}
-                    activeAuditId={activeAuditId}
-                    onSelectSpanFromRequest={handleSelectSpanFromRequest}
-                    isReanalyzing={isAnalyzing}
-                    onChangeDomainLens={(newLens) => {
-                      executeAnalysis(
-                        activeDraft.originalRequest,
-                        newLens,
-                        activeDraft.grounding.engineUsed === 'offline_ml' ? 'offline_ml' : 'hybrid',
-                        false,
-                        activeDraft.title,
-                        activeDraft.id,
-                      );
-                    }}
-                    onReanalyzeRequest={(updatedText, lens, forceMode) => {
-                      executeAnalysis(
-                        updatedText,
-                        lens,
-                        forceMode ??
-                          (activeDraft.grounding.engineUsed === 'offline_ml'
-                            ? 'offline_ml'
-                            : 'hybrid'),
-                        redactPiiEnabled,
-                        activeDraft.title,
-                        activeDraft.id,
-                      );
-                    }}
-                  />
-                </div>
-
-                {/* Right Pane: Pinned Readiness Meter + Dedicated Scrolling Tab Content */}
-                <div
-                  data-testid="right-scroll-pane"
-                  className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5"
-                >
-                  <div className="shrink-0 space-y-2.5">
-                    <ReadinessBar
-                      analysis={activeDraft}
-                      lastProgress={solveProgress}
-                      onDismissProgress={() => setSolveProgress(null)}
-                      onOpenReplyReconciler={() => {
-                        setActiveTab('brief');
-                        setShowReplyDrawer(true);
-                      }}
-                    />
-
-                    {/* Before -> After Grade Jump Celebration Banner (appears after client reply update) */}
-                    <AnimatePresence>
-                      {gradeJump && gradeJump.draftId === activeDraft.id && (
-                        <motion.div
-                          key="grade-jump-banner"
-                          initial={{ opacity: 0, y: -5 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -4 }}
-                          transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                          data-testid="grade-jump-banner"
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/85 px-4 py-3 text-xs text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-100 no-print"
-                        >
-                          <div className="flex flex-wrap items-center gap-2">
-                            <CheckCircle2
-                              className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"
-                              aria-hidden="true"
-                            />
-                            <span className="font-semibold">Brief updated from client reply:</span>
-                            <span className="inline-flex items-center gap-1.5 font-mono font-semibold tabular-nums">
-                              <span className="text-red-700 dark:text-red-300">
-                                Grade {gradeJump.beforeLetter} ({gradeJump.beforeScore})
-                              </span>
-                              <ArrowRight className="h-3 w-3 text-[#6E7482]" aria-hidden="true" />
-                              <span className="text-emerald-700 dark:text-emerald-300">
-                                Grade {gradeJump.afterLetter} ({gradeJump.afterScore})
-                              </span>
-                            </span>
-                            {gradeJump.afterScore > gradeJump.beforeScore && (
-                              <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
-                                +{gradeJump.afterScore - gradeJump.beforeScore} pts
-                              </span>
-                            )}
-                            <span aria-hidden="true" className="text-emerald-400/50">
-                              ·
-                            </span>
-                            <span>
-                              {gradeJump.resolvedCount}{' '}
-                              {gradeJump.resolvedCount === 1 ? 'detail' : 'details'} confirmed with
-                              exact quotes
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setGradeJump(null)}
-                            aria-label="Dismiss grade jump notice"
-                            className="rounded p-1 text-emerald-800 hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
-                          >
-                            <X className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-
-                    {/* Clean Editorial Underline Tab Bar */}
-                    <div
-                      role="tablist"
-                      aria-label="Brief review sections"
-                      className="flex items-center gap-6 overflow-x-auto border-b border-[#D5E2EE]/80 dark:border-[#2A3B52] no-print"
-                    >
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={activeTab === 'audit'}
-                        onClick={() => setActiveTab('audit')}
-                        className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-                          activeTab === 'audit'
-                            ? 'text-[#172333] dark:text-[#F6FAFF]'
-                            : 'text-[#546880] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]'
-                        }`}
-                      >
-                        <span>
-                          To fix{' '}
-                          <span className="ml-1 font-mono text-[11px] text-[#647992] dark:text-[#8BA2BE] tabular-nums">
-                            {activeDraft.tensions.length +
-                              activeDraft.auditItems.filter((i) => i.status !== 'confirmed').length}
-                          </span>
-                        </span>
-                        {activeTab === 'audit' && (
-                          <motion.span
-                            layoutId="review-tab-underline"
-                            transition={{ type: 'spring', stiffness: 540, damping: 40 }}
-                            className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#243954] dark:bg-[#CFE2F7]"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={activeTab === 'brief'}
-                        onClick={() => setActiveTab('brief')}
-                        className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-                          activeTab === 'brief'
-                            ? 'text-[#172333] dark:text-[#F6FAFF]'
-                            : 'text-[#546880] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]'
-                        }`}
-                      >
-                        <span>Brief</span>
-                        {activeTab === 'brief' && (
-                          <motion.span
-                            layoutId="review-tab-underline"
-                            transition={{ type: 'spring', stiffness: 540, damping: 40 }}
-                            className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#243954] dark:bg-[#CFE2F7]"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={activeTab === 'questions'}
-                        onClick={() => setActiveTab('questions')}
-                        className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-                          activeTab === 'questions'
-                            ? 'text-[#172333] dark:text-[#F6FAFF]'
-                            : 'text-[#546880] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]'
-                        }`}
-                      >
-                        <span>
-                          Questions{' '}
-                          <span className="ml-1 font-mono text-[11px] text-[#647992] dark:text-[#8BA2BE] tabular-nums">
-                            {activeDraft.questions.filter((q) => q.included).length}
-                          </span>
-                        </span>
-                        {activeTab === 'questions' && (
-                          <motion.span
-                            layoutId="review-tab-underline"
-                            transition={{ type: 'spring', stiffness: 540, damping: 40 }}
-                            className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#243954] dark:bg-[#CFE2F7]"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={activeTab === 'proof'}
-                        onClick={() => setActiveTab('proof')}
-                        className={`relative pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-                          activeTab === 'proof'
-                            ? 'text-[#172333] dark:text-[#F6FAFF]'
-                            : 'text-[#546880] hover:text-[#172333] dark:text-[#96ACC7] dark:hover:text-[#F6FAFF]'
-                        }`}
-                      >
-                        <span>Fact check</span>
-                        {activeTab === 'proof' && (
-                          <motion.span
-                            layoutId="review-tab-underline"
-                            transition={{ type: 'spring', stiffness: 540, damping: 40 }}
-                            className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-[#243954] dark:bg-[#CFE2F7]"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Active Tab Panel (Dedicated Scroll Area) */}
-                  <div className="min-h-0 flex-1 md:overflow-y-auto md:pr-1.5 md:pb-6 pane-scroll">
-                    <motion.div
-                      key={activeTab}
-                      role="tabpanel"
-                      initial={{ opacity: 0, y: 3 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.11, ease: [0.16, 1, 0.3, 1] }}
-                    >
-                    {activeTab === 'audit' && (
-                      <AuditTab
-                        analysis={activeDraft}
-                        filter={auditFilter}
-                        onFilterChange={setAuditFilter}
-                        activeAuditId={activeAuditId}
-                        onSelectAuditItem={handleSelectAuditItem}
-                        onQuickConfirmDimension={(key, value, questionAsked) =>
-                          handleUpdateBriefField(key, value, 'confirmed', questionAsked)
-                        }
-                        onResolveVagueItem={handleResolveVagueItem}
-                        onResolveTension={handleResolveTension}
-                        onResolveInBrief={handleResolveInBrief}
-                      />
-                    )}
-
-                    {activeTab === 'brief' && (
-                      <BriefChecklistTab
-                        analysis={activeDraft}
-                        focusedDimension={focusedDimension}
-                        showReplyDrawer={showReplyDrawer}
-                        onToggleReplyDrawer={setShowReplyDrawer}
-                        isReconcilingReply={isReconcilingReply}
-                        replyError={replyError}
-                        replyNotice={replyNotice}
-                        onReconcileReply={handleReconcileReply}
-                        onUpdateBriefTitle={(title) =>
-                          mutateActiveDraft((curr) => ({ ...curr, title }))
-                        }
-                        onUpdateBriefField={handleUpdateBriefField}
-                        onToggleDeliverable={(id) =>
-                          mutateActiveDraft((curr) => ({
-                            ...curr,
-                            deliverables: curr.deliverables.map((d) =>
-                              d.id === id ? { ...d, completed: !d.completed } : d,
-                            ),
-                          }))
-                        }
-                        onUpdateDeliverableText={(id, text) =>
-                          mutateActiveDraft((curr) => ({
-                            ...curr,
-                            deliverables: curr.deliverables.map((d) =>
-                              d.id === id ? { ...d, text } : d,
-                            ),
-                          }))
-                        }
-                        onAddDeliverable={(text, status) =>
-                          mutateActiveDraft((curr) => ({
-                            ...curr,
-                            deliverables: [
-                              ...curr.deliverables,
-                              {
-                                id: `del-custom-${Date.now()}`,
-                                text,
-                                status,
-                                completed: false,
-                              },
-                            ],
-                          }))
-                        }
-                        onDeleteDeliverable={(id) =>
-                          mutateActiveDraft((curr) => ({
-                            ...curr,
-                            deliverables: curr.deliverables.filter((d) => d.id !== id),
-                          }))
-                        }
-                      />
-                    )}
-
-                    {activeTab === 'questions' && (
-                      <QuestionsTab
-                        analysis={activeDraft}
-                        onToggleQuestion={(id) =>
-                          mutateActiveDraft((curr) => ({
-                            ...curr,
-                            questions: curr.questions.map((q) =>
-                              q.id === id ? { ...q, included: !q.included } : q,
-                            ),
-                          }))
-                        }
-                        onSetAllQuestionsIncluded={(included) =>
-                          mutateActiveDraft((curr) => ({
-                            ...curr,
-                            questions: curr.questions.map((q) => ({ ...q, included })),
-                          }))
-                        }
-                        onUpdateQuestionText={(id, question) =>
-                          mutateActiveDraft((curr) => ({
-                            ...curr,
-                            questions: curr.questions.map((q) =>
-                              q.id === id ? { ...q, question } : q,
-                            ),
-                          }))
-                        }
-                        onAddQuestion={(question, priority) =>
-                          mutateActiveDraft((curr) => ({
-                            ...curr,
-                            questions: [
-                              ...curr.questions,
-                              {
-                                id: `q-custom-${Date.now()}`,
-                                priority,
-                                question,
-                                rationale: 'Added manually during brief review.',
-                                included: true,
-                              },
-                            ],
-                          }))
-                        }
-                        onDeleteQuestion={(id) =>
-                          mutateActiveDraft((curr) => ({
-                            ...curr,
-                            questions: curr.questions.filter((q) => q.id !== id),
-                          }))
-                        }
-                      />
-                    )}
-
-                    {activeTab === 'proof' && <HallucinationProofTab analysis={activeDraft} />}
-                    </motion.div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </main>
-
-        {/* Quiet Editorial Footer (hidden on desktop split-pane review so right pane owns full height) */}
-        <footer
-          className={`border-t border-[#D5E2F0]/80 py-5 text-xs text-[#5B7089] transition-colors duration-150 dark:border-[#2C3E58]/80 dark:text-[#8FA5C2] no-print ${
-            page === 'review' ? 'md:hidden' : ''
-          }`}
-        >
-          <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
-            <span>BriefReady · Check client briefs before you quote</span>
-            <span>Private by default · Saved only in your browser</span>
-          </div>
-        </footer>
+        {/* Fast Cmd/Ctrl+K Command Palette */}
+        <CommandPaletteModal
+          open={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          drafts={drafts}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onStartNewReview={() => handleOpenNewReview()}
+          onOpenDraft={handleOpenDraft}
+          onOpenSample={(analysis) => openSampleOrEvaluatedAnalysis(analysis, { resetSample: true })}
+          onTrySlangLive={handleTriggerHeroSlang}
+          onNavigate={handleNavigate}
+        />
       </div>
     </MotionConfig>
   );
