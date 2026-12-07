@@ -1,10 +1,24 @@
-import { useMemo } from 'react';
-import { AlertCircle, AlertTriangle, ArrowRight, Check, ShieldCheck, Zap } from 'lucide-react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  Camera,
+  Check,
+  ImageUp,
+  Loader2,
+  RotateCcw,
+  ShieldCheck,
+  X,
+  Zap,
+} from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { computeLiveXRayPreview } from '../engine/hallucinationCompare';
 import { redactPii } from '../engine/piiRedactor';
 import { BUILT_IN_SAMPLES } from '../engine/samples';
 import { CORE_BRIEF_DIMENSIONS, type DomainLensOption } from '../engine/types';
+import { prepareImageFileForOcr } from '../utils/imagePrepare';
+import { CameraCaptureModal } from './CameraCaptureModal';
 
 interface IntakePanelProps {
   briefTitle: string;
@@ -31,6 +45,12 @@ const DOMAIN_OPTIONS: DomainLensOption[] = [
 ];
 const MAX_CHARS = 8000;
 
+interface PhotoOcrState {
+  previewUrl: string;
+  status: 'reading' | 'done' | 'error';
+  message: string;
+}
+
 export function IntakePanel({
   briefTitle,
   onBriefTitleChange,
@@ -46,6 +66,11 @@ export function IntakePanel({
   canFallbackOffline,
   onAnalyze,
 }: IntakePanelProps) {
+  const uploadInputRef = useRef<HTMLInputElement | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const [photoOcr, setPhotoOcr] = useState<PhotoOcrState | null>(null);
+
   const piiPreview = useMemo(() => redactPii(rawText), [rawText]);
   const liveXRay = useMemo(
     () => computeLiveXRayPreview(rawText, domainLens),
@@ -56,294 +81,535 @@ export function IntakePanel({
   const wordCount = rawText.trim() ? rawText.trim().split(/\s+/).length : 0;
   const isTooLong = charCount > MAX_CHARS;
   const isEmpty = rawText.trim().length < 3;
+  const isReadingImage = photoOcr?.status === 'reading';
+
+  const extractTextFromDataUrl = useCallback(
+    async (imageDataUrl: string) => {
+      setPhotoOcr({
+        previewUrl: imageDataUrl,
+        status: 'reading',
+        message: 'Reading client message from photo…',
+      });
+
+      try {
+        const res = await fetch('/api/extract-image-text', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({ imageDataUrl }),
+        });
+
+        const payload = (await res.json().catch(() => ({}))) as {
+          text?: string;
+          error?: string;
+        };
+
+        if (!res.ok) {
+          setPhotoOcr({
+            previewUrl: imageDataUrl,
+            status: 'error',
+            message:
+              payload.error || 'Could not read text from this photo. Try a clearer, closer shot.',
+          });
+          return;
+        }
+
+        const extracted = (payload.text ?? '').trim();
+        if (!extracted) {
+          setPhotoOcr({
+            previewUrl: imageDataUrl,
+            status: 'error',
+            message:
+              'No readable client message was spotted in that image. Try zooming in or retaking the photo.',
+          });
+          return;
+        }
+
+        onRawTextChange(extracted);
+        setPhotoOcr({
+          previewUrl: imageDataUrl,
+          status: 'done',
+          message: 'Message text extracted — review or edit below before checking.',
+        });
+      } catch {
+        setPhotoOcr({
+          previewUrl: imageDataUrl,
+          status: 'error',
+          message: 'Connection interrupted while reading the photo. Please try again.',
+        });
+      }
+    },
+    [onRawTextChange],
+  );
+
+  const handleImageFile = useCallback(
+    async (file: File | Blob) => {
+      try {
+        const prepared = await prepareImageFileForOcr(file);
+        await extractTextFromDataUrl(prepared);
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Could not open that image. Please use a JPEG, PNG, or WebP photo.';
+        setPhotoOcr({
+          previewUrl: '',
+          status: 'error',
+          message: msg,
+        });
+      }
+    },
+    [extractTextFromDataUrl],
+  );
 
   return (
     <section className="mx-auto w-full max-w-[1160px] px-4 py-8 sm:px-6 md:py-10">
+      {/* Page Heading */}
       <div className="border-b border-[var(--border-hairline)] pb-5">
         <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-3xl">
           Check a client message
         </h1>
         <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-          Paste a WhatsApp, Slack, or email message below — or pick an example to scan immediately.
+          Paste a message, snap a photo with your camera, or upload a screenshot — we separate facts
+          from vague wishes before you quote.
         </p>
       </div>
 
-      {/* 2-Column Intake Layout */}
+      {/* Balanced 2-Column Studio Grid */}
       <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        {/* Left Main Form Surface */}
-        <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] lg:col-span-8">
-          <div className="p-5 sm:p-6">
-            {/* Title + Project Type Row */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
-              <div className="sm:col-span-7">
-                <label
-                  htmlFor="brief-intake-title"
-                  className="block text-xs font-semibold text-[var(--ink-primary)]"
-                >
-                  Project name{' '}
-                  <span className="font-normal text-[var(--ink-muted)]">(optional)</span>
-                </label>
-                <input
-                  id="brief-intake-title"
-                  type="text"
-                  value={briefTitle}
-                  onChange={(e) => onBriefTitleChange(e.target.value)}
-                  placeholder="e.g., Candle shop website"
-                  maxLength={120}
-                  className="mt-1.5 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:outline-none"
-                />
-              </div>
+        {/* Left Column Stack: Composer Card + Separated Quick-Load Examples */}
+        <div className="space-y-5 lg:col-span-8">
+          <div
+            onDragOver={(e) => {
+              if (Array.from(e.dataTransfer.types).includes('Files')) {
+                e.preventDefault();
+                setIsDragOver(true);
+              }
+            }}
+            onDragLeave={() => setIsDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragOver(false);
+              const file = Array.from(e.dataTransfer.files).find((f) =>
+                f.type.startsWith('image/'),
+              );
+              if (file) {
+                void handleImageFile(file);
+              }
+            }}
+            className={`overflow-hidden rounded-xl border bg-[var(--bg-surface)] transition-colors ${
+              isDragOver ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/40' : 'border-[var(--border-hairline)]'
+            }`}
+          >
+            <div className="p-5 sm:p-6">
+              {/* Step 1: Message Composer + Camera / Photo Controls */}
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <label
+                      htmlFor="client-request-input"
+                      className="text-xs font-semibold text-[var(--ink-primary)]"
+                    >
+                      Client message
+                    </label>
+                    {liveXRay && (
+                      <span className="text-xs text-[var(--ink-muted)]">
+                        ·{' '}
+                        <strong className="font-medium text-[var(--ink-secondary)]">
+                          {liveXRay.detectedDomain}
+                        </strong>
+                      </span>
+                    )}
+                  </div>
 
-              <div className="sm:col-span-5">
-                <label
-                  htmlFor="domain-lens-intake"
-                  className="block text-xs font-semibold text-[var(--ink-primary)]"
-                >
-                  Project type
-                </label>
-                <select
-                  id="domain-lens-intake"
-                  value={domainLens}
-                  onChange={(e) => onDomainLensChange(e.target.value as DomainLensOption)}
-                  className="mt-1.5 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 py-2 text-sm text-[var(--ink-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:outline-none"
-                >
-                  {DOMAIN_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt === 'Auto' && liveXRay
-                        ? `Auto (${liveXRay.detectedDomain})`
-                        : opt === 'Auto'
-                          ? 'Auto-detect'
-                          : opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Client Message Textarea */}
-            <div className="mt-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label
-                  htmlFor="client-request-input"
-                  className="text-xs font-semibold text-[var(--ink-primary)]"
-                >
-                  Client message
-                </label>
-                {liveXRay && (
-                  <span className="text-xs text-[var(--ink-muted)]">
-                    Type:{' '}
-                    <strong className="font-medium text-[var(--ink-primary)]">
-                      {liveXRay.detectedDomain}
-                    </strong>
-                  </span>
-                )}
-              </div>
-
-              <textarea
-                id="client-request-input"
-                value={rawText}
-                onChange={(e) => onRawTextChange(e.target.value)}
-                onKeyDown={(e) => {
-                  if (
-                    (e.metaKey || e.ctrlKey) &&
-                    e.key === 'Enter' &&
-                    !isAnalyzing &&
-                    !isEmpty &&
-                    !isTooLong
-                  ) {
-                    e.preventDefault();
-                    onAnalyze('hybrid');
-                  }
-                }}
-                placeholder='Paste the message here — e.g., "Build a modern website quickly" or "make it smooth and quick asf"'
-                rows={5}
-                maxLength={MAX_CHARS + 500}
-                className="mt-1.5 w-full resize-y rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:outline-none"
-              />
-
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
-                <div className="flex items-center gap-3">
-                  <span className="font-mono tabular-nums">
-                    {wordCount} {wordCount === 1 ? 'word' : 'words'} ·{' '}
-                    <span className={isTooLong ? 'font-semibold text-[var(--status-risk)]' : ''}>
-                      {charCount.toLocaleString()} / {MAX_CHARS.toLocaleString()} chars
-                    </span>
-                  </span>
-                  {rawText.length > 0 && (
+                  {/* Camera & Screenshot Capture Actions */}
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        onRawTextChange('');
-                        onBriefTitleChange('');
-                      }}
-                      className="font-medium text-[var(--ink-secondary)] underline decoration-[var(--border-strong)] underline-offset-2 hover:text-[var(--ink-primary)]"
+                      disabled={isReadingImage || isAnalyzing}
+                      onClick={() => setCameraOpen(true)}
+                      data-testid="open-camera-button"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-inset)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)]/60 hover:bg-[var(--bg-surface-hover)] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap shrink-0"
                     >
-                      Clear
+                      <Camera className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                      Take photo
                     </button>
-                  )}
+
+                    <button
+                      type="button"
+                      disabled={isReadingImage || isAnalyzing}
+                      onClick={() => uploadInputRef.current?.click()}
+                      data-testid="upload-screenshot-button"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--ink-primary)] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap shrink-0"
+                    >
+                      <ImageUp className="h-3.5 w-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
+                      Upload screenshot
+                    </button>
+
+                    <input
+                      ref={uploadInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      data-testid="screenshot-file-input"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (file) {
+                          void handleImageFile(file);
+                        }
+                      }}
+                    />
+                  </div>
                 </div>
 
-                <label className="inline-flex items-center gap-2 text-[var(--ink-secondary)] select-none">
-                  <input
-                    type="checkbox"
-                    checked={redactPiiEnabled}
-                    onChange={(e) => onToggleRedactPii(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-[var(--border-strong)] accent-[var(--accent)]"
-                  />
-                  <span className="whitespace-nowrap">Hide emails &amp; phones</span>
-                </label>
-              </div>
-            </div>
+                {/* Captured Photo / OCR Status Bar */}
+                <AnimatePresence>
+                  {photoOcr && (
+                    <motion.div
+                      key="photo-ocr-strip"
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                      data-testid="photo-ocr-strip"
+                      className={`mt-3 flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-xs ${
+                        photoOcr.status === 'error'
+                          ? 'border-[var(--status-risk-border)] bg-[var(--status-risk-bg)] text-[var(--status-risk)]'
+                          : photoOcr.status === 'done'
+                            ? 'border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--ink-primary)]'
+                            : 'border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--ink-primary)]'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        {photoOcr.previewUrl && (
+                          <img
+                            src={photoOcr.previewUrl}
+                            alt="Scanned client message thumbnail"
+                            className="h-10 w-10 shrink-0 rounded-md border border-[var(--border-hairline)] object-cover"
+                          />
+                        )}
+                        <div className="flex min-w-0 items-center gap-2">
+                          {photoOcr.status === 'reading' && (
+                            <Loader2
+                              className="h-3.5 w-3.5 shrink-0 animate-spin text-[var(--accent)]"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {photoOcr.status === 'done' && (
+                            <Check
+                              className="h-3.5 w-3.5 shrink-0 text-[var(--status-ok)]"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {photoOcr.status === 'error' && (
+                            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          )}
+                          <span className="truncate font-medium">{photoOcr.message}</span>
+                        </div>
+                      </div>
 
-            {/* Real-Time Live Preview Strip */}
-            <AnimatePresence>
-              {liveXRay && (
-                <motion.div
-                  key="live-xray-bar"
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                  data-testid="live-xray-bar"
-                  className="mt-4 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-inset)] px-4 py-3 text-xs"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                      <span className="font-medium text-[var(--ink-muted)]">Live preview</span>
-                      <span aria-hidden="true" className="text-[var(--border-strong)]">
-                        ·
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {photoOcr.status !== 'reading' && (
+                          <button
+                            type="button"
+                            onClick={() => setCameraOpen(true)}
+                            className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] whitespace-nowrap"
+                          >
+                            <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                            Retake
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setPhotoOcr(null)}
+                          aria-label="Dismiss photo notice"
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <textarea
+                  id="client-request-input"
+                  value={rawText}
+                  onChange={(e) => onRawTextChange(e.target.value)}
+                  onPaste={(e) => {
+                    const items = Array.from(e.clipboardData?.items ?? []);
+                    const imageItem = items.find((item) => item.type.startsWith('image/'));
+                    if (imageItem) {
+                      const file = imageItem.getAsFile();
+                      if (file) {
+                        e.preventDefault();
+                        void handleImageFile(file);
+                      }
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (
+                      (e.metaKey || e.ctrlKey) &&
+                      e.key === 'Enter' &&
+                      !isAnalyzing &&
+                      !isReadingImage &&
+                      !isEmpty &&
+                      !isTooLong
+                    ) {
+                      e.preventDefault();
+                      onAnalyze('hybrid');
+                    }
+                  }}
+                  placeholder='Paste a WhatsApp, Slack, or email message here — or drop / paste a screenshot (e.g., "Build a modern website quickly")'
+                  rows={6}
+                  maxLength={MAX_CHARS + 500}
+                  className="mt-2.5 w-full resize-y rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3.5 py-3 text-sm leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:outline-none"
+                />
+
+                {/* Compact Utility Footer */}
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono tabular-nums">
+                      {wordCount} {wordCount === 1 ? 'word' : 'words'} ·{' '}
+                      <span className={isTooLong ? 'font-semibold text-[var(--status-risk)]' : ''}>
+                        {charCount.toLocaleString()} / {MAX_CHARS.toLocaleString()} chars
                       </span>
-                      <span
-                        className={`font-mono font-bold tabular-nums ${
-                          liveXRay.grade.letter === 'A' || liveXRay.grade.letter === 'B'
-                            ? 'text-[var(--status-ok)]'
-                            : liveXRay.grade.letter === 'C'
-                              ? 'text-[var(--status-warn)]'
-                              : 'text-[var(--status-risk)]'
-                        }`}
+                    </span>
+                    {(rawText.length > 0 || photoOcr) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onRawTextChange('');
+                          onBriefTitleChange('');
+                          setPhotoOcr(null);
+                        }}
+                        className="font-medium text-[var(--ink-secondary)] underline decoration-[var(--border-strong)] underline-offset-2 hover:text-[var(--ink-primary)]"
                       >
-                        Grade {liveXRay.grade.letter} · {liveXRay.grade.score}% ready
-                      </span>
-                      <span aria-hidden="true" className="text-[var(--border-strong)]">
-                        ·
-                      </span>
-                      <span className="text-[var(--ink-secondary)]">
-                        <strong className="font-mono font-semibold text-[var(--ink-primary)] tabular-nums">
-                          {liveXRay.confirmedCount}/{liveXRay.totalDimensions}
-                        </strong>{' '}
-                        details spotted
+                        Clear
+                      </button>
+                    )}
+                  </div>
+
+                  <label className="inline-flex items-center gap-2 text-[var(--ink-secondary)] select-none">
+                    <input
+                      type="checkbox"
+                      checked={redactPiiEnabled}
+                      onChange={(e) => onToggleRedactPii(e.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-[var(--border-strong)] accent-[var(--accent)]"
+                    />
+                    <span className="whitespace-nowrap">Hide emails &amp; phones</span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Real-Time Live Preview Strip */}
+              <AnimatePresence>
+                {liveXRay && (
+                  <motion.div
+                    key="live-xray-bar"
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                    data-testid="live-xray-bar"
+                    className="mt-4 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-inset)] px-4 py-3 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+                      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                        <span className="font-medium text-[var(--ink-muted)]">Live preview</span>
+                        <span aria-hidden="true" className="text-[var(--border-strong)]">
+                          ·
+                        </span>
+                        <span
+                          className={`font-mono font-bold tabular-nums ${
+                            liveXRay.grade.letter === 'A' || liveXRay.grade.letter === 'B'
+                              ? 'text-[var(--status-ok)]'
+                              : liveXRay.grade.letter === 'C'
+                                ? 'text-[var(--status-warn)]'
+                                : 'text-[var(--status-risk)]'
+                          }`}
+                        >
+                          Grade {liveXRay.grade.letter} · {liveXRay.grade.score}% ready
+                        </span>
+                        <span aria-hidden="true" className="text-[var(--border-strong)]">
+                          ·
+                        </span>
+                        <span className="text-[var(--ink-secondary)]">
+                          <strong className="font-mono font-semibold text-[var(--ink-primary)] tabular-nums">
+                            {liveXRay.confirmedCount}/{liveXRay.totalDimensions}
+                          </strong>{' '}
+                          details spotted
+                        </span>
+                      </div>
+
+                      <span className="text-[11px] font-medium text-[var(--ink-muted)]">
+                        {liveXRay.grade.verdict}
                       </span>
                     </div>
 
-                    <span className="text-[11px] font-medium text-[var(--ink-muted)]">
-                      {liveXRay.grade.verdict}
+                    {liveXRay.vagueTerms.length > 0 && (
+                      <p className="mt-1.5 text-xs text-[var(--ink-secondary)]">
+                        Vague words ({liveXRay.vagueTerms.length}):{' '}
+                        <span className="font-mono font-medium text-[var(--status-warn)]">
+                          {liveXRay.vagueTerms.map((t) => `“${t}”`).join(', ')}
+                        </span>
+                      </p>
+                    )}
+
+                    {liveXRay.tensionCount > 0 && liveXRay.topTensionTitle && (
+                      <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--status-risk)]">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        Unrealistic scope: {liveXRay.topTensionTitle}
+                      </p>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Live PII Detection Notice */}
+              {piiPreview.redactionCount > 0 && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-3.5 py-2.5 text-xs text-[var(--ink-primary)]">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck
+                      className="h-4 w-4 shrink-0 text-[var(--status-ok)]"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      Found{' '}
+                      <strong className="font-mono tabular-nums">{piiPreview.redactionCount}</strong>{' '}
+                      email or phone number{piiPreview.redactionCount === 1 ? '' : 's'}.{' '}
+                      {redactPiiEnabled
+                        ? 'Hidden locally before checking.'
+                        : 'Hide contact info before sending.'}
                     </span>
                   </div>
-
-                  {liveXRay.vagueTerms.length > 0 && (
-                    <p className="mt-1.5 text-xs text-[var(--ink-secondary)]">
-                      Vague words ({liveXRay.vagueTerms.length}):{' '}
-                      <span className="font-mono font-medium text-[var(--status-warn)]">
-                        {liveXRay.vagueTerms.map((t) => `“${t}”`).join(', ')}
-                      </span>
-                    </p>
+                  {!redactPiiEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleRedactPii(true)}
+                      className="font-semibold text-[var(--accent)] underline underline-offset-4 whitespace-nowrap"
+                    >
+                      Hide them
+                    </button>
                   )}
-
-                  {liveXRay.tensionCount > 0 && liveXRay.topTensionTitle && (
-                    <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--status-risk)]">
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      Unrealistic scope: {liveXRay.topTensionTitle}
-                    </p>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Live PII Detection Notice */}
-            {piiPreview.redactionCount > 0 && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-3.5 py-2.5 text-xs text-[var(--ink-primary)]">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck
-                    className="h-4 w-4 shrink-0 text-[var(--status-ok)]"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    Found{' '}
-                    <strong className="font-mono tabular-nums">{piiPreview.redactionCount}</strong>{' '}
-                    email or phone number{piiPreview.redactionCount === 1 ? '' : 's'}.{' '}
-                    {redactPiiEnabled
-                      ? 'Hidden locally before checking.'
-                      : 'Hide contact info before sending.'}
-                  </span>
                 </div>
-                {!redactPiiEnabled && (
-                  <button
-                    type="button"
-                    onClick={() => onToggleRedactPii(true)}
-                    className="font-semibold text-[var(--accent)] underline underline-offset-4 whitespace-nowrap"
+              )}
+
+              {/* Step 2: Optional Project Details Row */}
+              <div className="mt-5 grid grid-cols-1 gap-4 border-t border-[var(--border-hairline)] pt-5 sm:grid-cols-12">
+                <div className="sm:col-span-7">
+                  <label
+                    htmlFor="brief-intake-title"
+                    className="block text-xs font-semibold text-[var(--ink-primary)]"
                   >
-                    Hide them
-                  </button>
-                )}
+                    Project name{' '}
+                    <span className="font-normal text-[var(--ink-muted)]">(optional)</span>
+                  </label>
+                  <input
+                    id="brief-intake-title"
+                    type="text"
+                    value={briefTitle}
+                    onChange={(e) => onBriefTitleChange(e.target.value)}
+                    placeholder="e.g., Candle shop website"
+                    maxLength={120}
+                    className="mt-1.5 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:outline-none"
+                  />
+                </div>
+
+                <div className="sm:col-span-5">
+                  <label
+                    htmlFor="domain-lens-intake"
+                    className="block text-xs font-semibold text-[var(--ink-primary)]"
+                  >
+                    Project type
+                  </label>
+                  <select
+                    id="domain-lens-intake"
+                    value={domainLens}
+                    onChange={(e) => onDomainLensChange(e.target.value as DomainLensOption)}
+                    className="mt-1.5 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 py-2 text-sm text-[var(--ink-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:outline-none"
+                  >
+                    {DOMAIN_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt === 'Auto' && liveXRay
+                          ? `Auto (${liveXRay.detectedDomain})`
+                          : opt === 'Auto'
+                            ? 'Auto-detect'
+                            : opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            )}
 
-            {/* Action Buttons */}
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-5">
-              <button
-                type="button"
-                disabled={isAnalyzing || isEmpty || isTooLong}
-                onClick={() => onAnalyze('offline_ml')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-surface-hover)] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap shrink-0"
-              >
-                <Zap className="h-3.5 w-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
-                Instant check
-              </button>
-
-              <div className="flex items-center gap-2.5">
-                <span className="hidden font-mono text-[11px] text-[var(--ink-muted)] sm:inline">
-                  ⌘/Ctrl + Enter
-                </span>
+              {/* Step 3: Action Footer */}
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-5">
                 <button
                   type="button"
-                  disabled={isAnalyzing || isEmpty || isTooLong}
-                  onClick={() => onAnalyze('hybrid')}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4.5 py-2 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap shrink-0"
+                  disabled={isAnalyzing || isReadingImage || isEmpty || isTooLong}
+                  onClick={() => onAnalyze('offline_ml')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-surface-hover)] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap shrink-0"
                 >
-                  {isAnalyzing ? analysisStageLabel : 'Check with AI'}
-                  {!isAnalyzing && <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
+                  <Zap className="h-3.5 w-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
+                  Instant check
                 </button>
-              </div>
-            </div>
 
-            {/* Honest Error Banner */}
-            {errorMessage && (
-              <div
-                role="alert"
-                className="mt-4 flex flex-col gap-3 rounded-lg border border-[var(--status-risk-border)] bg-[var(--status-risk-bg)] px-4 py-3 text-xs text-[var(--status-risk)] sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex items-start gap-2">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{errorMessage}</span>
-                </div>
-                {canFallbackOffline && (
+                <div className="flex items-center gap-2.5">
+                  <span className="hidden font-mono text-[11px] text-[var(--ink-muted)] sm:inline">
+                    ⌘/Ctrl + Enter
+                  </span>
                   <button
                     type="button"
-                    onClick={() => onAnalyze('offline_ml')}
-                    className="rounded-lg border border-[var(--status-risk-border)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--status-risk)] hover:bg-[var(--bg-surface-hover)] whitespace-nowrap shrink-0"
+                    disabled={isAnalyzing || isReadingImage || isEmpty || isTooLong}
+                    onClick={() => onAnalyze('hybrid')}
+                    className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4.5 py-2 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap shrink-0"
                   >
-                    Run instant check instead
+                    {isAnalyzing ? analysisStageLabel : 'Check with AI'}
+                    {!isAnalyzing && <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
                   </button>
-                )}
+                </div>
               </div>
-            )}
+
+              {/* Honest Error Banner */}
+              {errorMessage && (
+                <div
+                  role="alert"
+                  className="mt-4 flex flex-col gap-3 rounded-lg border border-[var(--status-risk-border)] bg-[var(--status-risk-bg)] px-4 py-3 text-xs text-[var(--status-risk)] sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{errorMessage}</span>
+                  </div>
+                  {canFallbackOffline && (
+                    <button
+                      type="button"
+                      onClick={() => onAnalyze('offline_ml')}
+                      className="rounded-lg border border-[var(--status-risk-border)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--status-risk)] hover:bg-[var(--bg-surface-hover)] whitespace-nowrap shrink-0"
+                    >
+                      Run instant check instead
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Hairline-Divided Sample Selector */}
-          <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-inset)] px-5 py-4 sm:px-6">
-            <h2 className="text-xs font-semibold text-[var(--ink-primary)]">Or pick an example</h2>
+          {/* Separated Sibling Section: Quick-Load Example Messages */}
+          <div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 px-0.5">
+              <h2 className="font-display text-xs font-bold text-[var(--ink-primary)]">
+                Or load an example message
+              </h2>
+              <p className="text-[11px] text-[var(--ink-muted)]">
+                Click any scenario to fill the composer
+              </p>
+            </div>
 
-            <div className="mt-3 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--border-hairline)] sm:grid-cols-2">
+            <div className="mt-2.5 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--border-hairline)] sm:grid-cols-2">
               {BUILT_IN_SAMPLES.map((sample) => {
                 const isSelected = rawText.trim() === sample.text.trim();
                 const isGoodGrade =
@@ -356,6 +622,7 @@ export function IntakePanel({
                     onClick={() => {
                       onRawTextChange(sample.text);
                       onBriefTitleChange(sample.label);
+                      setPhotoOcr(null);
                       if (sample.id === 'landing-redesign') {
                         onToggleRedactPii(true);
                       }
@@ -381,10 +648,10 @@ export function IntakePanel({
                         {sample.tag}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs font-semibold text-[var(--ink-primary)] group-hover:text-[var(--accent)]">
+                    <p className="mt-1 text-xs font-semibold text-[var(--ink-primary)] group-hover:text-[var(--accent)]">
                       {sample.label}
                     </p>
-                    <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
+                    <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--ink-secondary)]">
                       &ldquo;{sample.text}&rdquo;
                     </p>
                   </button>
@@ -394,7 +661,7 @@ export function IntakePanel({
           </div>
         </div>
 
-        {/* Calm Right Reference Sidebar */}
+        {/* Right Calm Reference Sidebar */}
         <aside
           aria-label="What we check"
           className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 lg:col-span-4"
@@ -425,6 +692,18 @@ export function IntakePanel({
           </div>
         </aside>
       </div>
+
+      {/* Live Camera Capture Modal */}
+      <CameraCaptureModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCaptureDataUrl={(dataUrl) => {
+          void extractTextFromDataUrl(dataUrl);
+        }}
+        onFallbackFileSelected={(file) => {
+          void handleImageFile(file);
+        }}
+      />
     </section>
   );
 }

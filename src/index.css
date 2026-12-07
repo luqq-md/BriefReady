@@ -64,26 +64,26 @@
 }
 
 html.dark {
-  /* Dark Mode — Deep Graphite Charcoal Studio (matches user-approved dark look) */
-  --bg-canvas: #14161a;
-  --bg-surface: #1c1e23;
-  --bg-surface-hover: #24272d;
-  --bg-inset: #121418;
-  --bg-shell: #11151c;
-  --bg-shell-translucent: rgba(17, 21, 28, 0.82);
-  --bg-shell-hover: #1b222e;
+  /* Dark Mode — Serene Midnight Velvet & Quiet Twilight Slate */
+  --bg-canvas: #101217;
+  --bg-surface: #171a20;
+  --bg-surface-hover: #1f232b;
+  --bg-inset: #111419;
+  --bg-shell: #0f1218;
+  --bg-shell-translucent: rgba(15, 18, 24, 0.8);
+  --bg-shell-hover: #1a202b;
 
-  /* Calm Dark Backdrop — Quiet Midnight Graphite & Soft Fjord-Teal Wash */
-  --backdrop-base: linear-gradient(168deg, #12151c 0%, #15171c 48%, #121619 100%);
-  --backdrop-wash-1: radial-gradient(circle at 32% 32%, rgba(56, 122, 232, 0.16), rgba(37, 99, 235, 0.05) 50%, transparent 74%);
-  --backdrop-wash-2: radial-gradient(circle at 65% 34%, rgba(20, 158, 146, 0.13), rgba(15, 118, 110, 0.04) 50%, transparent 74%);
-  --backdrop-wash-3: radial-gradient(circle at 50% 65%, rgba(120, 145, 190, 0.08), rgba(71, 85, 105, 0.03) 48%, transparent 74%);
-  --backdrop-contour-ink: rgba(186, 212, 244, 0.085);
-  --backdrop-grain-opacity: 0.032;
+  /* Calm Dark Backdrop — Velvety Twilight Indigo-Slate & Quiet Sage Mist */
+  --backdrop-base: linear-gradient(172deg, #0e1117 0%, #12151c 46%, #101419 100%);
+  --backdrop-wash-1: radial-gradient(ellipse 68% 58% at 24% 18%, rgba(78, 114, 186, 0.14), rgba(52, 82, 146, 0.05) 54%, transparent 78%);
+  --backdrop-wash-2: radial-gradient(ellipse 64% 56% at 78% 22%, rgba(44, 134, 132, 0.11), rgba(32, 98, 102, 0.04) 52%, transparent 78%);
+  --backdrop-wash-3: radial-gradient(ellipse 75% 52% at 50% 88%, rgba(110, 126, 162, 0.085), rgba(64, 78, 108, 0.03) 50%, transparent 78%);
+  --backdrop-contour-ink: rgba(176, 198, 228, 0.065);
+  --backdrop-grain-opacity: 0.026;
 
-  --border-hairline: #2a2e36;
-  --border-strong: #3b404b;
-  --border-shell: #212936;
+  --border-hairline: #252932;
+  --border-strong: #353b47;
+  --border-shell: #1e2430;
 
   --ink-primary: #eceef2;
   --ink-secondary: #a1a8b5;

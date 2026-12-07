@@ -534,3 +534,28 @@ test('Live request summary lists solved items, updates assembled request text, a
   assert.ok(exportedMd.includes('## Clarified Terms'));
   assert.ok(exportedMd.includes('Clean Swiss typography with slate-blue theme'));
 });
+
+test('Image OCR payload validator allows JPEG/PNG/WebP and blocks SVG or oversized payloads', async () => {
+  const { validateImageDataUrl } = await import('./imageValidation');
+  const tinyPngBase64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+  const valid = validateImageDataUrl(`data:image/png;base64,${tinyPngBase64}`);
+  assert.equal(valid.ok, true);
+  if (valid.ok) {
+    assert.equal(valid.value.mimeType, 'image/png');
+    assert.ok(valid.value.approxBytes > 0);
+  }
+
+  const svgAttempt = validateImageDataUrl(
+    'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg==',
+  );
+  assert.equal(svgAttempt.ok, false);
+
+  const oversized = validateImageDataUrl(`data:image/jpeg;base64,${'A'.repeat(6_500_000)}`);
+  assert.equal(oversized.ok, false);
+
+  const empty = validateImageDataUrl('');
+  assert.equal(empty.ok, false);
+});
+

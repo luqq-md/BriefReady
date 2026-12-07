@@ -38,29 +38,37 @@ export function CalmBackdrop() {
             <stop offset="78%" stopColor="currentColor" stopOpacity="0.6" />
             <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
           </linearGradient>
+          <linearGradient id="calm-horizon-veil" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="currentColor" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+          </linearGradient>
         </defs>
 
         <path
+          d="M-120 620 C 260 540, 620 715, 1020 615 C 1265 554, 1410 605, 1560 578 L 1560 920 L -120 920 Z"
+          fill="url(#calm-horizon-veil)"
+        />
+        <path
           d="M-120 215 C 240 130, 560 300, 960 205 C 1220 142, 1380 185, 1560 155"
           stroke="url(#calm-wave-stroke-a)"
-          strokeWidth="1.25"
+          strokeWidth="1.15"
         />
         <path
           d="M-100 258 C 280 175, 595 342, 995 245 C 1245 184, 1395 225, 1560 198"
           stroke="url(#calm-wave-stroke-b)"
-          strokeWidth="1"
-          opacity="0.72"
+          strokeWidth="0.9"
+          opacity="0.65"
         />
         <path
           d="M-120 620 C 260 540, 620 715, 1020 615 C 1265 554, 1410 605, 1560 578"
           stroke="url(#calm-wave-stroke-b)"
-          strokeWidth="1.15"
+          strokeWidth="1.05"
         />
         <path
           d="M-120 668 C 290 592, 650 758, 1060 662 C 1290 608, 1420 652, 1560 630"
           stroke="url(#calm-wave-stroke-a)"
-          strokeWidth="0.9"
-          opacity="0.6"
+          strokeWidth="0.85"
+          opacity="0.55"
         />
       </svg>
 
