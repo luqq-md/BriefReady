@@ -1,4 +1,4 @@
-import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { MotionConfig, motion } from 'motion/react';
 import { ApiPlaygroundView } from './components/ApiPlaygroundView';
 import { AppHeader } from './components/AppHeader';
 import { BulkCheckView } from './components/BulkCheckView';
@@ -14,7 +14,7 @@ import { ScrollToTopButton } from './components/ScrollProgressBar';
 import { useBriefWorkspace } from './hooks/useBriefWorkspace';
 
 const PAGE_TRANSITION = {
-  duration: 0.16,
+  duration: 0.14,
   ease: [0.22, 1, 0.36, 1] as const,
 };
 
@@ -24,6 +24,12 @@ export function App() {
 
   // Safeguard: never render an empty main area if activeDraft was deleted while on 'review'
   const effectivePage = ws.page === 'review' && !ws.activeDraft ? 'reviews' : ws.page;
+  const pageMotionKey =
+    effectivePage === 'review' && ws.activeDraft
+      ? `page-review-${ws.activeDraft.id}`
+      : effectivePage === 'insights' || effectivePage === 'results'
+        ? 'page-insights'
+        : `page-${effectivePage}`;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -39,181 +45,120 @@ export function App() {
         />
 
         <main className="relative z-10 flex-1">
-          <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={pageMotionKey}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={PAGE_TRANSITION}
+          >
             {effectivePage === 'reviews' && (
-              <motion.div
-                key="page-reviews"
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={PAGE_TRANSITION}
-              >
-                <ReviewsHomeView
-                  drafts={ws.drafts}
-                  scopeKit={ws.scopeKit}
-                  activeRulesCount={activeRulesCount}
-                  externalHeroPreset={ws.heroPresetTrigger}
-                  onOpenCommandPalette={() => ws.setCommandPaletteOpen(true)}
-                  onOpenBulkCheck={() => ws.navigate('bulk')}
-                  onOpenScopeKit={() => ws.navigate('kit')}
-                  onOpenApiPlayground={() => ws.navigate('api')}
-                  onOpenHowItWorks={() => ws.navigate('how')}
-                  onOpenSampleReview={ws.handleOpenSampleReview}
-                  onOpenDraft={ws.handleOpenDraft}
-                  onDeleteDraft={ws.handleDeleteDraft}
-                  onClearAllData={ws.handleClearAllData}
-                  onStartNewReview={ws.handleStartNewReview}
-                />
-              </motion.div>
+              <ReviewsHomeView
+                drafts={ws.drafts}
+                scopeKit={ws.scopeKit}
+                activeRulesCount={activeRulesCount}
+                externalHeroPreset={ws.heroPresetTrigger}
+                onOpenCommandPalette={() => ws.setCommandPaletteOpen(true)}
+                onOpenBulkCheck={() => ws.navigate('bulk')}
+                onOpenScopeKit={() => ws.navigate('kit')}
+                onOpenApiPlayground={() => ws.navigate('api')}
+                onOpenHowItWorks={() => ws.navigate('how')}
+                onOpenSampleReview={ws.handleOpenSampleReview}
+                onOpenDraft={ws.handleOpenDraft}
+                onDeleteDraft={ws.handleDeleteDraft}
+                onClearAllData={ws.handleClearAllData}
+                onStartNewReview={ws.handleStartNewReview}
+              />
             )}
 
             {effectivePage === 'new' && (
-              <motion.div
-                key="page-new"
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={PAGE_TRANSITION}
-              >
-                <IntakePanel
-                  briefTitle={ws.titleInput}
-                  onBriefTitleChange={ws.setTitleInput}
-                  rawText={ws.inputText}
-                  onRawTextChange={(text) => {
-                    ws.setInputText(text);
-                    if (ws.errorMessage) ws.setErrorMessage(null);
-                  }}
-                  domainLens={ws.domainLens}
-                  onDomainLensChange={ws.setDomainLens}
-                  redactPiiEnabled={ws.redactPiiEnabled}
-                  onToggleRedactPii={ws.setRedactPiiEnabled}
-                  onAnalyze={ws.handleAnalyze}
-                  isAnalyzing={ws.isAnalyzing}
-                  analysisStageLabel="Checking brief…"
-                  errorMessage={ws.errorMessage}
-                  canFallbackOffline={true}
-                />
-              </motion.div>
+              <IntakePanel
+                briefTitle={ws.titleInput}
+                onBriefTitleChange={ws.setTitleInput}
+                rawText={ws.inputText}
+                onRawTextChange={(text) => {
+                  ws.setInputText(text);
+                  if (ws.errorMessage) ws.setErrorMessage(null);
+                }}
+                domainLens={ws.domainLens}
+                onDomainLensChange={ws.setDomainLens}
+                redactPiiEnabled={ws.redactPiiEnabled}
+                onToggleRedactPii={ws.setRedactPiiEnabled}
+                onAnalyze={ws.handleAnalyze}
+                isAnalyzing={ws.isAnalyzing}
+                analysisStageLabel="Checking brief…"
+                errorMessage={ws.errorMessage}
+                canFallbackOffline={true}
+              />
             )}
 
             {effectivePage === 'review' && ws.activeDraft && (
-              <motion.div
-                key={`page-review-${ws.activeDraft.id}`}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={PAGE_TRANSITION}
-              >
-                <ReviewWorkspace
-                  key={ws.activeDraft.id}
-                  activeDraft={ws.activeDraft}
-                  activeAuditId={ws.activeAuditId}
-                  onSelectAuditId={ws.setActiveAuditId}
-                  focusedDimension={ws.focusedDimension}
-                  onFocusDimension={ws.setFocusedDimension}
-                  isAnalyzing={ws.isAnalyzing}
-                  isReconcilingReply={ws.isReconcilingReply}
-                  replyNotice={ws.replyNotice}
-                  onDismissReplyNotice={() => ws.setReplyNotice(null)}
-                  lastSolveEvent={ws.lastSolveEvent}
-                  onDismissSolveEvent={() => ws.setLastSolveEvent(null)}
-                  autoOpenReplyDrawerNonce={ws.autoOpenReplyDrawerNonce}
-                  onBackToReviews={() => ws.navigate('reviews')}
-                  onUpdateTitle={ws.handleUpdateTitle}
-                  onDomainLensChange={ws.handleDomainLensChange}
-                  onReanalyzeRequest={ws.handleReanalyzeRequest}
-                  onReconcileReply={ws.handleReconcileReply}
-                  onUpdateBriefField={ws.handleUpdateBriefField}
-                  onResolveVagueItem={ws.handleResolveVagueItem}
-                  onResolveTension={ws.handleResolveTension}
-                  onToggleQuestion={ws.handleToggleQuestion}
-                  onSetAllQuestionsIncluded={ws.handleSetAllQuestionsIncluded}
-                  onUpdateQuestionText={ws.handleUpdateQuestionText}
-                  onAddQuestion={ws.handleAddQuestion}
-                  onDeleteQuestion={ws.handleDeleteQuestion}
-                  onToggleDeliverable={ws.handleToggleDeliverable}
-                  onUpdateDeliverableText={ws.handleUpdateDeliverableText}
-                  onAddDeliverable={ws.handleAddDeliverable}
-                  onDeleteDeliverable={ws.handleDeleteDeliverable}
-                />
-              </motion.div>
+              <ReviewWorkspace
+                key={ws.activeDraft.id}
+                activeDraft={ws.activeDraft}
+                activeAuditId={ws.activeAuditId}
+                onSelectAuditId={ws.setActiveAuditId}
+                focusedDimension={ws.focusedDimension}
+                onFocusDimension={ws.setFocusedDimension}
+                isAnalyzing={ws.isAnalyzing}
+                isReconcilingReply={ws.isReconcilingReply}
+                replyNotice={ws.replyNotice}
+                onDismissReplyNotice={() => ws.setReplyNotice(null)}
+                lastSolveEvent={ws.lastSolveEvent}
+                onDismissSolveEvent={() => ws.setLastSolveEvent(null)}
+                autoOpenReplyDrawerNonce={ws.autoOpenReplyDrawerNonce}
+                onBackToReviews={() => ws.navigate('reviews')}
+                onUpdateTitle={ws.handleUpdateTitle}
+                onDomainLensChange={ws.handleDomainLensChange}
+                onReanalyzeRequest={ws.handleReanalyzeRequest}
+                onReconcileReply={ws.handleReconcileReply}
+                onUpdateBriefField={ws.handleUpdateBriefField}
+                onResolveVagueItem={ws.handleResolveVagueItem}
+                onResolveTension={ws.handleResolveTension}
+                onToggleQuestion={ws.handleToggleQuestion}
+                onSetAllQuestionsIncluded={ws.handleSetAllQuestionsIncluded}
+                onUpdateQuestionText={ws.handleUpdateQuestionText}
+                onAddQuestion={ws.handleAddQuestion}
+                onDeleteQuestion={ws.handleDeleteQuestion}
+                onToggleDeliverable={ws.handleToggleDeliverable}
+                onUpdateDeliverableText={ws.handleUpdateDeliverableText}
+                onAddDeliverable={ws.handleAddDeliverable}
+                onDeleteDeliverable={ws.handleDeleteDeliverable}
+              />
             )}
 
             {effectivePage === 'bulk' && (
-              <motion.div
-                key="page-bulk"
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={PAGE_TRANSITION}
-              >
-                <BulkCheckView
-                  scopeKit={ws.scopeKit}
-                  onOpenReview={(analysis) => ws.handleOpenSampleReview(analysis)}
-                />
-              </motion.div>
+              <BulkCheckView
+                scopeKit={ws.scopeKit}
+                onOpenReview={(analysis) => ws.handleOpenSampleReview(analysis)}
+              />
             )}
 
             {effectivePage === 'kit' && (
-              <motion.div
-                key="page-kit"
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={PAGE_TRANSITION}
-              >
-                <ScopeKitView scopeKit={ws.scopeKit} onUpdateScopeKit={ws.setScopeKit} />
-              </motion.div>
+              <ScopeKitView scopeKit={ws.scopeKit} onUpdateScopeKit={ws.setScopeKit} />
             )}
 
             {(effectivePage === 'insights' || effectivePage === 'results') && (
-              <motion.div
-                key="page-insights"
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={PAGE_TRANSITION}
-              >
-                <InsightsView
-                  drafts={ws.drafts}
-                  initialSubView={effectivePage === 'results' ? 'benchmark' : 'patterns'}
-                  onSubViewChange={(next) =>
-                    ws.navigate(next === 'benchmark' ? 'results' : 'insights')
-                  }
-                  onOpenDraft={ws.handleOpenDraft}
-                  onOpenSample={(analysis) => ws.handleOpenSampleReview(analysis)}
-                  onLoadCaseIntoNewReview={ws.handleLoadTextIntoNewReview}
-                />
-              </motion.div>
+              <InsightsView
+                drafts={ws.drafts}
+                initialSubView={effectivePage === 'results' ? 'benchmark' : 'patterns'}
+                onSubViewChange={(next) =>
+                  ws.navigate(next === 'benchmark' ? 'results' : 'insights')
+                }
+                onOpenDraft={ws.handleOpenDraft}
+                onOpenSample={(analysis) => ws.handleOpenSampleReview(analysis)}
+                onLoadCaseIntoNewReview={ws.handleLoadTextIntoNewReview}
+              />
             )}
 
-            {effectivePage === 'api' && (
-              <motion.div
-                key="page-api"
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={PAGE_TRANSITION}
-              >
-                <ApiPlaygroundView />
-              </motion.div>
-            )}
+            {effectivePage === 'api' && <ApiPlaygroundView />}
 
             {effectivePage === 'how' && (
-              <motion.div
-                key="page-how"
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={PAGE_TRANSITION}
-              >
-                <HowItWorksView
-                  onStartNewReview={() => ws.handleStartNewReview()}
-                  onOpenMeasuredResults={() => ws.navigate('results')}
-                />
-              </motion.div>
+              <HowItWorksView
+                onStartNewReview={() => ws.handleStartNewReview()}
+                onOpenMeasuredResults={() => ws.navigate('results')}
+              />
             )}
-          </AnimatePresence>
+          </motion.div>
         </main>
 
         <footer className="relative z-10 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 backdrop-blur-md no-print">

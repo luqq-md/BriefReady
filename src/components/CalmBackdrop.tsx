@@ -1,143 +1,156 @@
-import { useEffect, useRef } from 'react';
-
 /**
- * Immersive, calm atmospheric background layer for both Dark and Bright modes.
- * Uses GPU-composited twilight aurora veils, softly gliding silk-water contour ribbons,
- * damped pointer-responsive ambient depth, and ultra-fine anti-banding grain.
+ * Professional, calm, abstract architectural background for Dark and Bright modes.
+ * Zero cursor tracking — relies purely on layered matte atmospheric washes,
+ * refined abstract geometric light planes and compass arcs, and fine anti-banding grain.
  */
 export function CalmBackdrop() {
-  const pointerMistRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const el = pointerMistRef.current;
-    if (!el || typeof window === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!window.matchMedia('(pointer: fine)').matches) return;
-
-    let targetX = window.innerWidth * 0.5;
-    let targetY = window.innerHeight * 0.36;
-    let currentX = targetX;
-    let currentY = targetY;
-    let rafId = 0;
-
-    const tick = () => {
-      currentX += (targetX - currentX) * 0.045;
-      currentY += (targetY - currentY) * 0.045;
-      el.style.transform = `translate3d(${currentX.toFixed(1)}px, ${currentY.toFixed(1)}px, 0) translate(-50%, -50%)`;
-
-      if (Math.abs(targetX - currentX) > 0.35 || Math.abs(targetY - currentY) > 0.35) {
-        rafId = window.requestAnimationFrame(tick);
-      } else {
-        rafId = 0;
-      }
-    };
-
-    const schedule = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(tick);
-      }
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      targetX = e.clientX;
-      targetY = e.clientY;
-      schedule();
-    };
-
-    el.style.transform = `translate3d(${currentX.toFixed(1)}px, ${currentY.toFixed(1)}px, 0) translate(-50%, -50%)`;
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    return () => {
-      window.removeEventListener('pointermove', onPointerMove);
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, []);
-
   return (
     <div
       aria-hidden="true"
+      data-testid="calm-backdrop"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none no-print"
     >
-      {/* Deep directional atmospheric base */}
+      {/* Matte directional studio canvas base */}
       <div className="calm-bg-base absolute inset-0 transition-opacity duration-500" />
 
-      {/* Slow-breathing multi-layered aurora mist washes (compositor-only transform) */}
-      <div className="calm-wash-primary absolute -top-[22%] -left-[14%] h-[76vh] w-[72vw] rounded-full blur-3xl" />
-      <div className="calm-wash-secondary absolute -top-[16%] -right-[12%] h-[72vh] w-[66vw] rounded-full blur-3xl" />
-      <div className="calm-wash-horizon absolute -bottom-[26%] left-[12%] h-[62vh] w-[76vw] rounded-full blur-3xl" />
+      {/* Quiet low-chroma atmospheric light fields (subtle ambient breathing, zero cursor tracking) */}
+      <div className="calm-wash-primary absolute -top-[20%] -left-[12%] h-[74vh] w-[68vw] rounded-full blur-3xl" />
+      <div className="calm-wash-secondary absolute -top-[14%] -right-[14%] h-[68vh] w-[62vw] rounded-full blur-3xl" />
+      <div className="calm-wash-horizon absolute -bottom-[26%] left-[16%] h-[58vh] w-[70vw] rounded-full blur-3xl" />
 
-      {/* Ultra-soft damped pointer ambient depth halo */}
-      <div
-        ref={pointerMistRef}
-        className="calm-pointer-mist absolute top-0 left-0 h-[560px] w-[560px] rounded-full blur-3xl"
-      />
-
-      {/* Smoothly gliding silk-water topographic horizon ribbons */}
+      {/* Professional abstract architectural geometry — sweeping arcs, translucent glass planes & fine contours */}
       <svg
-        className="calm-contours calm-contours-drift absolute -inset-x-[4%] inset-y-0 h-full w-[108%]"
+        className="calm-abstract-art absolute inset-0 h-full w-full"
         viewBox="0 0 1440 900"
         preserveAspectRatio="xMidYMid slice"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          <linearGradient id="calm-wave-stroke-a" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="currentColor" stopOpacity="0" />
-            <stop offset="20%" stopColor="currentColor" stopOpacity="0.72" />
-            <stop offset="72%" stopColor="currentColor" stopOpacity="0.48" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+          {/* Soft architectural glass plane gradients */}
+          <linearGradient id="abstract-plane-ne" x1="100%" y1="0%" x2="35%" y2="75%">
+            <stop offset="0%" stopColor="var(--backdrop-plane-ink)" stopOpacity="0.9" />
+            <stop offset="55%" stopColor="var(--backdrop-plane-ink)" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="var(--backdrop-plane-ink)" stopOpacity="0" />
           </linearGradient>
-          <linearGradient id="calm-wave-stroke-b" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="currentColor" stopOpacity="0" />
-            <stop offset="28%" stopColor="currentColor" stopOpacity="0.46" />
-            <stop offset="78%" stopColor="currentColor" stopOpacity="0.68" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+
+          <linearGradient id="abstract-plane-sw" x1="0%" y1="100%" x2="62%" y2="30%">
+            <stop offset="0%" stopColor="var(--backdrop-plane-ink)" stopOpacity="0.82" />
+            <stop offset="52%" stopColor="var(--backdrop-plane-ink)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="var(--backdrop-plane-ink)" stopOpacity="0" />
           </linearGradient>
-          <linearGradient id="calm-horizon-veil" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="currentColor" stopOpacity="0.24" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+
+          <linearGradient id="abstract-ribbon-fill" x1="15%" y1="0%" x2="88%" y2="100%">
+            <stop offset="0%" stopColor="var(--backdrop-plane-ink)" stopOpacity="0" />
+            <stop offset="48%" stopColor="var(--backdrop-plane-ink)" stopOpacity="0.48" />
+            <stop offset="100%" stopColor="var(--backdrop-plane-ink)" stopOpacity="0" />
           </linearGradient>
-          <linearGradient id="calm-upper-veil" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="currentColor" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+
+          {/* Hairline abstract stroke fade gradients */}
+          <linearGradient id="abstract-arc-fade-a" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="var(--backdrop-contour-ink)" stopOpacity="0" />
+            <stop offset="30%" stopColor="var(--backdrop-contour-ink)" stopOpacity="0.92" />
+            <stop offset="76%" stopColor="var(--backdrop-contour-ink)" stopOpacity="0.52" />
+            <stop offset="100%" stopColor="var(--backdrop-contour-ink)" stopOpacity="0" />
+          </linearGradient>
+
+          <linearGradient id="abstract-arc-fade-b" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="var(--backdrop-contour-ink)" stopOpacity="0" />
+            <stop offset="28%" stopColor="var(--backdrop-contour-ink)" stopOpacity="0.72" />
+            <stop offset="72%" stopColor="var(--backdrop-contour-ink)" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="var(--backdrop-contour-ink)" stopOpacity="0" />
+          </linearGradient>
+
+          <linearGradient id="abstract-diagonal-fade" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="var(--backdrop-contour-ink)" stopOpacity="0" />
+            <stop offset="42%" stopColor="var(--backdrop-contour-ink)" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="var(--backdrop-contour-ink)" stopOpacity="0" />
           </linearGradient>
         </defs>
 
-        {/* Upper twilight atmospheric ribbon */}
+        {/* Upper-right translucent architectural fold plane */}
         <path
-          d="M-140 215 C 240 125, 570 305, 965 202 C 1220 136, 1390 184, 1580 152 L 1580 0 L -140 0 Z"
-          fill="url(#calm-upper-veil)"
-        />
-        <path
-          d="M-140 215 C 240 125, 570 305, 965 202 C 1220 136, 1390 184, 1580 152"
-          stroke="url(#calm-wave-stroke-a)"
-          strokeWidth="1.2"
-        />
-        <path
-          d="M-120 264 C 280 176, 600 348, 1000 248 C 1250 185, 1400 228, 1580 198"
-          stroke="url(#calm-wave-stroke-b)"
-          strokeWidth="0.9"
-          opacity="0.68"
+          d="M 880 -60 L 1520 -60 L 1520 560 C 1275 430, 1085 245, 880 -60 Z"
+          fill="url(#abstract-plane-ne)"
         />
 
-        {/* Lower calm-ocean horizon contour veil */}
+        {/* Lower-left calm sculptural plane */}
         <path
-          d="M-140 618 C 250 536, 625 718, 1025 612 C 1270 548, 1415 604, 1580 574 L 1580 920 L -140 920 Z"
-          fill="url(#calm-horizon-veil)"
+          d="M -80 410 C 195 510, 420 675, 650 960 L -80 960 Z"
+          fill="url(#abstract-plane-sw)"
         />
+
+        {/* Quiet abstract sweeping veil bridging top-left to lower-right */}
         <path
-          d="M-140 618 C 250 536, 625 718, 1025 612 C 1270 548, 1415 604, 1580 574"
-          stroke="url(#calm-wave-stroke-b)"
-          strokeWidth="1.15"
+          d="M -120 190 C 310 95, 760 455, 1560 280 L 1560 420 C 770 570, 320 225, -120 315 Z"
+          fill="url(#abstract-ribbon-fill)"
         />
-        <path
-          d="M-140 672 C 290 594, 655 762, 1065 660 C 1295 604, 1425 650, 1580 628"
-          stroke="url(#calm-wave-stroke-a)"
+
+        {/* Large serene compass arcs anchored off-canvas (top-right family) */}
+        <circle
+          cx="1340"
+          cy="110"
+          r="460"
+          stroke="url(#abstract-arc-fade-b)"
+          strokeWidth="1.05"
+        />
+        <circle
+          cx="1340"
+          cy="110"
+          r="640"
+          stroke="url(#abstract-arc-fade-a)"
+          strokeWidth="0.85"
+          opacity="0.72"
+        />
+
+        {/* Counter-balancing wide arc anchored off-canvas (bottom-left family) */}
+        <circle
+          cx="110"
+          cy="860"
+          r="520"
+          stroke="url(#abstract-arc-fade-a)"
+          strokeWidth="1"
+          opacity="0.82"
+        />
+        <circle
+          cx="110"
+          cy="860"
+          r="700"
+          stroke="url(#abstract-arc-fade-b)"
+          strokeWidth="0.8"
+          opacity="0.52"
+        />
+
+        {/* Crisp architectural diagonal sightlines */}
+        <line
+          x1="240"
+          y1="940"
+          x2="1180"
+          y2="-40"
+          stroke="url(#abstract-diagonal-fade)"
           strokeWidth="0.85"
           opacity="0.58"
         />
+        <line
+          x1="560"
+          y1="940"
+          x2="1460"
+          y2="40"
+          stroke="url(#abstract-diagonal-fade)"
+          strokeWidth="0.75"
+          opacity="0.4"
+        />
+
+        {/* Whisper-soft sweeping abstract spline */}
+        <path
+          d="M -80 650 C 360 560, 810 735, 1520 580"
+          stroke="url(#abstract-arc-fade-a)"
+          strokeWidth="0.95"
+          opacity="0.7"
+        />
       </svg>
 
-      {/* Ultra-fine organic film/paper grain to keep deep gradients silky without banding */}
+      {/* Ultra-fine matte film grain to eliminate gradient banding on dark surfaces */}
       <svg
         className="calm-grain absolute inset-0 h-full w-full"
         xmlns="http://www.w3.org/2000/svg"
@@ -145,7 +158,7 @@ export function CalmBackdrop() {
         <filter id="calm-paper-noise">
           <feTurbulence
             type="fractalNoise"
-            baseFrequency="0.78"
+            baseFrequency="0.76"
             numOctaves="2"
             stitchTiles="stitch"
           />

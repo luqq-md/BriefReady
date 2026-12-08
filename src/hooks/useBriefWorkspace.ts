@@ -212,6 +212,8 @@ export function useBriefWorkspace() {
         );
 
         upsertAndOpenDraft(enriched);
+        setInputText('');
+        setTitleInput('');
       } catch {
         setErrorMessage('Something went wrong analyzing that message. Please try again.');
       } finally {
@@ -221,16 +223,24 @@ export function useBriefWorkspace() {
     [inputText, titleInput, domainLens, redactPiiEnabled, scopeKit, upsertAndOpenDraft],
   );
 
-  const handleOpenDraft = useCallback((id: string) => {
-    setActiveDraftId(id);
-    setActiveAuditId(null);
-    setFocusedDimension(null);
-    setReplyNotice(null);
-    setErrorMessage(null);
-    setLastSolveEvent(null);
-    setPage('review');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const handleOpenDraft = useCallback(
+    (id: string) => {
+      const target = drafts.find((d) => d.id === id);
+      if (target) {
+        const synced = applyScopeKitToAnalysis(target, scopeKit);
+        setDrafts((prev) => prev.map((d) => (d.id === id ? synced : d)));
+      }
+      setActiveDraftId(id);
+      setActiveAuditId(null);
+      setFocusedDimension(null);
+      setReplyNotice(null);
+      setErrorMessage(null);
+      setLastSolveEvent(null);
+      setPage('review');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [drafts, scopeKit],
+  );
 
   const handleOpenSampleReview = useCallback(
     (
@@ -283,18 +293,16 @@ export function useBriefWorkspace() {
 
   const handleDeleteDraft = useCallback(
     (id: string) => {
-      setDrafts((prev) => {
-        const next = prev.filter((d) => d.id !== id);
-        if (activeDraftId === id) {
-          setActiveDraftId(next[0]?.id ?? null);
-          if (page === 'review') {
-            setPage('reviews');
-          }
+      const next = drafts.filter((d) => d.id !== id);
+      setDrafts(next);
+      if (activeDraftId === id) {
+        setActiveDraftId(next[0]?.id ?? null);
+        if (page === 'review') {
+          setPage('reviews');
         }
-        return next;
-      });
+      }
     },
-    [activeDraftId, page],
+    [drafts, activeDraftId, page],
   );
 
   const handleClearAllData = useCallback(() => {
@@ -572,10 +580,12 @@ export function useBriefWorkspace() {
 
   const handleUpdateQuestionText = useCallback(
     (id: string, text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
       updateActiveDraft((draft) => ({
         ...draft,
         updatedAt: new Date().toISOString(),
-        questions: draft.questions.map((q) => (q.id === id ? { ...q, question: text } : q)),
+        questions: draft.questions.map((q) => (q.id === id ? { ...q, question: trimmed } : q)),
       }));
     },
     [updateActiveDraft],
@@ -583,6 +593,8 @@ export function useBriefWorkspace() {
 
   const handleAddQuestion = useCallback(
     (text: string, priority: 'quote_blocker' | 'execution_detail') => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
       updateActiveDraft((draft) => ({
         ...draft,
         updatedAt: new Date().toISOString(),
@@ -591,7 +603,7 @@ export function useBriefWorkspace() {
           {
             id: `q-custom-${Date.now()}`,
             priority,
-            question: text,
+            question: trimmed,
             rationale: 'Added manually during scope review.',
             included: true,
           },
@@ -627,10 +639,12 @@ export function useBriefWorkspace() {
 
   const handleUpdateDeliverableText = useCallback(
     (id: string, text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
       updateActiveDraft((draft) => ({
         ...draft,
         updatedAt: new Date().toISOString(),
-        deliverables: draft.deliverables.map((d) => (d.id === id ? { ...d, text } : d)),
+        deliverables: draft.deliverables.map((d) => (d.id === id ? { ...d, text: trimmed } : d)),
       }));
     },
     [updateActiveDraft],
@@ -638,6 +652,8 @@ export function useBriefWorkspace() {
 
   const handleAddDeliverable = useCallback(
     (text: string, status: 'confirmed' | 'to_be_confirmed' = 'to_be_confirmed') => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
       updateActiveDraft((draft) => ({
         ...draft,
         updatedAt: new Date().toISOString(),
@@ -645,7 +661,7 @@ export function useBriefWorkspace() {
           ...draft.deliverables,
           {
             id: `del-custom-${Date.now()}`,
-            text,
+            text: trimmed,
             status,
             completed: false,
           },

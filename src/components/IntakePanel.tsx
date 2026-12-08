@@ -90,9 +90,11 @@ export function IntakePanel({
   const isReadingImage = photoOcr?.status === 'reading';
 
   const lastPreparedRef = useRef<PreparedOcrImage | null>(null);
+  const ocrRequestSeqRef = useRef(0);
 
   const extractTextFromPrepared = useCallback(
     async (prepared: PreparedOcrImage) => {
+      const requestSeq = ++ocrRequestSeqRef.current;
       lastPreparedRef.current = prepared;
       setPhotoOcr({
         previewUrl: prepared.previewDataUrl,
@@ -112,6 +114,8 @@ export function IntakePanel({
           },
           { maxAttempts: 2, timeoutMs: 45_000 },
         );
+
+        if (ocrRequestSeqRef.current !== requestSeq) return;
 
         if (!res.ok) {
           setPhotoOcr({
@@ -141,6 +145,7 @@ export function IntakePanel({
           message: 'Message text extracted — review or edit below before checking.',
         });
       } catch {
+        if (ocrRequestSeqRef.current !== requestSeq) return;
         setPhotoOcr({
           previewUrl: prepared.previewDataUrl,
           status: 'error',
@@ -384,7 +389,10 @@ export function IntakePanel({
                         )}
                         <button
                           type="button"
-                          onClick={() => setPhotoOcr(null)}
+                          onClick={() => {
+                            ocrRequestSeqRef.current += 1;
+                            setPhotoOcr(null);
+                          }}
                           aria-label="Dismiss photo notice"
                           className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
                         >
@@ -431,6 +439,7 @@ export function IntakePanel({
                       <button
                         type="button"
                         onClick={() => {
+                          ocrRequestSeqRef.current += 1;
                           onRawTextChange('');
                           onBriefTitleChange('');
                           setPhotoOcr(null);
@@ -668,6 +677,7 @@ export function IntakePanel({
                     key={sample.id}
                     type="button"
                     onClick={() => {
+                      ocrRequestSeqRef.current += 1;
                       onRawTextChange(sample.text);
                       onBriefTitleChange(sample.label);
                       setPhotoOcr(null);

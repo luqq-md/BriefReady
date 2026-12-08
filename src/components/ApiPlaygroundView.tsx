@@ -188,13 +188,14 @@ export function ApiPlaygroundView() {
       };
     } else if (target === 'ocr') {
       const img = ocrPreviewUrl || generateSampleScreenshotDataUrl();
+      const enhanced = ocrPreviewUrl ? (ocrEnhancedUrl ?? img) : img;
       if (!ocrPreviewUrl && img) {
         setOcrPreviewUrl(img);
         setOcrEnhancedUrl(img);
       }
       body = {
         imageDataUrl: img,
-        ...(ocrEnhancedUrl ? { ocrImageDataUrl: ocrEnhancedUrl } : {}),
+        ocrImageDataUrl: enhanced,
       };
     }
 
@@ -662,7 +663,7 @@ export function ApiPlaygroundView() {
                 )}
               </button>
             </div>
-            <pre className="overflow-x-auto p-4 font-mono text-[11px] leading-relaxed text-[var(--ink-code)] opacity-90 pane-scroll">
+            <pre className="overflow-x-auto whitespace-pre-wrap break-words p-4 font-mono text-[11px] leading-relaxed text-[var(--ink-code)] opacity-90 pane-scroll">
               {snippet}
             </pre>
           </section>
@@ -718,7 +719,7 @@ export function ApiPlaygroundView() {
             {responseJson ? (
               <pre
                 data-testid="api-response-output"
-                className="max-h-[460px] overflow-auto p-5 font-mono text-[11.5px] leading-relaxed text-[var(--ink-code)] opacity-90 pane-scroll"
+                className="max-h-[460px] overflow-auto whitespace-pre-wrap break-words p-5 font-mono text-[11.5px] leading-relaxed text-[var(--ink-code)] opacity-90 pane-scroll"
               >
                 {responseJson}
               </pre>
