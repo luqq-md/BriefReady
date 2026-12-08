@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { MotionConfig, motion } from 'motion/react';
 import { ApiPlaygroundView } from './components/ApiPlaygroundView';
 import { AppHeader } from './components/AppHeader';
@@ -12,6 +13,7 @@ import { ReviewsHomeView } from './components/ReviewsHomeView';
 import { ScopeKitView } from './components/ScopeKitView';
 import { ScrollToTopButton } from './components/ScrollProgressBar';
 import { useBriefWorkspace } from './hooks/useBriefWorkspace';
+import { THEME_CSS_VARS } from './utils/storage';
 
 const PAGE_TRANSITION = {
   duration: 0.14,
@@ -31,15 +33,29 @@ export function App() {
         ? 'page-insights'
         : `page-${effectivePage}`;
 
+  const themeVars = THEME_CSS_VARS[ws.theme];
+  const rootThemeStyle: CSSProperties = {
+    ...(themeVars as CSSProperties),
+    backgroundColor: themeVars['--bg-canvas'],
+    color: themeVars['--ink-primary'],
+    colorScheme: ws.theme === 'dark' ? 'dark' : 'only light',
+  };
+
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative flex min-h-screen flex-col text-[var(--ink-primary)] transition-colors duration-200">
+      <div
+        data-theme={ws.theme}
+        style={rootThemeStyle}
+        className={`relative flex min-h-screen flex-col text-[var(--ink-primary)] ${
+          ws.theme === 'dark' ? 'dark' : 'bright'
+        }`}
+      >
         <CalmBackdrop theme={ws.theme} />
 
         <AppHeader
           page={effectivePage}
           theme={ws.theme}
-          onSelectTheme={ws.setThemeMode}
+          onToggleTheme={ws.toggleTheme}
           onNavigate={(nextPage) => ws.navigate(nextPage)}
           onStartNewReview={() => ws.handleStartNewReview()}
         />

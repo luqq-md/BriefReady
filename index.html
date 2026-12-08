@@ -26,7 +26,7 @@
       (function () {
         var theme = 'bright';
         try {
-          var saved = localStorage.getItem('briefready_theme_v3');
+          var saved = localStorage.getItem('briefready_theme_v4');
           if (saved === 'dark' || saved === 'bright') theme = saved;
         } catch (e) {}
         var isDark = theme === 'dark';
@@ -36,6 +36,7 @@
         root.dataset.theme = theme;
         root.style.colorScheme = isDark ? 'dark' : 'only light';
         root.style.backgroundColor = isDark ? '#070b14' : '#f4f7fb';
+        root.style.color = isDark ? '#f1f5f9' : '#0f172a';
         var meta = document.querySelector('meta[name="color-scheme"]');
         if (meta) meta.setAttribute('content', isDark ? 'dark' : 'only light');
       })();

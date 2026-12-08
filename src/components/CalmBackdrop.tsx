@@ -1,4 +1,4 @@
-import type { AppTheme } from '../utils/storage';
+import { THEME_CSS_VARS, type AppTheme } from '../utils/storage';
 
 interface CalmBackdropProps {
   theme: AppTheme;
@@ -6,11 +6,12 @@ interface CalmBackdropProps {
 
 /**
  * Professional, calm, abstract architectural background for Bright and Dark modes.
- * Zero cursor tracking — relies purely on layered matte atmospheric washes,
- * refined abstract geometric light planes and compass arcs, and fine anti-banding grain.
+ * Zero cursor tracking — relies purely on layered matte atmospheric washes and
+ * refined abstract geometric light planes and compass arcs.
  */
 export function CalmBackdrop({ theme }: CalmBackdropProps) {
   const isDark = theme === 'dark';
+  const tokens = THEME_CSS_VARS[theme];
   const planeInk = isDark ? 'rgba(148, 163, 184, 0.07)' : 'rgba(148, 163, 184, 0.13)';
   const contourInk = isDark ? 'rgba(148, 184, 224, 0.14)' : 'rgba(51, 88, 138, 0.12)';
 
@@ -22,12 +23,24 @@ export function CalmBackdrop({ theme }: CalmBackdropProps) {
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none no-print"
     >
       {/* Matte directional studio canvas base */}
-      <div className="calm-bg-base absolute inset-0 transition-opacity duration-300" />
+      <div
+        className="calm-bg-base absolute inset-0"
+        style={{ background: tokens['--backdrop-base'] }}
+      />
 
-      {/* Quiet low-chroma atmospheric light fields (pure smooth radial gradients, zero blur-3xl bottleneck) */}
-      <div className="calm-wash-primary absolute -top-[18%] -left-[10%] h-[72vh] w-[66vw] rounded-full" />
-      <div className="calm-wash-secondary absolute -top-[12%] -right-[12%] h-[66vh] w-[60vw] rounded-full" />
-      <div className="calm-wash-horizon absolute -bottom-[24%] left-[16%] h-[56vh] w-[68vw] rounded-full" />
+      {/* Quiet low-chroma atmospheric light fields */}
+      <div
+        className="calm-wash-primary absolute -top-[18%] -left-[10%] h-[72vh] w-[66vw] rounded-full"
+        style={{ background: tokens['--backdrop-wash-1'] }}
+      />
+      <div
+        className="calm-wash-secondary absolute -top-[12%] -right-[12%] h-[66vh] w-[60vw] rounded-full"
+        style={{ background: tokens['--backdrop-wash-2'] }}
+      />
+      <div
+        className="calm-wash-horizon absolute -bottom-[24%] left-[16%] h-[56vh] w-[68vw] rounded-full"
+        style={{ background: tokens['--backdrop-wash-3'] }}
+      />
 
       {/* Professional abstract architectural geometry — sweeping arcs, translucent glass planes & fine contours */}
       <svg

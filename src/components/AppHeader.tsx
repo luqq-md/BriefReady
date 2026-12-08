@@ -18,7 +18,7 @@ interface AppHeaderProps {
   onNavigate: (
     page: 'reviews' | 'bulk' | 'kit' | 'insights' | 'results' | 'api' | 'how',
   ) => void;
-  onSelectTheme: (theme: AppTheme) => void;
+  onToggleTheme: () => void;
   onStartNewReview: () => void;
 }
 
@@ -41,7 +41,7 @@ export function AppHeader({
   page,
   theme,
   onNavigate,
-  onSelectTheme,
+  onToggleTheme,
   onStartNewReview,
 }: AppHeaderProps) {
   const renderNavLinks = (isMobile = false) =>
@@ -122,57 +122,29 @@ export function AppHeader({
           {renderNavLinks(false)}
         </nav>
 
-        {/* Zone 3: Explicit Bright / Dark Segmented Switch + Single Primary Action */}
+        {/* Zone 3: Single Theme Toggle Button + Primary Action */}
         <div className="flex items-center gap-2.5 shrink-0">
-          <div
-            role="group"
-            aria-label="Color theme"
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to bright mode' : 'Switch to dark mode'}
+            aria-pressed={theme === 'dark'}
             data-testid="theme-toggle-button"
-            className="inline-flex items-center rounded-lg border border-[var(--border-shell)] bg-[var(--bg-inset)] p-0.5"
+            title={theme === 'dark' ? 'Switch to Bright mode' : 'Switch to Dark mode'}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-surface-hover)] active:scale-[0.98] whitespace-nowrap shrink-0"
           >
-            <button
-              type="button"
-              onClick={() => onSelectTheme('bright')}
-              aria-pressed={theme === 'bright'}
-              aria-label="Bright mode"
-              data-testid="theme-btn-bright"
-              title="Switch to Bright mode"
-              className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                theme === 'bright'
-                  ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                  : 'border border-transparent text-[var(--ink-shell-muted)] hover:text-[var(--ink-shell)]'
-              }`}
-            >
-              <Sun
-                className={`h-3.5 w-3.5 ${
-                  theme === 'bright' ? 'text-[var(--status-warn)]' : 'text-[var(--ink-shell-muted)]'
-                }`}
-                aria-hidden="true"
-              />
-              <span className="hidden sm:inline">Bright</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectTheme('dark')}
-              aria-pressed={theme === 'dark'}
-              aria-label="Dark mode"
-              data-testid="theme-btn-dark"
-              title="Switch to Dark mode"
-              className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                theme === 'dark'
-                  ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.28)]'
-                  : 'border border-transparent text-[var(--ink-shell-muted)] hover:text-[var(--ink-shell)]'
-              }`}
-            >
-              <Moon
-                className={`h-3.5 w-3.5 ${
-                  theme === 'dark' ? 'text-[var(--accent)]' : 'text-[var(--ink-shell-muted)]'
-                }`}
-                aria-hidden="true"
-              />
-              <span className="hidden sm:inline">Dark</span>
-            </button>
-          </div>
+            {theme === 'dark' ? (
+              <>
+                <Sun className="h-3.5 w-3.5 text-[var(--status-warn)]" aria-hidden="true" />
+                <span>Bright</span>
+              </>
+            ) : (
+              <>
+                <Moon className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                <span>Dark</span>
+              </>
+            )}
+          </button>
 
           <button
             type="button"
