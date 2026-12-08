@@ -21,6 +21,7 @@ export function CameraCaptureModal({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const nativeCameraInputRef = useRef<HTMLInputElement | null>(null);
+  const startSeqRef = useRef(0);
 
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [cameraState, setCameraState] = useState<'starting' | 'ready' | 'error'>('starting');
@@ -28,6 +29,7 @@ export function CameraCaptureModal({
   const [capturedPreview, setCapturedPreview] = useState<string | null>(null);
 
   const stopStream = useCallback(() => {
+    startSeqRef.current += 1;
     if (streamRef.current) {
       for (const track of streamRef.current.getTracks()) {
         track.stop();
@@ -42,6 +44,7 @@ export function CameraCaptureModal({
   const startCamera = useCallback(
     async (mode: 'environment' | 'user') => {
       stopStream();
+      const seq = startSeqRef.current;
       setCameraState('starting');
       setCameraError(null);
 
@@ -76,6 +79,14 @@ export function CameraCaptureModal({
           });
         }
 
+        // Modal closed or another camera session started while awaiting getUserMedia
+        if (startSeqRef.current !== seq) {
+          for (const track of stream.getTracks()) {
+            track.stop();
+          }
+          return;
+        }
+
         streamRef.current = stream;
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
@@ -85,6 +96,7 @@ export function CameraCaptureModal({
         }
         setCameraState('ready');
       } catch (err) {
+        if (startSeqRef.current !== seq) return;
         const name = (err as { name?: string })?.name ?? '';
         if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
           setCameraError(

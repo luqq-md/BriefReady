@@ -14,7 +14,7 @@
       content="Zero-Assumption Project Brief Reviewer — Turning informal client requests into evidence-backed briefs, deliverables checklists, and prioritized clarification questions."
     />
     <meta property="og:type" content="website" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="only light" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -24,18 +24,20 @@
     />
     <script>
       (function () {
+        var theme = 'bright';
         try {
           var saved = localStorage.getItem('briefready_theme_v3');
-          var theme = saved === 'dark' || saved === 'bright' ? saved : 'bright';
-          var isDark = theme === 'dark';
-          document.documentElement.classList.toggle('dark', isDark);
-          document.documentElement.dataset.theme = theme;
-          document.documentElement.style.colorScheme = isDark ? 'dark' : 'only light';
-        } catch (e) {
-          document.documentElement.classList.remove('dark');
-          document.documentElement.dataset.theme = 'bright';
-          document.documentElement.style.colorScheme = 'only light';
-        }
+          if (saved === 'dark' || saved === 'bright') theme = saved;
+        } catch (e) {}
+        var isDark = theme === 'dark';
+        var root = document.documentElement;
+        root.classList.toggle('dark', isDark);
+        root.classList.toggle('bright', !isDark);
+        root.dataset.theme = theme;
+        root.style.colorScheme = isDark ? 'dark' : 'only light';
+        root.style.backgroundColor = isDark ? '#070b14' : '#f4f7fb';
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.setAttribute('content', isDark ? 'dark' : 'only light');
       })();
     </script>
   </head>

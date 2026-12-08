@@ -39,7 +39,7 @@ export function App() {
         <AppHeader
           page={effectivePage}
           theme={ws.theme}
-          onToggleTheme={ws.toggleTheme}
+          onSelectTheme={ws.setThemeMode}
           onNavigate={(nextPage) => ws.navigate(nextPage)}
           onStartNewReview={() => ws.handleStartNewReview()}
         />
@@ -56,7 +56,6 @@ export function App() {
                 drafts={ws.drafts}
                 scopeKit={ws.scopeKit}
                 activeRulesCount={activeRulesCount}
-                externalHeroPreset={ws.heroPresetTrigger}
                 onOpenCommandPalette={() => ws.setCommandPaletteOpen(true)}
                 onOpenBulkCheck={() => ws.navigate('bulk')}
                 onOpenScopeKit={() => ws.navigate('kit')}

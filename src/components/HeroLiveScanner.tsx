@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -16,7 +16,6 @@ import { copyToClipboard } from '../utils/storage';
 interface HeroLiveScannerProps {
   scopeKit: ScopeKitConfig;
   onOpenFullReview: (analysis: BriefAnalysis, focusAuditId?: string) => void;
-  externalPresetTrigger?: { text: string; nonce: number } | null;
 }
 
 interface HeroPreset {
@@ -106,34 +105,25 @@ function buildInlineChunks(analysis: BriefAnalysis): SpanChunk[] {
 export function HeroLiveScanner({
   scopeKit,
   onOpenFullReview,
-  externalPresetTrigger,
 }: HeroLiveScannerProps) {
-  const [selectedPresetId, setSelectedPresetId] = useState<string>('vague');
-  const [inputText, setInputText] = useState<string>(HERO_PRESETS[0].text);
+  const [selectedPresetId, setSelectedPresetId] = useState<string>(HERO_PRESETS[0].id);
   const [copiedQuestions, setCopiedQuestions] = useState(false);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
-    if (!externalPresetTrigger) return;
-    setSelectedPresetId('custom');
-    setInputText(externalPresetTrigger.text);
-    window.setTimeout(() => {
-      inputRef.current?.focus({ preventScroll: true });
-    }, 200);
-  }, [externalPresetTrigger]);
+  const activePreset = useMemo(
+    () => HERO_PRESETS.find((p) => p.id === selectedPresetId) ?? HERO_PRESETS[0],
+    [selectedPresetId],
+  );
 
   const liveAnalysis = useMemo(() => {
-    const safeText = inputText.trim().length >= 3 ? inputText.trim() : HERO_PRESETS[0].text;
-    const matchedPreset = HERO_PRESETS.find((p) => p.text.trim() === safeText);
-    const result = runOfflineBriefEngine({ rawRequest: safeText, domainLens: 'Auto' });
+    const result = runOfflineBriefEngine({ rawRequest: activePreset.text, domainLens: 'Auto' });
     return applyScopeKitToAnalysis(
       {
         ...result,
-        title: matchedPreset ? matchedPreset.title : result.title,
+        title: activePreset.title,
       },
       scopeKit,
     );
-  }, [inputText, scopeKit]);
+  }, [activePreset, scopeKit]);
 
   const grade = useMemo(() => gradeBrief(liveAnalysis), [liveAnalysis]);
   const chunks = useMemo(() => buildInlineChunks(liveAnalysis), [liveAnalysis]);
@@ -159,7 +149,7 @@ export function HeroLiveScanner({
 
   const handleSelectPreset = (preset: HeroPreset) => {
     setSelectedPresetId(preset.id);
-    setInputText(preset.text);
+    setCopiedQuestions(false);
   };
 
   const handleCopyQuestions = async () => {
@@ -201,11 +191,12 @@ export function HeroLiveScanner({
           aria-label="Try live hero examples"
         >
           {HERO_PRESETS.map((preset) => {
-            const active = selectedPresetId === preset.id && inputText.trim() === preset.text;
+            const active = activePreset.id === preset.id;
             return (
               <button
                 key={preset.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => handleSelectPreset(preset)}
                 className={`rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                   active
@@ -275,24 +266,6 @@ export function HeroLiveScanner({
             return <span key={idx}>{chunk.text}</span>;
           })}
         </p>
-
-        <div className="mt-3">
-          <label htmlFor="hero-live-input" className="sr-only">
-            Edit or paste any client message to test live
-          </label>
-          <textarea
-            ref={inputRef}
-            id="hero-live-input"
-            rows={2}
-            value={inputText}
-            onChange={(e) => {
-              setInputText(e.target.value);
-              setSelectedPresetId('custom');
-            }}
-            placeholder="Type or paste any client message to scan live…"
-            className="w-full resize-none rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:outline-none pane-scroll"
-          />
-        </div>
       </div>
 
       {/* Signature 6-Slot Precision Scope Ruler */}

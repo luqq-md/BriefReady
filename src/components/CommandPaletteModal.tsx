@@ -93,8 +93,8 @@ export function CommandPaletteModal({
       {
         id: 'action-slang',
         group: 'Actions',
-        title: 'Test a vague slang message live',
-        subtitle: 'Run a quick scan in the Desk Live Scanner',
+        title: 'Test a vague slang message',
+        subtitle: 'Open a vague slang example in the brief composer',
         icon: 'slang',
         run: () => {
           onClose();

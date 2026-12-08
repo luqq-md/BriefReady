@@ -7,7 +7,9 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-:root {
+:root,
+html.bright,
+html[data-theme="bright"] {
   /* Bright Mode — Crisp Luminous Studio Paper (high-contrast bright canvas & white surfaces) */
   --bg-canvas: #f4f7fb;
   --bg-surface: #ffffff;
@@ -64,14 +66,15 @@
   --ink-code-muted: #94a3b8;
 }
 
-html.dark {
+html.dark,
+html[data-theme="dark"] {
   /* Dark Mode — Cool Midnight Fjord & Immersive Arctic Twilight */
   --bg-canvas: #070b14;
-  --bg-surface: rgba(14, 21, 35, 0.88);
-  --bg-surface-hover: rgba(22, 32, 52, 0.94);
-  --bg-inset: rgba(9, 14, 25, 0.92);
+  --bg-surface: #0e1523;
+  --bg-surface-hover: #151f33;
+  --bg-inset: #0a101d;
   --bg-shell: #080d18;
-  --bg-shell-translucent: rgba(8, 13, 24, 0.82);
+  --bg-shell-translucent: rgba(8, 13, 24, 0.92);
   --bg-shell-hover: #141e33;
 
   /* Professional Calm Abstract Dark Backdrop — Matte Obsidian Slate, Quiet Sapphire & Mineral Steel */
@@ -121,7 +124,9 @@ html.dark {
 }
 
 @layer base {
-  html {
+  html,
+  html.bright,
+  html[data-theme="bright"] {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     background-color: var(--bg-canvas);
@@ -133,8 +138,17 @@ html.dark {
     text-rendering: optimizeLegibility;
   }
 
-  html.dark {
+  html.dark,
+  html[data-theme="dark"] {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
     color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    min-height: 100vh;
   }
 
   /* Themed browser surfaces: selection, caret, underline offset, focus ring */
@@ -271,20 +285,14 @@ html.dark {
 
 .calm-wash-primary {
   background: var(--backdrop-wash-1);
-  animation: calmDriftPrimary 34s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 .calm-wash-secondary {
   background: var(--backdrop-wash-2);
-  animation: calmDriftSecondary 42s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 .calm-wash-horizon {
   background: var(--backdrop-wash-3);
-  animation: calmDriftHorizon 48s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 .calm-abstract-art {

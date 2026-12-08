@@ -28,12 +28,19 @@ export function applyThemeToDocument(theme: AppTheme): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   const isDark = theme === 'dark';
+  const canvasHex = isDark ? '#070b14' : '#f4f7fb';
   root.classList.toggle('dark', isDark);
+  root.classList.toggle('bright', !isDark);
   root.setAttribute('data-theme', theme);
   root.style.colorScheme = isDark ? 'dark' : 'only light';
+  root.style.backgroundColor = canvasHex;
+  if (document.body) {
+    document.body.style.colorScheme = isDark ? 'dark' : 'only light';
+    document.body.style.backgroundColor = canvasHex;
+  }
   const meta = document.querySelector('meta[name="color-scheme"]');
   if (meta) {
-    meta.setAttribute('content', isDark ? 'dark light' : 'light dark');
+    meta.setAttribute('content', isDark ? 'dark' : 'only light');
   }
 }
 
@@ -42,13 +49,35 @@ export interface PersistedWorkspace {
   activeDraftId: string | null;
 }
 
+function isValidStoredDraft(draft: unknown): draft is BriefAnalysis {
+  if (!draft || typeof draft !== 'object') return false;
+  const d = draft as Partial<BriefAnalysis>;
+  return (
+    typeof d.id === 'string' &&
+    typeof d.title === 'string' &&
+    typeof d.originalRequest === 'string' &&
+    typeof d.effectiveDomain === 'string' &&
+    Array.isArray(d.briefFields) &&
+    Array.isArray(d.auditItems) &&
+    Array.isArray(d.questions) &&
+    Array.isArray(d.deliverables) &&
+    Array.isArray(d.tensions) &&
+    Boolean(d.readiness) &&
+    typeof d.readiness?.confirmedCount === 'number' &&
+    typeof d.readiness?.totalDimensions === 'number' &&
+    Boolean(d.mlSummary) &&
+    typeof d.mlSummary?.overallAmbiguityScore === 'number'
+  );
+}
+
 export function loadWorkspace(): PersistedWorkspace {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return { drafts: [], activeDraftId: null };
     const parsed = JSON.parse(raw) as Partial<PersistedWorkspace>;
     const rawDrafts = Array.isArray(parsed.drafts) ? parsed.drafts : [];
-    const drafts = dedupeBriefDrafts(rawDrafts, { stripUntouchedSamples: true });
+    const validDrafts = rawDrafts.filter(isValidStoredDraft);
+    const drafts = dedupeBriefDrafts(validDrafts, { stripUntouchedSamples: true });
     const activeDraftId =
       typeof parsed.activeDraftId === 'string' && drafts.some((d) => d.id === parsed.activeDraftId)
         ? parsed.activeDraftId

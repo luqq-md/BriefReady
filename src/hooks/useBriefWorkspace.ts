@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import {
   isUntouchedBuiltInSampleDraft,
   normalizeBriefRequestKey,
@@ -63,10 +63,6 @@ export function useBriefWorkspace() {
   const [replyNotice, setReplyNotice] = useState<string | null>(null);
   const [lastSolveEvent, setLastSolveEvent] = useState<SolveProgressEvent | null>(null);
   const [autoOpenReplyDrawerNonce, setAutoOpenReplyDrawerNonce] = useState<number>(0);
-  const [heroPresetTrigger, setHeroPresetTrigger] = useState<{
-    text: string;
-    nonce: number;
-  } | null>(null);
 
   const activeDraft = useMemo(
     () =>
@@ -75,8 +71,8 @@ export function useBriefWorkspace() {
     [drafts, activeDraftId, ephemeralDraft],
   );
 
-  // Sync theme attribute, class, and color-scheme to <html> and persist
-  useEffect(() => {
+  // Synchronously apply theme class, data-theme, color-scheme, and canvas background before paint
+  useLayoutEffect(() => {
     applyThemeToDocument(theme);
     saveTheme(theme);
   }, [theme]);
@@ -103,13 +99,12 @@ export function useBriefWorkspace() {
     return () => window.removeEventListener('keydown', onGlobalKeyDown);
   }, []);
 
+  const setThemeMode = useCallback((next: AppTheme) => {
+    setTheme(next);
+  }, []);
+
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next: AppTheme = prev === 'dark' ? 'bright' : 'dark';
-      applyThemeToDocument(next);
-      saveTheme(next);
-      return next;
-    });
+    setTheme((prev) => (prev === 'dark' ? 'bright' : 'dark'));
   }, []);
 
   const navigate = useCallback((nextPage: AppPage) => {
@@ -325,16 +320,18 @@ export function useBriefWorkspace() {
 
   const handleDeleteDraft = useCallback(
     (id: string) => {
-      const next = drafts.filter((d) => d.id !== id);
-      setDrafts(next);
-      if (activeDraftId === id) {
-        setActiveDraftId(next[0]?.id ?? null);
-        if (page === 'review') {
-          setPage('reviews');
+      setDrafts((prev) => {
+        const next = prev.filter((d) => d.id !== id);
+        if (activeDraftId === id) {
+          setActiveDraftId(next[0]?.id ?? null);
+          if (page === 'review') {
+            setPage('reviews');
+          }
         }
-      }
+        return next;
+      });
     },
-    [drafts, activeDraftId, page],
+    [activeDraftId, page],
   );
 
   const handleClearAllData = useCallback(() => {
@@ -353,11 +350,12 @@ export function useBriefWorkspace() {
   }, [page]);
 
   const handleTrySlangLive = useCallback(() => {
-    setPage('reviews');
-    setHeroPresetTrigger({
-      text: 'make it smooth and quick asf',
-      nonce: Date.now(),
-    });
+    setErrorMessage(null);
+    setReplyNotice(null);
+    setInputText('make it smooth and quick asf');
+    setTitleInput('Vague slang test brief');
+    setDomainLens('Auto');
+    setPage('new');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -720,12 +718,12 @@ export function useBriefWorkspace() {
     page,
     navigate,
     theme,
+    setThemeMode,
     toggleTheme,
     commandPaletteOpen,
     setCommandPaletteOpen,
     scopeKit,
     setScopeKit,
-    heroPresetTrigger,
     handleTrySlangLive,
 
     // Drafts

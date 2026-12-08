@@ -101,8 +101,10 @@ export function QuestionsTab({
     ],
   );
 
-  // Reset AI override when the brief, scope counts, or tone changes
+  // Reset AI override and invalidate any in-flight draft request when brief, scope, or tone changes
   useEffect(() => {
+    draftReqSeqRef.current += 1;
+    setIsDraftingAi(false);
     setCustomDraft(null);
     setAiStatusNote(null);
   }, [scopeFingerprint]);

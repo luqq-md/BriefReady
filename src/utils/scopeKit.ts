@@ -103,11 +103,24 @@ export function loadScopeKit(): ScopeKitConfig {
     const raw = window.localStorage.getItem(SCOPE_KIT_STORAGE_KEY);
     if (!raw) return DEFAULT_SCOPE_KIT;
     const parsed = JSON.parse(raw) as Partial<ScopeKitConfig>;
+    const validRules = Array.isArray(parsed.rules)
+      ? parsed.rules.filter(
+          (r): r is ScopeKitRule =>
+            Boolean(r) &&
+            typeof r === 'object' &&
+            typeof r.id === 'string' &&
+            typeof r.phrase === 'string' &&
+            typeof r.category === 'string' &&
+            typeof r.explanation === 'string' &&
+            typeof r.question === 'string' &&
+            typeof r.enabled === 'boolean',
+        )
+      : [];
     return {
-      rules: Array.isArray(parsed.rules) && parsed.rules.length > 0 ? parsed.rules : DEFAULT_SCOPE_KIT.rules,
+      rules: validRules.length > 0 ? validRules : DEFAULT_SCOPE_KIT.rules,
       guardrails: {
         ...DEFAULT_SCOPE_KIT.guardrails,
-        ...(parsed.guardrails ?? {}),
+        ...(parsed.guardrails && typeof parsed.guardrails === 'object' ? parsed.guardrails : {}),
       },
     };
   } catch {

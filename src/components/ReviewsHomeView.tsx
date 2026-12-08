@@ -18,7 +18,6 @@ interface ReviewsHomeViewProps {
   drafts: BriefAnalysis[];
   scopeKit: ScopeKitConfig;
   activeRulesCount: number;
-  externalHeroPreset: { text: string; nonce: number } | null;
   onOpenCommandPalette: () => void;
   onOpenBulkCheck: () => void;
   onOpenScopeKit: () => void;
@@ -64,7 +63,6 @@ export function ReviewsHomeView({
   drafts,
   scopeKit,
   activeRulesCount,
-  externalHeroPreset,
   onOpenCommandPalette,
   onOpenBulkCheck,
   onOpenScopeKit,
@@ -217,7 +215,6 @@ export function ReviewsHomeView({
         <div className="lg:col-span-7">
           <HeroLiveScanner
             scopeKit={scopeKit}
-            externalPresetTrigger={externalHeroPreset}
             onOpenFullReview={(analysis, focusAuditId) =>
               onOpenSampleReview(analysis, { resetSample: true, focusAuditId })
             }
