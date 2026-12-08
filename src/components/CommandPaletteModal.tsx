@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { normalizeBriefRequestKey } from '../engine/draftDedupe';
 import { buildPreSeededSampleReviews, gradeBrief } from '../engine/grader';
 import type { BriefAnalysis } from '../engine/types';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
@@ -186,7 +187,7 @@ export function CommandPaletteModal({
     ];
 
     const savedIds = new Set(drafts.map((d) => d.id));
-    const savedTexts = new Set(drafts.map((d) => d.originalRequest.trim().toLowerCase()));
+    const savedTexts = new Set(drafts.map((d) => normalizeBriefRequestKey(d.originalRequest)));
     const savedEntries: PaletteEntry[] = drafts.map((draft) => {
       const g = gradeBrief(draft);
       return {
@@ -207,7 +208,7 @@ export function CommandPaletteModal({
       .filter(
         (s) =>
           !savedIds.has(s.analysis.id) &&
-          !savedTexts.has(s.analysis.originalRequest.trim().toLowerCase()),
+          !savedTexts.has(normalizeBriefRequestKey(s.analysis.originalRequest)),
       )
       .map((sample) => ({
         id: `sample-${sample.sampleId}`,

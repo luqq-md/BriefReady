@@ -1,3 +1,4 @@
+import { dedupeBriefDrafts } from '../engine/draftDedupe';
 import type { BriefAnalysis } from '../engine/types';
 
 const STORAGE_KEY = 'briefready_workspace_v1';
@@ -33,11 +34,17 @@ export function loadWorkspace(): PersistedWorkspace {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return { drafts: [], activeDraftId: null };
     const parsed = JSON.parse(raw) as Partial<PersistedWorkspace>;
-    const drafts = Array.isArray(parsed.drafts) ? parsed.drafts : [];
+    const rawDrafts = Array.isArray(parsed.drafts) ? parsed.drafts : [];
+    const drafts = dedupeBriefDrafts(rawDrafts, { stripUntouchedSamples: true });
     const activeDraftId =
       typeof parsed.activeDraftId === 'string' && drafts.some((d) => d.id === parsed.activeDraftId)
         ? parsed.activeDraftId
         : null;
+
+    if (drafts.length !== rawDrafts.length) {
+      saveWorkspace({ drafts, activeDraftId });
+    }
+
     return { drafts, activeDraftId };
   } catch {
     return { drafts: [], activeDraftId: null };

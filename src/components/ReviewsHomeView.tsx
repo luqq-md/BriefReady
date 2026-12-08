@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Search, Trash2, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, FilePlus2, Search, Trash2, X } from 'lucide-react';
+import { dedupeBriefDrafts } from '../engine/draftDedupe';
 import {
   buildPreSeededSampleReviews,
   gradeBrief,
@@ -33,11 +34,9 @@ interface ReviewsHomeViewProps {
   onStartNewReview: (prefillSampleId?: string) => void;
 }
 
-type DirectoryFilter = 'all' | 'saved' | 'risky' | 'ready';
+type SavedFilter = 'all' | 'risky' | 'ready';
 
-interface UnifiedBriefItem {
-  key: string;
-  source: 'saved' | 'example';
+interface SavedBriefRow {
   analysis: BriefAnalysis;
   grade: BriefGradeResult;
   metaLine: string;
@@ -78,14 +77,17 @@ export function ReviewsHomeView({
   onStartNewReview,
 }: ReviewsHomeViewProps) {
   const [confirmClearAll, setConfirmClearAll] = useState(false);
-  const [activeFilter, setActiveFilter] = useState<DirectoryFilter>('all');
+  const [activeFilter, setActiveFilter] = useState<SavedFilter>('all');
   const [query, setQuery] = useState('');
 
   const sampleReviews = useMemo<PreSeededSampleReview[]>(() => buildPreSeededSampleReviews(), []);
   const canonicalSample = sampleReviews[0];
 
-  const unifiedItems = useMemo<UnifiedBriefItem[]>(() => {
-    const savedItems: UnifiedBriefItem[] = drafts.map((draft) => {
+  // Defensive deduplication so the saved workspace ledger never renders repeated entries
+  const savedItems = useMemo<SavedBriefRow[]>(() => {
+    const uniqueDrafts = dedupeBriefDrafts(drafts, { stripUntouchedSamples: false });
+
+    return uniqueDrafts.map((draft) => {
       const grade = gradeBrief(draft);
       const openGaps = draft.readiness.totalDimensions - draft.readiness.confirmedCount;
       const unclearCount = draft.auditItems.filter((i) => i.status === 'unclear').length;
@@ -104,69 +106,22 @@ export function ReviewsHomeView({
           : `${openGaps} open`;
 
       return {
-        key: `saved-${draft.id}`,
-        source: 'saved',
         analysis: draft,
         grade,
-        metaLine: `Saved ${updatedStr} · ${draft.effectiveDomain}`,
+        metaLine: `${updatedStr} · ${draft.effectiveDomain}`,
         gapSummary,
         isClear,
       };
     });
+  }, [drafts]);
 
-    const savedIds = new Set(drafts.map((d) => d.id));
-    const savedTexts = new Set(drafts.map((d) => d.originalRequest.trim().toLowerCase()));
-
-    const exampleItems: UnifiedBriefItem[] = sampleReviews
-      .filter(
-        (sample) =>
-          !savedIds.has(sample.analysis.id) &&
-          !savedTexts.has(sample.analysis.originalRequest.trim().toLowerCase()),
-      )
-      .map((sample) => {
-        const openGaps =
-          sample.analysis.readiness.totalDimensions - sample.analysis.readiness.confirmedCount;
-        const unclearCount = sample.analysis.auditItems.filter(
-          (i) => i.status === 'unclear',
-        ).length;
-        const isClear = openGaps === 0 && unclearCount === 0;
-
-        return {
-          key: `sample-${sample.sampleId}`,
-          source: 'example',
-          analysis: sample.analysis,
-          grade: sample.grade,
-          metaLine: `${sample.channel} · ${sample.analysis.effectiveDomain}`,
-          gapSummary: isClear
-            ? 'All 6 locked'
-            : unclearCount > 0
-              ? `${openGaps} open · ${unclearCount} vague`
-              : `${openGaps} open`,
-          isClear,
-        };
-      });
-
-    return [...savedItems, ...exampleItems];
-  }, [drafts, sampleReviews]);
-
-  const effectiveFilter: DirectoryFilter =
-    activeFilter === 'saved' && drafts.length === 0 ? 'all' : activeFilter;
-
-  const filteredItems = useMemo(() => {
+  const filteredSavedItems = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return unifiedItems.filter((item) => {
-      if (effectiveFilter === 'saved' && item.source !== 'saved') return false;
-      if (
-        effectiveFilter === 'risky' &&
-        (item.grade.letter === 'A' || item.grade.letter === 'B')
-      ) {
+    return savedItems.filter((item) => {
+      if (activeFilter === 'risky' && (item.grade.letter === 'A' || item.grade.letter === 'B')) {
         return false;
       }
-      if (
-        effectiveFilter === 'ready' &&
-        item.grade.letter !== 'A' &&
-        item.grade.letter !== 'B'
-      ) {
+      if (activeFilter === 'ready' && item.grade.letter !== 'A' && item.grade.letter !== 'B') {
         return false;
       }
       if (!q) return true;
@@ -176,28 +131,22 @@ export function ReviewsHomeView({
         item.analysis.effectiveDomain.toLowerCase().includes(q)
       );
     });
-  }, [unifiedItems, effectiveFilter, query]);
+  }, [savedItems, activeFilter, query]);
 
   const filterTabs = useMemo(() => {
-    const riskyCount = unifiedItems.filter(
+    const riskyCount = savedItems.filter(
       (i) => i.grade.letter !== 'A' && i.grade.letter !== 'B',
     ).length;
-    const readyCount = unifiedItems.filter(
+    const readyCount = savedItems.filter(
       (i) => i.grade.letter === 'A' || i.grade.letter === 'B',
     ).length;
 
-    const tabs: { key: DirectoryFilter; label: string }[] = [
-      { key: 'all', label: `All (${unifiedItems.length})` },
+    return [
+      { key: 'all' as const, label: `All (${savedItems.length})` },
+      { key: 'risky' as const, label: `Needs clarity (${riskyCount})` },
+      { key: 'ready' as const, label: `Quote-ready (${readyCount})` },
     ];
-    if (drafts.length > 0) {
-      tabs.push({ key: 'saved', label: `Saved (${drafts.length})` });
-    }
-    tabs.push(
-      { key: 'risky', label: `Needs clarity (${riskyCount})` },
-      { key: 'ready', label: `Quote-ready (${readyCount})` },
-    );
-    return tabs;
-  }, [unifiedItems, drafts.length]);
+  }, [savedItems]);
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 md:py-11">
@@ -285,27 +234,34 @@ export function ReviewsHomeView({
         onOpenApiPlayground={onOpenApiPlayground}
       />
 
-      {/* Zone 3: Active Briefs Desk Ledger */}
+      {/* Zone 3A: Dedicated Saved Briefs Workspace */}
       <section
         id="briefs-directory"
-        aria-label="Briefs directory"
-        className="mt-11 scroll-mt-20 border-t border-[var(--border-hairline)] pt-8"
+        aria-label="Your saved briefs"
+        className="mt-12 scroll-mt-20 border-t border-[var(--border-hairline)] pt-8"
       >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-xl font-bold tracking-[-0.02em] text-[var(--ink-primary)]">
-              Recent &amp; sample briefs
-            </h2>
+            <div className="flex items-center gap-2.5">
+              <h2 className="font-display text-xl font-bold tracking-[-0.02em] text-[var(--ink-primary)]">
+                Your briefs
+              </h2>
+              {savedItems.length > 0 && (
+                <span className="font-mono text-xs text-[var(--ink-muted)] tabular-nums">
+                  {savedItems.length} saved
+                </span>
+              )}
+            </div>
             <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-              Pick up a saved brief or walk through a sample scoping scenario.
+              Your analyzed client messages and in-progress scope sheets, automatically kept unique.
             </p>
           </div>
 
-          {drafts.length > 0 && (
+          {savedItems.length > 0 && (
             <div className="flex items-center gap-2">
               {confirmClearAll ? (
                 <div className="flex items-center gap-2 rounded-lg border border-[var(--status-risk-border)] bg-[var(--status-risk-bg)] px-2.5 py-1 text-xs">
-                  <span className="font-medium text-[var(--status-risk)]">Clear saved?</span>
+                  <span className="font-medium text-[var(--status-risk)]">Clear all saved?</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -328,163 +284,185 @@ export function ReviewsHomeView({
                 <button
                   type="button"
                   onClick={() => setConfirmClearAll(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--status-risk-border)] hover:text-[var(--status-risk)] whitespace-nowrap"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--status-risk-border)] hover:text-[var(--status-risk)] whitespace-nowrap"
                 >
                   <Trash2 className="h-3 w-3" aria-hidden="true" />
-                  Clear saved
+                  Clear all
                 </button>
               )}
             </div>
           )}
         </div>
 
-        {/* Filter + Search Bar */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        {savedItems.length === 0 ? (
           <div
-            className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5"
-            role="group"
-            aria-label="Filter briefs"
+            data-testid="saved-briefs-empty"
+            className="mt-4 flex flex-col items-start justify-between gap-4 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-5 sm:flex-row sm:items-center"
           >
-            {filterTabs.map((tab) => {
-              const active = effectiveFilter === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setActiveFilter(tab.key)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                      : 'border border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="relative w-full sm:w-72">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]"
-              aria-hidden="true"
-            />
-            <label htmlFor="brief-directory-search" className="sr-only">
-              Search briefs
-            </label>
-            <input
-              id="brief-directory-search"
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter by title, domain, or quote…"
-              className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-2 pr-14 pl-8.5 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none"
-            />
-            {query ? (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label="Clear search"
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5 text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] hover:text-[var(--ink-primary)]"
-              >
-                <X className="h-3 w-3" aria-hidden="true" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={onOpenCommandPalette}
-                title="Open quick switcher (Cmd/Ctrl + K)"
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-              >
-                ⌘K
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Single-Elevation Brief Ledger */}
-        <div
-          data-testid="unified-briefs-list"
-          className="mt-4 overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
-        >
-          {filteredItems.length === 0 ? (
-            <div className="px-5 py-10 text-center text-xs text-[var(--ink-muted)]">
-              {query.trim()
-                ? `No briefs match “${query.trim()}”. Try clearing your search or switching filters.`
-                : 'No briefs in this category yet. Switch filters or start a new brief review.'}
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--accent)]">
+                <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-[var(--ink-primary)]">
+                  No saved briefs yet
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                  Check a real client message or customize any sample scenario below to save it
+                  here.
+                </p>
+              </div>
             </div>
-          ) : (
-            <ul className="divide-y divide-[var(--border-hairline)]">
-              {filteredItems.map((item) => {
-                const openItem = () => {
-                  if (item.source === 'saved') {
-                    onOpenDraft(item.analysis.id);
-                  } else {
-                    onOpenSampleReview(item.analysis, { resetSample: true });
-                  }
-                };
-
-                return (
-                  <li
-                    key={item.key}
-                    className="group flex flex-col gap-2.5 px-5 py-3.5 transition-colors hover:bg-[var(--bg-surface-hover)] sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-                  >
+            <button
+              type="button"
+              onClick={() => onStartNewReview()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] whitespace-nowrap shrink-0"
+            >
+              Check a client message
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Filter + Search Bar for Saved Briefs */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div
+                className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5"
+                role="group"
+                aria-label="Filter saved briefs"
+              >
+                {filterTabs.map((tab) => {
+                  const active = activeFilter === tab.key;
+                  return (
                     <button
+                      key={tab.key}
                       type="button"
-                      onClick={openItem}
-                      className="flex min-w-0 flex-1 items-start gap-3.5 text-left"
+                      onClick={() => setActiveFilter(tab.key)}
+                      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                        active
+                          ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                          : 'border border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                      }`}
                     >
-                      <div
-                        className={`mt-0.5 flex h-9 w-10 shrink-0 flex-col items-center justify-center rounded-lg border font-mono ${getGradeBadgeClasses(item.grade.letter)}`}
-                      >
-                        <span className="text-xs font-bold leading-none">{item.grade.letter}</span>
-                        <span className="mt-0.5 text-[9px] leading-none opacity-85 tabular-nums">
-                          {item.grade.score}%
-                        </span>
-                      </div>
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="truncate text-[13.5px] font-semibold text-[var(--ink-primary)] group-hover:text-[var(--accent)]">
-                            {item.analysis.title}
+              <div className="relative w-full sm:w-72">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]"
+                  aria-hidden="true"
+                />
+                <label htmlFor="brief-directory-search" className="sr-only">
+                  Search your briefs
+                </label>
+                <input
+                  id="brief-directory-search"
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Filter your briefs…"
+                  className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-2 pr-14 pl-8.5 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none"
+                />
+                {query ? (
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    aria-label="Clear search"
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5 text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] hover:text-[var(--ink-primary)]"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onOpenCommandPalette}
+                    title="Open quick switcher (Cmd/Ctrl + K)"
+                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                  >
+                    ⌘K
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Clean Single-Elevation Saved Briefs Ledger */}
+            <div
+              data-testid="saved-briefs-list"
+              className="mt-3.5 overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+            >
+              {filteredSavedItems.length === 0 ? (
+                <div className="px-5 py-9 text-center text-xs text-[var(--ink-muted)]">
+                  {query.trim()
+                    ? `No saved briefs match “${query.trim()}”.`
+                    : 'No saved briefs in this category yet.'}
+                </div>
+              ) : (
+                <ul className="divide-y divide-[var(--border-hairline)]">
+                  {filteredSavedItems.map((item) => (
+                    <li
+                      key={item.analysis.id}
+                      className="group flex flex-col gap-2.5 px-5 py-4 transition-colors hover:bg-[var(--bg-surface-hover)] sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onOpenDraft(item.analysis.id)}
+                        className="flex min-w-0 flex-1 items-start gap-3.5 text-left"
+                      >
+                        <div
+                          className={`mt-0.5 flex h-9 w-10 shrink-0 flex-col items-center justify-center rounded-lg border font-mono ${getGradeBadgeClasses(item.grade.letter)}`}
+                        >
+                          <span className="text-xs font-bold leading-none">
+                            {item.grade.letter}
                           </span>
-                          <span className="text-[11px] text-[var(--ink-muted)]">
-                            {item.metaLine}
+                          <span className="mt-0.5 text-[9px] leading-none opacity-85 tabular-nums">
+                            {item.grade.score}%
                           </span>
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-[var(--ink-secondary)]">
-                          &ldquo;{item.analysis.originalRequest}&rdquo;
-                        </p>
-                      </div>
-                    </button>
 
-                    <div className="flex shrink-0 items-center justify-between gap-3 pl-13 sm:justify-end sm:gap-4 sm:pl-0">
-                      <div className="text-left sm:text-right">
-                        <p
-                          className={`text-xs font-medium whitespace-nowrap ${
-                            item.isClear
-                              ? 'text-[var(--status-ok)]'
-                              : getGradeTextColor(item.grade.letter)
-                          }`}
-                        >
-                          {item.grade.verdict}
-                        </p>
-                        <p className="font-mono text-[11px] text-[var(--ink-muted)] whitespace-nowrap tabular-nums">
-                          {item.analysis.readiness.confirmedCount}/6 locked · {item.gapSummary}
-                        </p>
-                      </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="truncate text-[13.5px] font-semibold text-[var(--ink-primary)] group-hover:text-[var(--accent)]">
+                              {item.analysis.title}
+                            </span>
+                            <span className="text-[11px] text-[var(--ink-muted)]">
+                              {item.metaLine}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-xs text-[var(--ink-secondary)]">
+                            &ldquo;{item.analysis.originalRequest}&rdquo;
+                          </p>
+                        </div>
+                      </button>
 
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={openItem}
-                          className="inline-flex items-center gap-1 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold text-[var(--accent)] transition-colors group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-ink)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] whitespace-nowrap"
-                        >
-                          Open
-                          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                        </button>
+                      <div className="flex shrink-0 items-center justify-between gap-3 pl-13 sm:justify-end sm:gap-4 sm:pl-0">
+                        <div className="text-left sm:text-right">
+                          <p
+                            className={`text-xs font-medium whitespace-nowrap ${
+                              item.isClear
+                                ? 'text-[var(--status-ok)]'
+                                : getGradeTextColor(item.grade.letter)
+                            }`}
+                          >
+                            {item.grade.verdict}
+                          </p>
+                          <p className="font-mono text-[11px] text-[var(--ink-muted)] whitespace-nowrap tabular-nums">
+                            {item.analysis.readiness.confirmedCount}/6 locked · {item.gapSummary}
+                          </p>
+                        </div>
 
-                        {item.source === 'saved' && (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onOpenDraft(item.analysis.id)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-semibold text-[var(--accent)] transition-colors group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-ink)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] whitespace-nowrap"
+                          >
+                            Open
+                            <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                          </button>
+
                           <button
                             type="button"
                             onClick={() => onDeleteDraft(item.analysis.id)}
@@ -493,14 +471,136 @@ export function ReviewsHomeView({
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
-                        )}
+                        </div>
                       </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* Zone 3B: Dedicated Sample Scenarios Library (Clean 3×2 Hairline Grid) */}
+      <section
+        id="sample-scenarios"
+        aria-label="Sample scenarios"
+        className="mt-12 border-t border-[var(--border-hairline)] pt-8"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-[var(--ink-primary)]">
+              Sample scenarios
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+              Walk through real scoping cases — inspecting a sample keeps your saved list clean
+              until you edit it.
+            </p>
+          </div>
+          <span className="font-mono text-[11px] text-[var(--ink-muted)] tabular-nums">
+            {sampleReviews.length} walkthroughs
+          </span>
+        </div>
+
+        <div
+          data-testid="sample-scenarios-grid"
+          className="mt-4 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--border-hairline)] sm:grid-cols-2 lg:grid-cols-3"
+        >
+          {sampleReviews.map((sample) => {
+            const openGaps =
+              sample.analysis.readiness.totalDimensions - sample.analysis.readiness.confirmedCount;
+            const unclearCount = sample.analysis.auditItems.filter(
+              (i) => i.status === 'unclear',
+            ).length;
+            const isClear = openGaps === 0 && unclearCount === 0;
+            const statusSummary = isClear
+              ? 'All 6 locked'
+              : unclearCount > 0
+                ? `${sample.analysis.readiness.confirmedCount}/6 locked · ${unclearCount} vague`
+                : `${sample.analysis.readiness.confirmedCount}/6 locked · ${openGaps} open`;
+
+            return (
+              <button
+                key={sample.sampleId}
+                type="button"
+                onClick={() => onOpenSampleReview(sample.analysis, { resetSample: true })}
+                className="group flex flex-col justify-between bg-[var(--bg-surface)] p-5 text-left transition-colors hover:bg-[var(--bg-surface-hover)]"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums ${getGradeBadgeClasses(sample.grade.letter)}`}
+                    >
+                      <span>{sample.grade.letter}</span>
+                      <span aria-hidden="true" className="opacity-50">
+                        ·
+                      </span>
+                      <span>{sample.grade.score}%</span>
+                    </span>
+                    <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                      {sample.channel} · {sample.analysis.effectiveDomain}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-3 text-[13.5px] font-semibold text-[var(--ink-primary)] transition-colors group-hover:text-[var(--accent)]">
+                    {sample.analysis.title}
+                  </h3>
+                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                    &ldquo;{sample.analysis.originalRequest}&rdquo;
+                  </p>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)]/70 pt-3 text-[11.5px]">
+                  <span
+                    className={`font-mono tabular-nums ${
+                      isClear ? 'text-[var(--status-ok)]' : 'text-[var(--ink-muted)]'
+                    }`}
+                  >
+                    {statusSummary}
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent)]">
+                    Inspect
+                    <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+
+          {/* 6th Balancing Action Tile for 3×2 Symmetry */}
+          <button
+            type="button"
+            onClick={() => onStartNewReview()}
+            className="group flex flex-col justify-between bg-[var(--bg-inset)] p-5 text-left transition-colors hover:bg-[var(--bg-surface-hover)]"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--accent)]">
+                  <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                  Text · Photo · Camera
+                </span>
+              </div>
+
+              <h3 className="mt-3 text-[13.5px] font-semibold text-[var(--ink-primary)] transition-colors group-hover:text-[var(--accent)]">
+                Check your own client message
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                Paste a WhatsApp chat, snap a camera photo, or upload a screenshot to build a clean
+                quote-ready brief.
+              </p>
+            </div>
+
+            <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)]/70 pt-3 text-[11.5px]">
+              <span className="font-mono text-[var(--ink-muted)]">New brief review</span>
+              <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent)]">
+                Open composer
+                <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              </span>
+            </div>
+          </button>
         </div>
       </section>
     </div>

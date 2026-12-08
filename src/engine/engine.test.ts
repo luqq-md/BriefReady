@@ -648,4 +648,74 @@ test('Pure draft mutations lock fields, clarify vague words, resolve scope clash
   assert.ok(replyEvent && replyEvent.afterScore > replyEvent.beforeScore);
 });
 
+test('Draft deduplication collapses repeated messages, strips untouched sample clones, and preserves user progress', async () => {
+  const { dedupeBriefDrafts, upsertBriefDraft } = await import('./draftDedupe');
+  const { applyBriefFieldUpdate } = await import('./draftMutations');
 
+  // 4 untouched duplicate copies of the canonical built-in sample
+  const sampleDup1 = {
+    ...runOfflineBriefEngine({ rawRequest: 'Build a modern website quickly', domainLens: 'Auto' }),
+    id: 'brief-dup-1',
+    updatedAt: '2026-12-08T10:00:00.000Z',
+  };
+  const sampleDup2 = {
+    ...runOfflineBriefEngine({ rawRequest: 'Build a modern website quickly', domainLens: 'Auto' }),
+    id: 'brief-dup-2',
+    updatedAt: '2026-12-08T11:00:00.000Z',
+  };
+
+  // Real user brief duplicated twice with different spacing/casing
+  const userBriefOlder = {
+    ...runOfflineBriefEngine({
+      rawRequest: 'aight lock in and build a good figma website until saturday',
+      domainLens: 'Auto',
+    }),
+    id: 'brief-user-old',
+    updatedAt: '2026-12-07T10:00:00.000Z',
+  };
+  const userBriefNewer = {
+    ...runOfflineBriefEngine({
+      rawRequest: '  Aight lock in and build a good figma website until saturday  ',
+      domainLens: 'Auto',
+    }),
+    id: 'brief-user-new',
+    updatedAt: '2026-12-08T12:00:00.000Z',
+  };
+
+  // Built-in sample that the user DID edit (must be preserved!)
+  const editedSampleBase = {
+    ...runOfflineBriefEngine({
+      rawRequest: 'Need a simple e-commerce store by next month, logo is ready',
+      domainLens: 'Auto',
+    }),
+    id: 'brief-edited-sample',
+    updatedAt: '2026-12-08T09:00:00.000Z',
+  };
+  const { updated: editedSample } = applyBriefFieldUpdate(
+    editedSampleBase,
+    'pages_scope',
+    '40 products with Stripe checkout',
+  );
+
+  const cleaned = dedupeBriefDrafts(
+    [sampleDup1, sampleDup2, userBriefOlder, userBriefNewer, editedSample],
+    { stripUntouchedSamples: true },
+  );
+
+  assert.equal(cleaned.length, 2, `Expected 2 unique kept drafts, got ${cleaned.length}`);
+  assert.equal(cleaned[0].id, 'brief-edited-sample');
+  assert.equal(cleaned[1].id, 'brief-user-new');
+
+  // Upserting the same normalized message replaces the previous record instead of duplicating
+  const recheckedUserBrief = {
+    ...runOfflineBriefEngine({
+      rawRequest: 'aight lock in and build a good figma website until saturday',
+      domainLens: 'Auto',
+    }),
+    id: 'brief-user-recheck',
+    updatedAt: '2026-12-08T13:00:00.000Z',
+  };
+  const afterUpsert = upsertBriefDraft(cleaned, recheckedUserBrief);
+  assert.equal(afterUpsert.length, 2);
+  assert.equal(afterUpsert[0].id, 'brief-user-recheck');
+});

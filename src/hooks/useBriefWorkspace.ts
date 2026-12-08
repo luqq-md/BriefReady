@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  isUntouchedBuiltInSampleDraft,
+  normalizeBriefRequestKey,
+  upsertBriefDraft,
+} from '../engine/draftDedupe';
+import {
   applyBriefFieldUpdate,
   applyReplyReconciliation,
   applyTensionResolution,
@@ -36,6 +41,7 @@ export function useBriefWorkspace() {
   const initialWorkspace = useMemo(() => loadWorkspace(), []);
   const [page, setPage] = useState<AppPage>('reviews');
   const [drafts, setDrafts] = useState<BriefAnalysis[]>(initialWorkspace.drafts);
+  const [ephemeralDraft, setEphemeralDraft] = useState<BriefAnalysis | null>(null);
   const [activeDraftId, setActiveDraftId] = useState<string | null>(initialWorkspace.activeDraftId);
   const [scopeKit, setScopeKit] = useState<ScopeKitConfig>(() => loadScopeKit());
   const [theme, setTheme] = useState<AppTheme>(() => loadTheme());
@@ -62,8 +68,10 @@ export function useBriefWorkspace() {
   } | null>(null);
 
   const activeDraft = useMemo(
-    () => drafts.find((d) => d.id === activeDraftId) ?? null,
-    [drafts, activeDraftId],
+    () =>
+      drafts.find((d) => d.id === activeDraftId) ??
+      (ephemeralDraft && ephemeralDraft.id === activeDraftId ? ephemeralDraft : null),
+    [drafts, activeDraftId, ephemeralDraft],
   );
 
   // Sync theme attribute to <html> and persist
@@ -114,16 +122,32 @@ export function useBriefWorkspace() {
 
   const updateActiveDraft = useCallback(
     (updater: (draft: BriefAnalysis) => BriefAnalysis) => {
+      if (ephemeralDraft && ephemeralDraft.id === activeDraftId) {
+        const mutated = updater(ephemeralDraft);
+        setEphemeralDraft(null);
+        setDrafts((prev) => upsertBriefDraft(prev, mutated));
+        setActiveDraftId(mutated.id);
+        return;
+      }
+
       setDrafts((prev) =>
         prev.map((d) => (d.id === activeDraftId ? updater(d) : d)),
       );
     },
-    [activeDraftId],
+    [activeDraftId, ephemeralDraft],
   );
 
   const upsertAndOpenDraft = useCallback(
-    (analysis: BriefAnalysis, options?: { focusAuditId?: string; openReplyDrawer?: boolean }) => {
-      setDrafts((prev) => [analysis, ...prev.filter((d) => d.id !== analysis.id)]);
+    (
+      analysis: BriefAnalysis,
+      options?: { focusAuditId?: string; openReplyDrawer?: boolean; ephemeral?: boolean },
+    ) => {
+      if (options?.ephemeral) {
+        setEphemeralDraft(analysis);
+      } else {
+        setEphemeralDraft(null);
+        setDrafts((prev) => upsertBriefDraft(prev, analysis));
+      }
       setActiveDraftId(analysis.id);
       setActiveAuditId(options?.focusAuditId ?? null);
       setFocusedDimension(null);
@@ -230,6 +254,7 @@ export function useBriefWorkspace() {
         const synced = applyScopeKitToAnalysis(target, scopeKit);
         setDrafts((prev) => prev.map((d) => (d.id === id ? synced : d)));
       }
+      setEphemeralDraft(null);
       setActiveDraftId(id);
       setActiveAuditId(null);
       setFocusedDimension(null);
@@ -247,7 +272,13 @@ export function useBriefWorkspace() {
       sampleAnalysis: BriefAnalysis,
       options?: { openReplyDrawer?: boolean; resetSample?: boolean; focusAuditId?: string },
     ) => {
-      const existing = drafts.find((d) => d.id === sampleAnalysis.id);
+      const sampleKey = normalizeBriefRequestKey(sampleAnalysis.originalRequest);
+      const existing = drafts.find(
+        (d) =>
+          d.id === sampleAnalysis.id ||
+          normalizeBriefRequestKey(d.originalRequest) === sampleKey,
+      );
+
       if (existing && !options?.resetSample) {
         const enrichedExisting = applyScopeKitToAnalysis(existing, scopeKit);
         upsertAndOpenDraft(enrichedExisting, options);
@@ -261,7 +292,9 @@ export function useBriefWorkspace() {
         },
         scopeKit,
       );
-      upsertAndOpenDraft(freshSample, options);
+
+      const keepEphemeral = isUntouchedBuiltInSampleDraft(freshSample);
+      upsertAndOpenDraft(freshSample, { ...options, ephemeral: keepEphemeral });
     },
     [drafts, scopeKit, upsertAndOpenDraft],
   );
@@ -308,6 +341,7 @@ export function useBriefWorkspace() {
   const handleClearAllData = useCallback(() => {
     clearWorkspaceStorage();
     setDrafts([]);
+    setEphemeralDraft(null);
     setActiveDraftId(null);
     setActiveAuditId(null);
     setFocusedDimension(null);
