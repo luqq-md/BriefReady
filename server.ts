@@ -2,6 +2,10 @@ import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import {
+  buildStructuredClientReplyFromPayload,
+  DraftClientReplyRequestSchema,
+} from './src/engine/clientReplyDraft.ts';
 import { validateImageDataUrl } from './src/engine/imageValidation.ts';
 import { runOfflineBriefEngine, runOfflineReplyReconciliation } from './src/engine/offlineEngine.ts';
 import { AnalyzeRequestSchema, ReconcileReplyRequestSchema } from './src/engine/types.ts';
@@ -12,6 +16,7 @@ import {
 } from './src/server/geminiAgent.ts';
 import {
   cleanOcrClientMessageWithGroq,
+  draftClientReplyWithGroq,
   extractClientMessageFromImageWithGroq,
   getCachedActiveGroqModel,
   hasGroqApiKey,
@@ -459,6 +464,54 @@ async function startServer() {
         canFallbackOffline: true,
       });
     }
+  });
+
+  app.post('/api/draft-client-reply', apiRateLimiter, async (req, res) => {
+    const parsed = DraftClientReplyRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: parsed.error.issues[0]?.message || 'Invalid client reply draft request.',
+        code: 'VALIDATION_ERROR',
+      });
+      return;
+    }
+
+    const payload = parsed.data;
+    const deterministic = buildStructuredClientReplyFromPayload(payload);
+
+    if (
+      payload.readinessScore >= 100 &&
+      payload.missingItems.length === 0 &&
+      payload.vagueItems.length === 0 &&
+      payload.clashes.length === 0
+    ) {
+      res.setHeader('X-BriefReady-Engine', 'deterministic');
+      res.json(deterministic);
+      return;
+    }
+
+    if (hasGroqApiKey()) {
+      try {
+        const aiReply = await draftClientReplyWithGroq(payload);
+        res.setHeader('X-BriefReady-Engine', 'hybrid_groq');
+        res.json({
+          subject: aiReply.subject,
+          message: aiReply.message,
+          missingCount: payload.missingItems.length,
+          vagueCount: payload.vagueItems.length,
+          clashCount: payload.clashes.length,
+          engineUsed: 'groq',
+          modelUsed: aiReply.modelUsed,
+        });
+        return;
+      } catch (groqErr) {
+        const mapped = classifyAiError(groqErr);
+        console.warn(`[BriefReady] Groq client-reply fallback (${mapped.code})`);
+      }
+    }
+
+    res.setHeader('X-BriefReady-Engine', 'deterministic_fallback');
+    res.json(deterministic);
   });
 
   // Never serve HTML for unknown /api/* paths

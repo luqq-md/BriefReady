@@ -29,9 +29,9 @@ interface HeroPreset {
 const HERO_PRESETS: HeroPreset[] = [
   {
     id: 'vague',
-    label: 'Vague chat',
-    title: 'Vague WhatsApp: Modern website',
-    text: 'Build a modern website quickly',
+    label: 'Vague brief',
+    title: 'Client Message: Specialty coffee store launch',
+    text: "Hey! We're launching our specialty coffee brand soon and need a modern, sleek e-commerce website with a super clean vibe like Apple. It should feel smooth, fast, and user-friendly, with all the standard features like product pages, checkout, reviews, and maybe subscriptions etc. Let's keep it simple and affordable since we want to launch ASAP — we'll sort out the exact pages, text, and photos later.",
   },
   {
     id: 'clash',
@@ -111,7 +111,7 @@ export function HeroLiveScanner({
   const [selectedPresetId, setSelectedPresetId] = useState<string>('vague');
   const [inputText, setInputText] = useState<string>(HERO_PRESETS[0].text);
   const [copiedQuestions, setCopiedQuestions] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (!externalPresetTrigger) return;
@@ -240,11 +240,11 @@ export function HeroLiveScanner({
             </span>
           </div>
           <span className="font-mono text-[10.5px] tabular-nums">
-            {vagueItems.length} vague · {missingItems.length} open
+            {vagueItems.length} vague · {missingItems.length} missing
           </span>
         </div>
 
-        <p className="min-h-[3.5rem] text-[15px] leading-relaxed text-[var(--ink-primary)]">
+        <p className="min-h-[4.25rem] text-[14.5px] leading-relaxed text-[var(--ink-primary)]">
           {chunks.map((chunk, idx) => {
             if (chunk.kind === 'confirmed') {
               return (
@@ -252,7 +252,7 @@ export function HeroLiveScanner({
                   key={idx}
                   type="button"
                   onClick={() => onOpenFullReview(liveAnalysis, chunk.auditId)}
-                  title={`Open Desk at locked fact “${chunk.text}”`}
+                  title={`Open Desk at clear fact “${chunk.text}”`}
                   className="inline cursor-pointer border-b-2 border-[var(--status-ok)] bg-[var(--status-ok-bg)] px-1 py-0.5 font-medium text-[var(--ink-primary)] transition-all duration-150 ease-out hover:brightness-95 active:scale-[0.97] dark:hover:brightness-110"
                 >
                   {chunk.text}
@@ -280,17 +280,17 @@ export function HeroLiveScanner({
           <label htmlFor="hero-live-input" className="sr-only">
             Edit or paste any client message to test live
           </label>
-          <input
+          <textarea
             ref={inputRef}
             id="hero-live-input"
-            type="text"
+            rows={2}
             value={inputText}
             onChange={(e) => {
               setInputText(e.target.value);
               setSelectedPresetId('custom');
             }}
             placeholder="Type or paste any client message to scan live…"
-            className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:outline-none"
+            className="w-full resize-none rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:outline-none pane-scroll"
           />
         </div>
       </div>
@@ -312,7 +312,7 @@ export function HeroLiveScanner({
           </div>
 
           <span className="font-mono text-xs font-medium text-[var(--ink-secondary)] tabular-nums">
-            {confirmedCount}/6 locked
+            {confirmedCount}/6 clear
           </span>
         </div>
 
@@ -347,7 +347,7 @@ export function HeroLiveScanner({
                     confirmed ? 'text-[var(--status-ok)]' : 'text-[var(--ink-muted)]'
                   }`}
                 >
-                  {confirmed ? 'Locked' : 'Open'}
+                  {confirmed ? 'Clear' : 'Missing'}
                 </p>
               </button>
             );
@@ -366,7 +366,7 @@ export function HeroLiveScanner({
           ) : missingItems.length === 0 && vagueItems.length === 0 ? (
             <span className="inline-flex items-center gap-1.5 font-medium text-[var(--status-ok)]">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              All 6 essentials locked
+              All 6 details clear
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)]">
@@ -374,7 +374,7 @@ export function HeroLiveScanner({
                 className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
                 aria-hidden="true"
               />
-              {missingItems.length} gaps locked to &ldquo;To be confirmed&rdquo;
+              {missingItems.length} missing details marked &ldquo;To be confirmed&rdquo;
             </span>
           )}
         </div>

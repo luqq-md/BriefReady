@@ -222,7 +222,7 @@ export function ApiPlaygroundView() {
 
       const summary =
         target === 'analyze' && res.ok
-          ? `${safeData?.readiness?.confirmedCount ?? 0}/6 locked · ${safeData?.grounding?.engineUsed ?? 'verified'} · ${safeData?.grounding?.groundingAccuracyPct ?? 100}% grounded`
+          ? `${safeData?.readiness?.confirmedCount ?? 0}/6 clear · ${safeData?.grounding?.engineUsed ?? 'verified'} · ${safeData?.grounding?.groundingAccuracyPct ?? 100}% grounded`
           : target === 'reconcile' && res.ok
             ? `${safeData?.resolutions?.length ?? 0} fields resolved`
             : target === 'ocr' && res.ok

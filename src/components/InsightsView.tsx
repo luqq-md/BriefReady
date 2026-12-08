@@ -324,7 +324,7 @@ export function InsightsView({
                         </p>
                         <p className="mt-0.5 truncate text-[11.5px] text-[var(--ink-secondary)] tabular-nums">
                           Grade {item.grade.letter} ({item.grade.score}%) ·{' '}
-                          {item.analysis.readiness.confirmedCount}/6 locked · {item.grade.verdict}
+                          {item.analysis.readiness.confirmedCount}/6 clear · {item.grade.verdict}
                         </p>
                       </div>
 

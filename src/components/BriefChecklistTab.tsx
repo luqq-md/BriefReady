@@ -169,7 +169,7 @@ export function BriefChecklistTab({
             <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
             {openDimensionsCount === 0
               ? 'All 6 clear'
-              : `Paste reply (${openDimensionsCount} open)`}
+              : `Paste reply (${openDimensionsCount} missing)`}
           </button>
         </div>
 

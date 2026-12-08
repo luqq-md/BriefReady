@@ -48,7 +48,7 @@ export function HowItWorksView({
             {
               step: '04',
               title: 'Verifies every quote',
-              body: 'Double-checks that every confirmed fact appears verbatim in the client’s message. Anything that cannot be proven stays locked to To be confirmed.',
+              body: 'Double-checks that every confirmed fact appears verbatim in the client’s message. Anything that cannot be proven stays marked To be confirmed.',
             },
           ].map((item) => (
             <div key={item.step} className="grid grid-cols-1 gap-2 p-5 sm:grid-cols-12 sm:gap-6">

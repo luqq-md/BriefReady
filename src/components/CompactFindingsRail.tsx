@@ -5,9 +5,9 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  CircleDashed,
   Copy,
   HelpCircle,
-  Lock,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -260,7 +260,7 @@ export function CompactFindingsRail({
   };
 
   const filterButtons: Array<{ key: QueueFilter; label: string; count: number }> = [
-    { key: 'all', label: 'Open', count: flatOpen.length },
+    { key: 'all', label: 'To fix', count: flatOpen.length },
     ...(modules.clashes.length > 0
       ? [{ key: 'clash' as const, label: 'Clashes', count: modules.clashes.length }]
       : []),
@@ -268,9 +268,9 @@ export function CompactFindingsRail({
       ? [{ key: 'vague' as const, label: 'Vague', count: modules.vagueProblems.length }]
       : []),
     ...(modules.missingProblems.length > 0
-      ? [{ key: 'missing' as const, label: 'Gaps', count: modules.missingProblems.length }]
+      ? [{ key: 'missing' as const, label: 'Missing', count: modules.missingProblems.length }]
       : []),
-    { key: 'confirmed', label: 'Locked', count: modules.confirmedItems.length },
+    { key: 'confirmed', label: 'Clear', count: modules.confirmedItems.length },
   ];
 
   return (
@@ -307,12 +307,12 @@ export function CompactFindingsRail({
         </span>
       </div>
 
-      {/* Confirmed / Locked View */}
+      {/* Confirmed / Clear View */}
       {filter === 'confirmed' ? (
         <div className="divide-y divide-[var(--border-hairline)] overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
           {modules.confirmedItems.length === 0 ? (
             <p className="px-5 py-8 text-center text-xs text-[var(--ink-muted)]">
-              No details locked yet. Answer an open item to lock it here.
+              No details saved yet. Answer an item under To fix to save it here.
             </p>
           ) : (
             modules.confirmedItems.map((item) => {
@@ -387,8 +387,8 @@ export function CompactFindingsRail({
                       tone: 'text-[var(--status-warn)]',
                     }
                   : {
-                      label: 'Open gap',
-                      icon: Lock,
+                      label: 'Missing detail',
+                      icon: CircleDashed,
                       tone: 'text-[var(--accent)]',
                     };
             const KindIcon = kindMeta.icon;
@@ -520,7 +520,7 @@ export function CompactFindingsRail({
                                 [entry.id]: e.target.value,
                               }))
                             }
-                            placeholder="Already confirmed? Type answer to lock…"
+                            placeholder="Already confirmed? Type answer to save…"
                             className="min-w-0 flex-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none"
                           />
                           <button
@@ -528,7 +528,7 @@ export function CompactFindingsRail({
                             disabled={!draftVal.trim()}
                             className="shrink-0 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-40"
                           >
-                            Lock
+                            Save
                           </button>
                         </form>
                       </div>

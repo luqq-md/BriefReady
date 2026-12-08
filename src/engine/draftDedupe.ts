@@ -9,9 +9,10 @@ export function normalizeBriefRequestKey(rawRequest: string): string {
   return rawRequest.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-const BUILT_IN_SAMPLE_KEYS = new Set(
-  BUILT_IN_SAMPLES.map((sample) => normalizeBriefRequestKey(sample.text)),
-);
+const BUILT_IN_SAMPLE_KEYS = new Set([
+  ...BUILT_IN_SAMPLES.map((sample) => normalizeBriefRequestKey(sample.text)),
+  normalizeBriefRequestKey('Build a modern website quickly'),
+]);
 
 /**
  * Returns true if the given request text matches one of the built-in sample scenarios.

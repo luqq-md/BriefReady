@@ -1,11 +1,29 @@
-import { useMemo, useState } from 'react';
-import { ClipboardCheck, Copy, Edit3, Plus, Trash2 } from 'lucide-react';
-import { formatClientQuestionsMessage, type ClientReplyTone } from '../engine/exportFormatter';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  ClipboardCheck,
+  Copy,
+  Edit3,
+  Loader2,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
+import {
+  buildReplyContextPayload,
+  buildStructuredClientReply,
+  type AutomatedReplyResult,
+  type AutomatedReplyTone,
+} from '../engine/clientReplyDraft';
+import { gradeBrief } from '../engine/grader';
 import type { BriefAnalysis, ClientQuestion } from '../engine/types';
+import { postJsonWithRetry } from '../utils/apiClient';
 import { copyToClipboard } from '../utils/storage';
 
 interface QuestionsTabProps {
   analysis: BriefAnalysis;
+  autoDraftNonce?: number;
   onToggleQuestion: (id: string) => void;
   onSetAllQuestionsIncluded: (included: boolean) => void;
   onUpdateQuestionText: (id: string, text: string) => void;
@@ -13,40 +31,162 @@ interface QuestionsTabProps {
   onDeleteQuestion: (id: string) => void;
 }
 
+const TONE_OPTIONS: Array<{ id: AutomatedReplyTone; label: string }> = [
+  { id: 'email', label: 'Email' },
+  { id: 'whatsapp', label: 'WhatsApp' },
+  { id: 'concise', label: 'Short' },
+];
+
 export function QuestionsTab({
   analysis,
+  autoDraftNonce = 0,
   onToggleQuestion,
   onSetAllQuestionsIncluded,
   onUpdateQuestionText,
   onAddQuestion,
   onDeleteQuestion,
 }: QuestionsTabProps) {
-  const [tone, setTone] = useState<ClientReplyTone>('whatsapp');
+  const [tone, setTone] = useState<AutomatedReplyTone>('email');
   const [copied, setCopied] = useState(false);
+  const [isDraftingAi, setIsDraftingAi] = useState(false);
+  const [aiStatusNote, setAiStatusNote] = useState<string | null>(null);
+  const [customDraft, setCustomDraft] = useState<{
+    subject: string;
+    message: string;
+    source: 'ai' | 'edited';
+  } | null>(null);
+
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
-
   const [newQuestionText, setNewQuestionText] = useState('');
   const [newPriority, setNewPriority] = useState<'quote_blocker' | 'execution_detail'>(
     'quote_blocker',
   );
 
-  const blockers = analysis.questions.filter((q) => q.priority === 'quote_blocker');
-  const details = analysis.questions.filter((q) => q.priority === 'execution_detail');
-  const includedCount = analysis.questions.filter((q) => q.included).length;
+  const draftReqSeqRef = useRef(0);
+  const lastHandledAutoNonceRef = useRef(0);
 
-  const formattedMessage = useMemo(
-    () => formatClientQuestionsMessage(analysis, tone),
+  const grade = useMemo(() => gradeBrief(analysis), [analysis]);
+  const structuredReply = useMemo(
+    () => buildStructuredClientReply(analysis, tone),
     [analysis, tone],
   );
 
+  const isFullyReady =
+    grade.score >= 100 &&
+    structuredReply.missingCount === 0 &&
+    structuredReply.vagueCount === 0 &&
+    structuredReply.clashCount === 0;
+
+  // Fingerprint of the analysis scope state so saving new answers refreshes the draft cleanly
+  const scopeFingerprint = useMemo(
+    () =>
+      [
+        analysis.id,
+        grade.score,
+        structuredReply.missingCount,
+        structuredReply.vagueCount,
+        structuredReply.clashCount,
+        analysis.questions.filter((q) => q.included).length,
+        tone,
+      ].join('|'),
+    [
+      analysis.id,
+      grade.score,
+      structuredReply.missingCount,
+      structuredReply.vagueCount,
+      structuredReply.clashCount,
+      analysis.questions,
+      tone,
+    ],
+  );
+
+  // Reset AI override when the brief, scope counts, or tone changes
+  useEffect(() => {
+    setCustomDraft(null);
+    setAiStatusNote(null);
+  }, [scopeFingerprint]);
+
+  const activeSubject = customDraft?.subject ?? structuredReply.subject ?? '';
+  const activeMessage = customDraft?.message ?? structuredReply.message;
+
+  const generateWithAi = useCallback(
+    async (targetTone: AutomatedReplyTone = tone) => {
+      if (isFullyReady) return;
+      const reqSeq = ++draftReqSeqRef.current;
+      setIsDraftingAi(true);
+      setAiStatusNote(null);
+
+      try {
+        const payload = buildReplyContextPayload(analysis, targetTone);
+        const { res, data, isJson } = await postJsonWithRetry<
+          AutomatedReplyResult & { error?: string }
+        >('/api/draft-client-reply', payload, { maxAttempts: 2, timeoutMs: 25_000 });
+
+        if (draftReqSeqRef.current !== reqSeq) return;
+
+        if (res.ok && isJson && typeof data.message === 'string' && data.message.trim().length > 0) {
+          setCustomDraft({
+            subject: data.subject ?? structuredReply.subject ?? '',
+            message: data.message.trim(),
+            source: 'ai',
+          });
+          setAiStatusNote(
+            data.engineUsed === 'groq'
+              ? 'Drafted by AI — covers every missing & vague point'
+              : 'Organized reply ready — edit any line before sending',
+          );
+        } else {
+          setAiStatusNote('Organized reply ready — edit any line before sending');
+        }
+      } catch {
+        if (draftReqSeqRef.current !== reqSeq) return;
+        setAiStatusNote('Organized reply ready — edit any line before sending');
+      } finally {
+        if (draftReqSeqRef.current === reqSeq) {
+          setIsDraftingAi(false);
+        }
+      }
+    },
+    [analysis, isFullyReady, structuredReply.subject, tone],
+  );
+
+  // Auto-trigger Groq AI reply generation when opened via the top "AI Client Reply" button
+  useEffect(() => {
+    if (autoDraftNonce > 0 && autoDraftNonce !== lastHandledAutoNonceRef.current && !isFullyReady) {
+      lastHandledAutoNonceRef.current = autoDraftNonce;
+      void generateWithAi(tone);
+    }
+  }, [autoDraftNonce, generateWithAi, isFullyReady, tone]);
+
   const handleCopyMessage = async () => {
-    const ok = await copyToClipboard(formattedMessage);
+    const fullText =
+      tone === 'email' && activeSubject.trim()
+        ? `Subject: ${activeSubject.trim()}\n\n${activeMessage}`
+        : activeMessage;
+    const ok = await copyToClipboard(fullText);
     if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
     }
   };
+
+  const blockers = analysis.questions.filter((q) => q.priority === 'quote_blocker');
+  const details = analysis.questions.filter((q) => q.priority === 'execution_detail');
+  const includedCount = analysis.questions.filter((q) => q.included).length;
+
+  const coverageParts: string[] = [];
+  if (structuredReply.missingCount > 0) {
+    coverageParts.push(`${structuredReply.missingCount} missing`);
+  }
+  if (structuredReply.vagueCount > 0) {
+    coverageParts.push(`${structuredReply.vagueCount} vague`);
+  }
+  if (structuredReply.clashCount > 0) {
+    coverageParts.push(
+      `${structuredReply.clashCount} ${structuredReply.clashCount === 1 ? 'clash' : 'clashes'}`,
+    );
+  }
 
   const renderQuestionList = (list: ClientQuestion[], emptyText: string) => {
     if (list.length === 0) {
@@ -150,6 +290,183 @@ export function QuestionsTab({
 
   return (
     <div className="space-y-4">
+      {/* AI Automated Client Reply Composer */}
+      <div
+        data-testid="ai-client-reply-panel"
+        className="overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)]"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2.5 border-b border-[var(--border-hairline)] px-4 py-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+              <h3 className="text-xs font-bold text-[var(--ink-primary)]">
+                AI Automated Client Reply
+              </h3>
+              <span
+                className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
+                  isFullyReady
+                    ? 'border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok)]'
+                    : 'border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn)]'
+                }`}
+              >
+                {grade.score}% ready
+              </span>
+            </div>
+            <p className="mt-1 text-[11.5px] text-[var(--ink-muted)]">
+              {isFullyReady ? (
+                <span className="inline-flex items-center gap-1 font-medium text-[var(--status-ok)]">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  100% clear — ready-to-proceed confirmation reply
+                </span>
+              ) : (
+                <>
+                  Covers{' '}
+                  <span className="font-mono font-medium text-[var(--ink-secondary)] tabular-nums">
+                    {coverageParts.join(' · ') || 'remaining clarifications'}
+                  </span>{' '}
+                  in one organized message
+                </>
+              )}
+            </p>
+          </div>
+
+          <div
+            className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5"
+            role="group"
+            aria-label="Select reply format"
+          >
+            {TONE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setTone(opt.id)}
+                className={`rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  tone === opt.id
+                    ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                    : 'border border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-3 p-4">
+          {tone === 'email' && (
+            <div>
+              <label
+                htmlFor="ai-reply-subject"
+                className="block text-[11px] font-semibold text-[var(--ink-muted)]"
+              >
+                Subject
+              </label>
+              <input
+                id="ai-reply-subject"
+                type="text"
+                value={activeSubject}
+                onChange={(e) =>
+                  setCustomDraft({
+                    subject: e.target.value,
+                    message: activeMessage,
+                    source: 'edited',
+                  })
+                }
+                className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:outline-none"
+              />
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="ai-client-reply-textarea" className="sr-only">
+              Automated client reply draft
+            </label>
+            <textarea
+              id="ai-client-reply-textarea"
+              data-testid="ai-client-reply-textarea"
+              value={activeMessage}
+              onChange={(e) =>
+                setCustomDraft({
+                  subject: activeSubject,
+                  message: e.target.value,
+                  source: 'edited',
+                })
+              }
+              rows={isFullyReady ? 5 : 11}
+              className="w-full resize-y rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-3.5 font-sans text-xs leading-relaxed text-[var(--ink-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:outline-none pane-scroll"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {!isFullyReady && (
+                <button
+                  type="button"
+                  disabled={isDraftingAi}
+                  data-testid="generate-ai-reply-btn"
+                  onClick={() => void generateWithAi(tone)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-55 whitespace-nowrap shrink-0"
+                >
+                  {isDraftingAi ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" aria-hidden="true" />
+                      Drafting with AI…
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                      {customDraft?.source === 'ai' ? 'Regenerate with AI' : 'Draft with AI'}
+                    </>
+                  )}
+                </button>
+              )}
+
+              {customDraft && !isDraftingAi && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomDraft(null);
+                    setAiStatusNote(null);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11.5px] font-medium text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-inset)] hover:text-[var(--ink-primary)] whitespace-nowrap"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  Reset
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              data-testid="copy-ai-reply-btn"
+              onClick={handleCopyMessage}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] whitespace-nowrap shrink-0"
+            >
+              {copied ? (
+                <>
+                  <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  Copied reply
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  Copy reply
+                </>
+              )}
+            </button>
+          </div>
+
+          {aiStatusNote && (
+            <p
+              data-testid="ai-reply-status"
+              className="text-[11px] font-medium text-[var(--status-ok)]"
+            >
+              {aiStatusNote}
+            </p>
+          )}
+        </div>
+      </div>
+
       {/* Ask Before Quoting */}
       <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 py-3">
@@ -226,90 +543,6 @@ export function QuestionsTab({
             Add
           </button>
         </form>
-      </div>
-
-      {/* Ready-to-Send Client Reply Composer */}
-      <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 py-3">
-          <div>
-            <h3 className="text-xs font-semibold text-[var(--ink-primary)]">
-              Message ready to send
-            </h3>
-            <p className="mt-0.5 text-[11.5px] text-[var(--ink-muted)]">
-              {includedCount === 0 ? (
-                <span className="font-medium text-[var(--status-ok)]">
-                  All questions answered — ready-to-proceed confirmation note
-                </span>
-              ) : (
-                <>
-                  <span className="font-mono tabular-nums">{includedCount}</span> short{' '}
-                  {includedCount === 1 ? 'question' : 'questions'} · No guessed details
-                </>
-              )}
-            </p>
-          </div>
-
-          <div
-            className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5"
-            role="group"
-            aria-label="Select message style"
-          >
-            <button
-              type="button"
-              onClick={() => setTone('whatsapp')}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                tone === 'whatsapp'
-                  ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                  : 'border border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
-              }`}
-            >
-              WhatsApp
-            </button>
-            <button
-              type="button"
-              onClick={() => setTone('email')}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                tone === 'email'
-                  ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                  : 'border border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
-              }`}
-            >
-              Email
-            </button>
-          </div>
-        </div>
-
-        <div className="p-4">
-          <pre
-            data-testid="client-message-preview"
-            className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-3.5 font-sans text-xs leading-relaxed text-[var(--ink-primary)] pane-scroll"
-          >
-            {formattedMessage}
-          </pre>
-
-          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[11.5px] text-[var(--ink-muted)]">
-              Kept short so clients reply quickly.
-            </span>
-            <button
-              type="button"
-              onClick={handleCopyMessage}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] whitespace-nowrap shrink-0"
-            >
-              {copied ? (
-                <>
-                  <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  Copy message
-                </>
-              )}
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

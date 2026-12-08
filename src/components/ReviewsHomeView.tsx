@@ -100,10 +100,10 @@ export function ReviewsHomeView({
 
       const isClear = openGaps === 0 && unclearCount === 0;
       const gapSummary = isClear
-        ? 'All 6 locked'
+        ? 'All 6 clear'
         : unclearCount > 0
-          ? `${openGaps} open · ${unclearCount} vague`
-          : `${openGaps} open`;
+          ? `${openGaps} missing · ${unclearCount} vague`
+          : `${openGaps} missing`;
 
       return {
         analysis: draft,
@@ -160,9 +160,8 @@ export function ReviewsHomeView({
             Turn messy client messages into quote-ready briefs.
           </h1>
           <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--ink-secondary)]">
-            Paste any WhatsApp thread or email. BriefReady separates verbatim facts from vague
-            wishes, locks every open gap, and prepares crisp client questions before you price the
-            work.
+            Paste any WhatsApp thread or email. BriefReady separates clear facts from vague wishes,
+            flags every missing detail, and drafts an organized AI client reply before you quote.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -449,7 +448,7 @@ export function ReviewsHomeView({
                             {item.grade.verdict}
                           </p>
                           <p className="font-mono text-[11px] text-[var(--ink-muted)] whitespace-nowrap tabular-nums">
-                            {item.analysis.readiness.confirmedCount}/6 locked · {item.gapSummary}
+                            {item.analysis.readiness.confirmedCount}/6 clear · {item.gapSummary}
                           </p>
                         </div>
 
@@ -515,10 +514,10 @@ export function ReviewsHomeView({
             ).length;
             const isClear = openGaps === 0 && unclearCount === 0;
             const statusSummary = isClear
-              ? 'All 6 locked'
+              ? 'All 6 clear'
               : unclearCount > 0
-                ? `${sample.analysis.readiness.confirmedCount}/6 locked · ${unclearCount} vague`
-                : `${sample.analysis.readiness.confirmedCount}/6 locked · ${openGaps} open`;
+                ? `${sample.analysis.readiness.confirmedCount}/6 clear · ${unclearCount} vague`
+                : `${sample.analysis.readiness.confirmedCount}/6 clear · ${openGaps} missing`;
 
             return (
               <button

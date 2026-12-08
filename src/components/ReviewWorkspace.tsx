@@ -1,17 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
-  ClipboardCheck,
-  Copy,
-  Lock,
+  CircleDashed,
   MessageSquarePlus,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { formatClientQuestionsMessage } from '../engine/exportFormatter';
 import { gradeBrief } from '../engine/grader';
 import type {
   AuditItem,
@@ -20,7 +18,6 @@ import type {
   DomainLensOption,
   SolveProgressEvent,
 } from '../engine/types';
-import { copyToClipboard } from '../utils/storage';
 import { BriefChecklistTab } from './BriefChecklistTab';
 import { ClientSignOffModal } from './ClientSignOffModal';
 import { CompactFindingsRail } from './CompactFindingsRail';
@@ -121,8 +118,7 @@ export function ReviewWorkspace({
   const [activeTab, setActiveTab] = useState<ReviewTab>('audit');
   const [showReplyDrawer, setShowReplyDrawer] = useState(false);
   const [showHeaderSignOffModal, setShowHeaderSignOffModal] = useState(false);
-  const [copiedQs, setCopiedQs] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
+  const [autoDraftReplyNonce, setAutoDraftReplyNonce] = useState(0);
   const [jumpRequest, setJumpRequest] = useState<{ auditId: string; nonce: number } | null>(() =>
     activeAuditId ? { auditId: activeAuditId, nonce: Date.now() } : null,
   );
@@ -133,15 +129,6 @@ export function ReviewWorkspace({
       setShowReplyDrawer(true);
     }
   }, [autoOpenReplyDrawerNonce]);
-
-  // Clean up clipboard feedback timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
 
   const grade = gradeBrief(activeDraft);
   const openCount =
@@ -161,14 +148,14 @@ export function ReviewWorkspace({
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
-  const handleCopyQuestions = async () => {
-    const msg = formatClientQuestionsMessage(activeDraft, 'whatsapp');
-    const ok = await copyToClipboard(msg);
-    if (ok) {
-      setCopiedQs(true);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => setCopiedQs(false), 1800);
-    }
+  const handleOpenAiClientReply = () => {
+    setActiveTab('questions');
+    setAutoDraftReplyNonce((n) => n + 1);
+    window.setTimeout(() => {
+      document
+        .querySelector('[data-testid="ai-client-reply-panel"]')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 60);
   };
 
   const handleOpenReplySection = () => {
@@ -264,27 +251,19 @@ export function ReviewWorkspace({
           >
             <MessageSquarePlus className="h-3.5 w-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
             {activeDraft.readiness.confirmedCount >= activeDraft.readiness.totalDimensions
-              ? 'All 6 locked'
+              ? 'All 6 clear'
               : 'Paste reply'}
           </button>
 
-          {activeQuestionsCount > 0 ? (
+          {grade.score < 100 ? (
             <button
               type="button"
-              onClick={handleCopyQuestions}
+              data-testid="open-ai-reply-btn"
+              onClick={handleOpenAiClientReply}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] whitespace-nowrap"
             >
-              {copiedQs ? (
-                <>
-                  <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  Copied {activeQuestionsCount} Qs
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  Copy {activeQuestionsCount} Qs
-                </>
-              )}
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              AI Client Reply
             </button>
           ) : (
             <button
@@ -343,7 +322,7 @@ export function ReviewWorkspace({
                       isConfirmed ? 'text-[var(--status-ok)]' : 'text-[var(--ink-muted)]'
                     }`}
                   >
-                    {isConfirmed ? 'Locked' : 'Open'}
+                    {isConfirmed ? 'Clear' : 'Missing'}
                   </p>
                 </div>
                 {isConfirmed ? (
@@ -352,8 +331,8 @@ export function ReviewWorkspace({
                     aria-hidden="true"
                   />
                 ) : (
-                  <Lock
-                    className="h-3 w-3 shrink-0 text-[var(--ink-muted)] opacity-60 transition-opacity group-hover:opacity-100"
+                  <CircleDashed
+                    className="h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)] opacity-65 transition-opacity group-hover:opacity-100"
                     aria-hidden="true"
                   />
                 )}
@@ -377,7 +356,7 @@ export function ReviewWorkspace({
           >
             <div className="flex flex-wrap items-center gap-2">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--status-ok)]" />
-              <span className="font-semibold">{lastSolveEvent.label} locked:</span>
+              <span className="font-semibold">{lastSolveEvent.label} saved:</span>
               <span className="max-w-md truncate text-[var(--ink-secondary)]">
                 {lastSolveEvent.answer}
               </span>
@@ -451,8 +430,8 @@ export function ReviewWorkspace({
           >
             {(
               [
-                { id: 'audit' as ReviewTab, label: 'Resolve', count: openCount },
-                { id: 'questions' as ReviewTab, label: 'Client Qs', count: activeQuestionsCount },
+                { id: 'audit' as ReviewTab, label: 'To fix', count: openCount },
+                { id: 'questions' as ReviewTab, label: 'AI Reply', count: activeQuestionsCount },
                 { id: 'proof' as ReviewTab, label: 'Audit Proof' },
               ]
             ).map((tab) => {
@@ -505,6 +484,7 @@ export function ReviewWorkspace({
           {activeTab === 'questions' && (
             <QuestionsTab
               analysis={activeDraft}
+              autoDraftNonce={autoDraftReplyNonce}
               onToggleQuestion={onToggleQuestion}
               onSetAllQuestionsIncluded={onSetAllQuestionsIncluded}
               onUpdateQuestionText={onUpdateQuestionText}

@@ -1,4 +1,4 @@
-import type { DomainLens } from './types';
+import type { DomainLens } from './types.ts';
 
 export interface SampleRequest {
   id: string;
@@ -14,14 +14,14 @@ export interface SampleRequest {
 export const BUILT_IN_SAMPLES: SampleRequest[] = [
   {
     id: 'modern-website',
-    label: 'Vague WhatsApp: Modern website',
+    label: 'Client Message: Specialty coffee store launch',
     channel: 'WhatsApp',
     domainHint: 'Website',
     tag: 'Very vague · Grade F',
-    summary: 'Only mentions a website — missing pages, features, content owner, and real date.',
-    text: 'Build a modern website quickly',
+    summary: 'Packed with vague wishes ("modern", "like Apple", "ASAP") while missing pages, content owner, real date, and handover.',
+    text: "Hey! We're launching our specialty coffee brand soon and need a modern, sleek e-commerce website with a super clean vibe like Apple. It should feel smooth, fast, and user-friendly, with all the standard features like product pages, checkout, reviews, and maybe subscriptions etc. Let's keep it simple and affordable since we want to launch ASAP — we'll sort out the exact pages, text, and photos later.",
     sampleClientReply:
-      'We need 5 pages (Home, About, Services, Portfolio, Contact) with a contact form. Launch by May 20, 2026. I will provide all copy and photos by next week, and we want it deployed to Vercel with 2 rounds of revisions.',
+      'We need 6 pages (Home, Shop, Product Detail, About, Subscriptions, Contact) with Stripe checkout and product reviews. Launch by June 20, 2026. Our team will provide all copy and product photos by June 1, and we want handover as a live Shopify store with 2 rounds of revisions.',
   },
   {
     id: 'simple-ecommerce',

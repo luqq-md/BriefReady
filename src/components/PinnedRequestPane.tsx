@@ -4,10 +4,10 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  CircleDashed,
   ClipboardCheck,
   Copy,
   Edit3,
-  Lock,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -280,7 +280,7 @@ export function PinnedRequestPane({
                     onClick={() => onSelectSpanFromRequest(item.id)}
                     title={
                       isConfirmed
-                        ? `Jump to locked detail for “${seg.text}”`
+                        ? `Jump to clear detail for “${seg.text}”`
                         : `Jump to clarify “${seg.text}”`
                     }
                     aria-label={`${isConfirmed ? 'Verified' : 'Vague'} quote: ${seg.text}. Jump to section in workbench.`}
@@ -315,7 +315,7 @@ export function PinnedRequestPane({
           <div className="flex items-center justify-between gap-2 pb-2.5">
             <p className="text-xs font-semibold text-[var(--ink-primary)]">Live scope sheet</p>
             <span className="font-mono text-[11px] text-[var(--ink-muted)] tabular-nums">
-              {analysis.readiness.confirmedCount}/{analysis.readiness.totalDimensions} locked
+              {analysis.readiness.confirmedCount}/{analysis.readiness.totalDimensions} clear
             </span>
           </div>
 
@@ -349,8 +349,8 @@ export function PinnedRequestPane({
                       aria-hidden="true"
                     />
                   ) : (
-                    <Lock
-                      className="mt-0.5 h-3 w-3 shrink-0 text-[var(--ink-muted)] opacity-60 transition-opacity group-hover:opacity-100"
+                    <CircleDashed
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)] opacity-65 transition-opacity group-hover:opacity-100"
                       aria-hidden="true"
                     />
                   )}
@@ -364,7 +364,7 @@ export function PinnedRequestPane({
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-[var(--ink-primary)]">Latest client reply</span>
                 <span className="font-mono text-[11px] font-semibold text-[var(--status-ok)] tabular-nums">
-                  +{analysis.replyHistory[0].resolvedDimensions.length} locked
+                  +{analysis.replyHistory[0].resolvedDimensions.length} saved
                 </span>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">

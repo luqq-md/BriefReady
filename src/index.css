@@ -149,6 +149,11 @@ html.dark {
     caret-color: var(--accent);
   }
 
+  select option {
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+  }
+
   a,
   button {
     text-underline-offset: 3px;

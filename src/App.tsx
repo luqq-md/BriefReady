@@ -34,7 +34,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex min-h-screen flex-col text-[var(--ink-primary)] transition-colors duration-200">
-        <CalmBackdrop />
+        <CalmBackdrop theme={ws.theme} />
 
         <AppHeader
           page={effectivePage}

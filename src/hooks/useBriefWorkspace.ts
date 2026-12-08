@@ -28,6 +28,7 @@ import {
   type ScopeKitConfig,
 } from '../utils/scopeKit';
 import {
+  applyThemeToDocument,
   clearWorkspaceStorage,
   loadTheme,
   loadWorkspace,
@@ -74,16 +75,9 @@ export function useBriefWorkspace() {
     [drafts, activeDraftId, ephemeralDraft],
   );
 
-  // Sync theme attribute to <html> and persist
+  // Sync theme attribute, class, and color-scheme to <html> and persist
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-      root.setAttribute('data-theme', 'dark');
-    } else {
-      root.classList.remove('dark');
-      root.setAttribute('data-theme', 'bright');
-    }
+    applyThemeToDocument(theme);
     saveTheme(theme);
   }, [theme]);
 
@@ -110,7 +104,12 @@ export function useBriefWorkspace() {
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'bright' : 'dark'));
+    setTheme((prev) => {
+      const next: AppTheme = prev === 'dark' ? 'bright' : 'dark';
+      applyThemeToDocument(next);
+      saveTheme(next);
+      return next;
+    });
   }, []);
 
   const navigate = useCallback((nextPage: AppPage) => {
@@ -508,7 +507,7 @@ export function useBriefWorkspace() {
 
         if (recon.resolutions.length === 0) {
           setReplyNotice(
-            'No concrete details for the open gaps were matched in that reply. You can still enter answers inline below.',
+            'No concrete details for the missing items were matched in that reply. You can still enter answers inline below.',
           );
           return false;
         }
@@ -527,7 +526,7 @@ export function useBriefWorkspace() {
           .map((r) => activeDraft.briefFields.find((f) => f.key === r.dimensionKey)?.label ?? r.dimensionKey)
           .join(', ');
         setReplyNotice(
-          `Locked ${resolvedCount} ${resolvedCount === 1 ? 'detail' : 'details'} from client reply: ${resolvedNames}.`,
+          `Saved ${resolvedCount} ${resolvedCount === 1 ? 'detail' : 'details'} from client reply: ${resolvedNames}.`,
         );
         return true;
       } finally {

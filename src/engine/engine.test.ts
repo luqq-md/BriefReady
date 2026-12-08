@@ -719,3 +719,43 @@ test('Draft deduplication collapses repeated messages, strips untouched sample c
   assert.equal(afterUpsert.length, 2);
   assert.equal(afterUpsert[0].id, 'brief-user-recheck');
 });
+
+test('Structured client reply organizer covers all missing details, vague phrases, and clashes for <100% briefs across email, whatsapp, and concise tones', async () => {
+  const { buildStructuredClientReply } = await import('./clientReplyDraft');
+
+  const richBrief = runOfflineBriefEngine({
+    rawRequest:
+      "Hey! We're launching our specialty coffee brand soon and need a modern, sleek e-commerce website with a super clean vibe like Apple. It should feel smooth, fast, and user-friendly, with all the standard features like product pages, checkout, reviews, and maybe subscriptions etc. Let's keep it simple and affordable since we want to launch ASAP — we'll sort out the exact pages, text, and photos later.",
+    domainLens: 'Auto',
+  });
+
+  const emailReply = buildStructuredClientReply(richBrief, 'email');
+  assert.ok(emailReply.subject && emailReply.subject.includes('Quick details needed'));
+  assert.ok(emailReply.missingCount >= 3, `Expected >= 3 missing items, got ${emailReply.missingCount}`);
+  assert.ok(emailReply.vagueCount >= 5, `Expected >= 5 vague items, got ${emailReply.vagueCount}`);
+  assert.ok(emailReply.message.includes('Missing details needed before quoting'));
+  assert.ok(emailReply.message.includes('Quick clarifications on wording'));
+  assert.ok(emailReply.message.toLowerCase().includes('modern'));
+  assert.ok(emailReply.message.toLowerCase().includes('asap'));
+
+  const waReply = buildStructuredClientReply(richBrief, 'whatsapp');
+  assert.equal(waReply.subject, undefined);
+  assert.ok(waReply.message.includes('*Missing details needed before quoting:*'));
+
+  const shortReply = buildStructuredClientReply(richBrief, 'concise');
+  assert.equal(shortReply.subject, undefined);
+  assert.ok(shortReply.message.includes('Missing details:'));
+
+  // 100% complete brief produces a ready-to-proceed confirmation note with 0 open counts
+  const completeBrief = runOfflineBriefEngine({
+    rawRequest:
+      'Build a 5 pages company website with a contact form and blog. We will provide all copy and photos. Launch by June 15, 2026 and deployed to Vercel with 2 rounds of revisions.',
+    domainLens: 'Auto',
+  });
+  const readyReply = buildStructuredClientReply(completeBrief, 'email');
+  assert.equal(readyReply.missingCount, 0);
+  assert.equal(readyReply.vagueCount, 0);
+  assert.equal(readyReply.clashCount, 0);
+  assert.ok(readyReply.message.toLowerCase().includes('clear'));
+});
+

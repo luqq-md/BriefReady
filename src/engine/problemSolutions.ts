@@ -4,7 +4,7 @@ import type {
   BriefDimensionKey,
   ClientQuestion,
   ScopeTension,
-} from './types';
+} from './types.ts';
 
 export interface ClashSolutionItem {
   id: string;

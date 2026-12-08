@@ -129,13 +129,19 @@ export function AppHeader({
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Switch to bright mode' : 'Switch to dark mode'}
             data-testid="theme-toggle-button"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border-shell)] bg-transparent text-[var(--ink-shell-muted)] transition-colors hover:bg-[var(--bg-shell-hover)] hover:text-[var(--ink-shell)]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-shell)] bg-transparent px-2.5 text-xs font-medium text-[var(--ink-shell-muted)] transition-colors hover:bg-[var(--bg-shell-hover)] hover:text-[var(--ink-shell)] whitespace-nowrap shrink-0"
             title={theme === 'dark' ? 'Switch to Bright mode' : 'Switch to Dark mode'}
           >
             {theme === 'dark' ? (
-              <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+              <>
+                <Sun className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                <span className="hidden sm:inline">Bright</span>
+              </>
             ) : (
-              <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+              <>
+                <Moon className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                <span className="hidden sm:inline">Dark</span>
+              </>
             )}
           </button>
 

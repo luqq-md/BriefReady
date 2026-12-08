@@ -420,7 +420,7 @@ export function IntakePanel({
                       onAnalyze('hybrid');
                     }
                   }}
-                  placeholder='Paste a WhatsApp, Slack, or email message here — or drop / paste a screenshot (e.g., "Build a modern website quickly")'
+                  placeholder='Paste a WhatsApp, Slack, or email message here — or drop / paste a screenshot (e.g., "Need a sleek e-commerce website like Apple with standard features ASAP")'
                   rows={6}
                   maxLength={MAX_CHARS + 500}
                   className="mt-2.5 w-full resize-y rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3.5 py-3 text-sm leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:outline-none"

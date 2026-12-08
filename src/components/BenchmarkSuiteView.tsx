@@ -245,7 +245,7 @@ export function BenchmarkSuiteView({
           {
             label: 'No guessed details',
             value: `${metrics.purityPct}%`,
-            desc: `${metrics.purityPassCount} of ${metrics.total} kept missing items locked.`,
+            desc: `${metrics.purityPassCount} of ${metrics.total} kept missing items unguessed.`,
           },
           {
             label: 'Accurate grade',

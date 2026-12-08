@@ -241,7 +241,7 @@ export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProp
             ) : (
               <div className="mt-2.5 rounded-lg border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-4 py-3">
                 <p className="text-xs text-[var(--ink-primary)]">
-                  The following items were not explicitly specified and remain locked to{' '}
+                  The following items were not explicitly specified and remain marked{' '}
                   <strong>To be confirmed</strong> (not included in initial pricing until agreed):
                 </p>
                 <ul className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">

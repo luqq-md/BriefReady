@@ -2,7 +2,7 @@ import { dedupeBriefDrafts } from '../engine/draftDedupe';
 import type { BriefAnalysis } from '../engine/types';
 
 const STORAGE_KEY = 'briefready_workspace_v1';
-const THEME_STORAGE_KEY = 'briefready_theme_v2';
+const THEME_STORAGE_KEY = 'briefready_theme_v3';
 
 export type AppTheme = 'dark' | 'bright';
 
@@ -13,7 +13,7 @@ export function loadTheme(): AppTheme {
   } catch {
     // Ignore storage errors
   }
-  return 'dark';
+  return 'bright';
 }
 
 export function saveTheme(theme: AppTheme): void {
@@ -21,6 +21,19 @@ export function saveTheme(theme: AppTheme): void {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {
     // Ignore storage errors
+  }
+}
+
+export function applyThemeToDocument(theme: AppTheme): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  const isDark = theme === 'dark';
+  root.classList.toggle('dark', isDark);
+  root.setAttribute('data-theme', theme);
+  root.style.colorScheme = isDark ? 'dark' : 'only light';
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) {
+    meta.setAttribute('content', isDark ? 'dark light' : 'light dark');
   }
 }
 

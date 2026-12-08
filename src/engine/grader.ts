@@ -1,6 +1,6 @@
-import { runOfflineBriefEngine } from './offlineEngine';
-import { BUILT_IN_SAMPLES } from './samples';
-import type { BriefAnalysis } from './types';
+import { runOfflineBriefEngine } from './offlineEngine.ts';
+import { BUILT_IN_SAMPLES } from './samples.ts';
+import type { BriefAnalysis } from './types.ts';
 
 export type BriefLetterGrade = 'A' | 'B' | 'C' | 'D' | 'F';
 
@@ -136,14 +136,14 @@ export function buildPreSeededSampleReviews(): PreSeededSampleReview[] {
   }> = [
     {
       sampleId: 'modern-website',
-      title: 'Vague WhatsApp: Modern website',
-      subtitle: 'Only mentions a website — 5 essential details are missing',
+      title: 'Client Message: Specialty coffee store launch',
+      subtitle: 'Packed with vague wishes ("modern", "like Apple", "ASAP") and missing scope details',
       difficulty: 'Very vague',
     },
     {
       sampleId: 'simple-ecommerce',
       title: 'Client Email: Simple e-commerce store',
-      subtitle: 'Logo is ready, but product count, payments, and real date are open',
+      subtitle: 'Logo is ready, but product count, payments, and real date are missing',
       difficulty: 'Missing details',
     },
     {

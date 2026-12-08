@@ -257,7 +257,7 @@ export function BulkCheckView({ scopeKit, onOpenReview }: BulkCheckViewProps) {
       '',
       ...rows.map(
         (r) =>
-          `[${r.grade.letter} · ${r.grade.score}%] ${r.title} — ${r.grade.verdict} (${r.analysis.readiness.confirmedCount}/6 locked, ${r.vagueCount} vague, ${r.missingCount} open)`,
+          `[${r.grade.letter} · ${r.grade.score}%] ${r.title} — ${r.grade.verdict} (${r.analysis.readiness.confirmedCount}/6 clear, ${r.vagueCount} vague, ${r.missingCount} missing)`,
       ),
     ];
     const ok = await copyToClipboard(lines.join('\n'));
@@ -544,8 +544,8 @@ export function BulkCheckView({ scopeKit, onOpenReview }: BulkCheckViewProps) {
                             />
                           </div>
                           <span className="font-mono text-[10.5px] text-[var(--ink-muted)] tabular-nums">
-                            {row.analysis.readiness.confirmedCount}/6 locked · {row.vagueCount}{' '}
-                            vague · {row.missingCount} open
+                            {row.analysis.readiness.confirmedCount}/6 clear · {row.vagueCount}{' '}
+                            vague · {row.missingCount} missing
                             {row.clashCount > 0 ? ` · ${row.clashCount} clash` : ''}
                           </span>
                         </div>
