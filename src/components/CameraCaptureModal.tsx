@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, Check, ImageUp, RefreshCw, RotateCcw, X } from 'lucide-react';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
 interface CameraCaptureModalProps {
   open: boolean;
@@ -16,6 +17,7 @@ export function CameraCaptureModal({
   onCaptureDataUrl,
   onFallbackFileSelected,
 }: CameraCaptureModalProps) {
+  useBodyScrollLock(open);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const nativeCameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -268,7 +270,7 @@ export function CameraCaptureModal({
         <input
           ref={nativeCameraInputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/*"
           capture="environment"
           className="hidden"
           onChange={(e) => {

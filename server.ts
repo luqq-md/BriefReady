@@ -22,7 +22,9 @@ import {
 
 let ocrWorkerPromise: Promise<import('tesseract.js').Worker> | null = null;
 
-async function recognizeImageWithTesseract(base64Data: string): Promise<string> {
+async function recognizeImageWithTesseract(
+  base64Data: string,
+): Promise<{ text: string; confidence: number }> {
   if (!ocrWorkerPromise) {
     ocrWorkerPromise = import('tesseract.js')
       .then((mod) => mod.createWorker('eng'))
@@ -31,14 +33,21 @@ async function recognizeImageWithTesseract(base64Data: string): Promise<string> 
         throw err;
       });
   }
-  const worker = await ocrWorkerPromise;
-  const imgBuffer = Buffer.from(base64Data, 'base64');
-  const { data } = await worker.recognize(imgBuffer);
-  return (data.text ?? '')
-    .replace(/\r\n/g, '\n')
-    .replace(/[ \t]+\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  try {
+    const worker = await ocrWorkerPromise;
+    const imgBuffer = Buffer.from(base64Data, 'base64');
+    const { data } = await worker.recognize(imgBuffer);
+    const cleaned = (data.text ?? '')
+      .replace(/\r\n/g, '\n')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    return { text: cleaned, confidence: typeof data.confidence === 'number' ? data.confidence : 0 };
+  } catch (err) {
+    // Reset worker so a single corrupt image or transient failure never poisons future uploads
+    ocrWorkerPromise = null;
+    throw err;
+  }
 }
 
 const __filename = fileURLToPath(import.meta.url);
@@ -148,11 +157,24 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
+  // Enable CORS & preflight on /api/* so external intake forms, Zapier, Slack, and fetch snippets work cleanly
+  app.use('/api', (req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept, Authorization');
+    res.setHeader('Access-Control-Expose-Headers', 'X-BriefReady-Engine');
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
   // Dedicated larger body limit strictly for image-to-text photo/screenshot OCR
   app.post(
     '/api/extract-image-text',
     apiRateLimiter,
-    express.json({ limit: '7mb' }),
+    express.json({ limit: '12mb' }),
     async (req, res) => {
       const validated = validateImageDataUrl(req.body?.imageDataUrl);
       if (!validated.ok) {
@@ -161,14 +183,23 @@ async function startServer() {
       }
 
       const { mimeType, base64Data } = validated.value;
+      let ocrBase64 = base64Data;
+      if (typeof req.body?.ocrImageDataUrl === 'string' && req.body.ocrImageDataUrl.trim()) {
+        const validatedOcr = validateImageDataUrl(req.body.ocrImageDataUrl);
+        if (validatedOcr.ok) {
+          ocrBase64 = validatedOcr.value.base64Data;
+        }
+      }
 
       try {
         if (hasGroqApiKey()) {
           try {
             const result = await extractClientMessageFromImageWithGroq({ mimeType, base64Data });
-            res.setHeader('X-BriefReady-Engine', 'vision_groq');
-            res.json(result);
-            return;
+            if (result.text.trim()) {
+              res.setHeader('X-BriefReady-Engine', 'vision_groq');
+              res.json(result);
+              return;
+            }
           } catch (groqErr) {
             const code = (groqErr as { code?: string })?.code;
             if (code !== 'NO_VISION_MODEL') {
@@ -181,16 +212,33 @@ async function startServer() {
         if (hasGeminiApiKey()) {
           try {
             const result = await extractClientMessageFromImageWithGemini({ mimeType, base64Data });
-            res.setHeader('X-BriefReady-Engine', 'vision_gemini');
-            res.json(result);
-            return;
+            if (result.text.trim()) {
+              res.setHeader('X-BriefReady-Engine', 'vision_gemini');
+              res.json(result);
+              return;
+            }
           } catch {
             // Fall through to local Tesseract OCR + Groq cleanup
           }
         }
 
-        // Built-in OCR + Groq AI cleanup (works reliably on text-only Groq keys and offline)
-        const rawOcr = await recognizeImageWithTesseract(base64Data);
+        // Built-in OCR (preferring contrast-enhanced / dark-mode-inverted image) + dual-pass fallback
+        let bestOcr = await recognizeImageWithTesseract(ocrBase64);
+        if (
+          ocrBase64 !== base64Data &&
+          (!bestOcr.text || bestOcr.text.length < 12 || bestOcr.confidence < 52)
+        ) {
+          const secondPass = await recognizeImageWithTesseract(base64Data);
+          if (
+            secondPass.text &&
+            (secondPass.confidence > bestOcr.confidence + 5 ||
+              secondPass.text.length > bestOcr.text.length * 1.4)
+          ) {
+            bestOcr = secondPass;
+          }
+        }
+
+        const rawOcr = bestOcr.text;
         if (!rawOcr) {
           res.setHeader('X-BriefReady-Engine', 'ocr_tesseract');
           res.json({ text: '', modelUsed: 'tesseract-eng', provider: 'ocr' });

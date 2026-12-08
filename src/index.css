@@ -22,6 +22,7 @@
   --backdrop-wash-1: radial-gradient(circle at 35% 35%, rgba(96, 165, 250, 0.16), rgba(147, 197, 253, 0.06) 52%, transparent 74%);
   --backdrop-wash-2: radial-gradient(circle at 60% 35%, rgba(52, 211, 153, 0.12), rgba(110, 231, 183, 0.04) 50%, transparent 74%);
   --backdrop-wash-3: radial-gradient(circle at 50% 65%, rgba(196, 181, 253, 0.09), rgba(224, 231, 255, 0.04) 48%, transparent 72%);
+  --backdrop-pointer: radial-gradient(circle, rgba(96, 165, 250, 0.09) 0%, rgba(56, 189, 248, 0.03) 45%, transparent 72%);
   --backdrop-contour-ink: rgba(51, 88, 138, 0.11);
   --backdrop-grain-opacity: 0.022;
 
@@ -64,58 +65,59 @@
 }
 
 html.dark {
-  /* Dark Mode — Serene Midnight Velvet & Quiet Twilight Slate */
-  --bg-canvas: #101217;
-  --bg-surface: #171a20;
-  --bg-surface-hover: #1f232b;
-  --bg-inset: #111419;
-  --bg-shell: #0f1218;
-  --bg-shell-translucent: rgba(15, 18, 24, 0.8);
-  --bg-shell-hover: #1a202b;
+  /* Dark Mode — Cool Midnight Fjord & Immersive Arctic Twilight */
+  --bg-canvas: #070b14;
+  --bg-surface: rgba(14, 21, 35, 0.88);
+  --bg-surface-hover: rgba(22, 32, 52, 0.94);
+  --bg-inset: rgba(9, 14, 25, 0.92);
+  --bg-shell: #080d18;
+  --bg-shell-translucent: rgba(8, 13, 24, 0.82);
+  --bg-shell-hover: #141e33;
 
-  /* Calm Dark Backdrop — Velvety Twilight Indigo-Slate & Quiet Sage Mist */
-  --backdrop-base: linear-gradient(172deg, #0e1117 0%, #12151c 46%, #101419 100%);
-  --backdrop-wash-1: radial-gradient(ellipse 68% 58% at 24% 18%, rgba(78, 114, 186, 0.14), rgba(52, 82, 146, 0.05) 54%, transparent 78%);
-  --backdrop-wash-2: radial-gradient(ellipse 64% 56% at 78% 22%, rgba(44, 134, 132, 0.11), rgba(32, 98, 102, 0.04) 52%, transparent 78%);
-  --backdrop-wash-3: radial-gradient(ellipse 75% 52% at 50% 88%, rgba(110, 126, 162, 0.085), rgba(64, 78, 108, 0.03) 50%, transparent 78%);
-  --backdrop-contour-ink: rgba(176, 198, 228, 0.065);
-  --backdrop-grain-opacity: 0.026;
+  /* Immersive Calm Dark Backdrop — Deep Midnight Ocean, Arctic Sapphire & Sea-Glass Aurora */
+  --backdrop-base: linear-gradient(168deg, #050912 0%, #0a1222 44%, #08121f 74%, #060a14 100%);
+  --backdrop-wash-1: radial-gradient(ellipse 68% 60% at 24% 20%, rgba(56, 139, 253, 0.22), rgba(37, 99, 235, 0.08) 50%, transparent 76%);
+  --backdrop-wash-2: radial-gradient(ellipse 64% 58% at 78% 22%, rgba(45, 212, 191, 0.17), rgba(14, 165, 233, 0.06) 50%, transparent 76%);
+  --backdrop-wash-3: radial-gradient(ellipse 76% 54% at 50% 88%, rgba(99, 102, 241, 0.16), rgba(56, 189, 248, 0.05) 50%, transparent 76%);
+  --backdrop-pointer: radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, rgba(45, 212, 191, 0.04) 44%, transparent 72%);
+  --backdrop-contour-ink: rgba(148, 206, 246, 0.1);
+  --backdrop-grain-opacity: 0.028;
 
-  --border-hairline: #252932;
-  --border-strong: #353b47;
-  --border-shell: #1e2430;
+  --border-hairline: rgba(148, 163, 184, 0.15);
+  --border-strong: rgba(148, 163, 184, 0.26);
+  --border-shell: rgba(148, 163, 184, 0.14);
 
-  --ink-primary: #eceef2;
-  --ink-secondary: #a1a8b5;
-  --ink-muted: #7b8391;
+  --ink-primary: #f1f5f9;
+  --ink-secondary: #a8b6ca;
+  --ink-muted: #7c8da6;
   --ink-shell: #f1f5f9;
   --ink-shell-muted: #94a3b8;
 
-  --accent: #2563eb;
-  --accent-hover: #3b82f6;
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
   --accent-ink: #ffffff;
-  --accent-soft: #1b2b4a;
+  --accent-soft: rgba(37, 99, 235, 0.2);
   --accent-soft-ink: #93c5fd;
 
   --status-ok: #34d399;
   --status-ok-solid: #059669;
-  --status-ok-bg: #132a21;
-  --status-ok-border: #204b39;
+  --status-ok-bg: rgba(16, 185, 129, 0.12);
+  --status-ok-border: rgba(52, 211, 153, 0.3);
 
-  --status-warn: #f5b855;
-  --status-warn-bg: #2e2211;
-  --status-warn-border: #523b19;
+  --status-warn: #fbbf24;
+  --status-warn-bg: rgba(245, 158, 11, 0.13);
+  --status-warn-border: rgba(251, 191, 36, 0.32);
 
   --status-risk: #fb7185;
   --status-risk-solid: #e11d48;
-  --status-risk-bg: #2f161d;
-  --status-risk-border: #5a2534;
+  --status-risk-bg: rgba(244, 63, 94, 0.13);
+  --status-risk-border: rgba(251, 113, 133, 0.32);
 
-  --bg-code: #111317;
-  --bg-code-hover: #1c2028;
-  --border-code: #272b33;
+  --bg-code: #0a0f1a;
+  --bg-code-hover: #141d2f;
+  --border-code: rgba(148, 163, 184, 0.16);
   --ink-code: #e6edf3;
-  --ink-code-muted: #8b949e;
+  --ink-code-muted: #8fa1b9;
 }
 
 @layer base {
@@ -226,9 +228,11 @@ html.dark {
   0%,
   100% {
     transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.92;
   }
   50% {
-    transform: translate3d(2.5%, 2%, 0) scale(1.04);
+    transform: translate3d(3.2%, 2.4%, 0) scale(1.06);
+    opacity: 1;
   }
 }
 
@@ -236,9 +240,33 @@ html.dark {
   0%,
   100% {
     transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.9;
   }
   50% {
-    transform: translate3d(-2.5%, 2.5%, 0) scale(1.03);
+    transform: translate3d(-3%, 2.8%, 0) scale(1.05);
+    opacity: 1;
+  }
+}
+
+@keyframes calmDriftHorizon {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.86;
+  }
+  50% {
+    transform: translate3d(1.6%, -2.2%, 0) scale(1.05);
+    opacity: 1;
+  }
+}
+
+@keyframes calmContoursGlide {
+  0%,
+  100% {
+    transform: translate3d(-1%, 0, 0);
+  }
+  50% {
+    transform: translate3d(1%, 0.6%, 0);
   }
 }
 
@@ -248,22 +276,34 @@ html.dark {
 
 .calm-wash-primary {
   background: var(--backdrop-wash-1);
-  animation: calmDriftPrimary 28s ease-in-out infinite;
-  will-change: transform;
+  animation: calmDriftPrimary 24s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 .calm-wash-secondary {
   background: var(--backdrop-wash-2);
-  animation: calmDriftSecondary 34s ease-in-out infinite;
-  will-change: transform;
+  animation: calmDriftSecondary 32s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 .calm-wash-horizon {
   background: var(--backdrop-wash-3);
+  animation: calmDriftHorizon 38s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.calm-pointer-mist {
+  background: var(--backdrop-pointer);
+  will-change: transform;
 }
 
 .calm-contours {
   color: var(--backdrop-contour-ink);
+}
+
+.calm-contours-drift {
+  animation: calmContoursGlide 28s ease-in-out infinite;
+  will-change: transform;
 }
 
 .calm-grain {
@@ -284,6 +324,8 @@ html.dark {
   }
   .calm-wash-primary,
   .calm-wash-secondary,
+  .calm-wash-horizon,
+  .calm-contours-drift,
   .highlight-flash,
   .row-arrival-flash {
     animation: none;

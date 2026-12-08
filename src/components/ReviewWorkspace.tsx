@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,77 +12,70 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { formatClientQuestionsMessage } from '../engine/exportFormatter';
-import { gradeBrief, type BriefLetterGrade } from '../engine/grader';
+import { gradeBrief } from '../engine/grader';
 import type {
   AuditItem,
   BriefAnalysis,
   BriefDimensionKey,
   DomainLensOption,
+  SolveProgressEvent,
 } from '../engine/types';
 import { copyToClipboard } from '../utils/storage';
 import { BriefChecklistTab } from './BriefChecklistTab';
+import { ClientSignOffModal } from './ClientSignOffModal';
 import { CompactFindingsRail } from './CompactFindingsRail';
 import { HallucinationProofTab } from './HallucinationProofTab';
 import { PinnedRequestPane } from './PinnedRequestPane';
 import { QuestionsTab } from './QuestionsTab';
-import type { SolveProgressEvent } from './ReadinessBar';
 
-export type ReviewTab = 'audit' | 'brief' | 'questions' | 'proof';
-
-export interface GradeJumpState {
-  draftId: string;
-  beforeLetter: BriefLetterGrade;
-  beforeScore: number;
-  afterLetter: BriefLetterGrade;
-  afterScore: number;
-  resolvedCount: number;
-}
+export type ReviewTab = 'audit' | 'questions' | 'proof';
 
 interface ReviewWorkspaceProps {
   activeDraft: BriefAnalysis;
-  activeTab: ReviewTab;
-  onTabChange: (tab: ReviewTab) => void;
   activeAuditId: string | null;
+  onSelectAuditId: (auditId: string | null) => void;
   focusedDimension: BriefDimensionKey | null;
+  onFocusDimension: (key: BriefDimensionKey | null) => void;
   isAnalyzing: boolean;
-  errorMessage: string | null;
-  canFallbackOffline: boolean;
-  redactPiiEnabled: boolean;
-  showReplyDrawer: boolean;
-  onToggleReplyDrawer: (show: boolean) => void;
   isReconcilingReply: boolean;
-  replyError: string | null;
   replyNotice: string | null;
-  gradeJump: GradeJumpState | null;
-  onDismissGradeJump: () => void;
-  solveProgress: SolveProgressEvent | null;
-  onDismissSolveProgress: () => void;
+  onDismissReplyNotice: () => void;
+  lastSolveEvent: SolveProgressEvent | null;
+  onDismissSolveEvent: () => void;
+  autoOpenReplyDrawerNonce: number;
   onBackToReviews: () => void;
-  onExecuteAnalysis: (
-    inputText: string,
-    lens: DomainLensOption,
-    mode: 'hybrid' | 'offline_ml',
-    applyPiiMask: boolean,
-    customTitle?: string,
-    replaceDraftId?: string,
+  onUpdateTitle: (title: string) => void;
+  onDomainLensChange: (lens: DomainLensOption) => void;
+  onReanalyzeRequest: (
+    updatedText: string,
+    lens?: DomainLensOption,
+    forceMode?: 'hybrid' | 'offline_ml',
   ) => void;
-  onSelectSpanFromRequest: (auditId: string) => void;
-  onSelectAuditItem: (item: AuditItem) => void;
+  onReconcileReply: (replyText: string, mode?: 'hybrid' | 'offline_ml') => Promise<boolean>;
   onUpdateBriefField: (
     key: BriefDimensionKey,
     value: string,
-    status: 'confirmed' | 'to_be_confirmed',
-    questionAsked?: string,
+    options?: { questionAsked?: string },
   ) => void;
-  onResolveVagueItem: (auditItemId: string, clarification: string, questionAsked?: string) => void;
+  onResolveVagueItem: (
+    auditItemId: string,
+    clarification: string,
+    options?: { questionAsked?: string },
+  ) => void;
   onResolveTension: (
     tensionId: string,
-    dimensionKey: BriefDimensionKey | undefined,
     resolution: string,
-    questionAsked?: string,
+    options?: { questionAsked?: string },
   ) => void;
-  onReconcileReply: (replyText: string, mode: 'hybrid' | 'offline_ml') => Promise<boolean>;
-  onMutateDraft: (updater: (current: BriefAnalysis) => BriefAnalysis) => void;
+  onToggleQuestion: (id: string) => void;
+  onSetAllQuestionsIncluded: (included: boolean) => void;
+  onUpdateQuestionText: (id: string, text: string) => void;
+  onAddQuestion: (text: string, priority: 'quote_blocker' | 'execution_detail') => void;
+  onDeleteQuestion: (id: string) => void;
+  onToggleDeliverable: (id: string) => void;
+  onUpdateDeliverableText: (id: string, text: string) => void;
+  onAddDeliverable: (text: string, status: 'confirmed' | 'to_be_confirmed') => void;
+  onDeleteDeliverable: (id: string) => void;
 }
 
 const SHORT_DIM_NAMES: Record<BriefDimensionKey, string> = {
@@ -96,37 +89,59 @@ const SHORT_DIM_NAMES: Record<BriefDimensionKey, string> = {
 
 export function ReviewWorkspace({
   activeDraft,
-  activeTab,
-  onTabChange,
   activeAuditId,
+  onSelectAuditId,
   focusedDimension,
+  onFocusDimension,
   isAnalyzing,
-  errorMessage,
-  canFallbackOffline,
-  redactPiiEnabled,
-  showReplyDrawer,
-  onToggleReplyDrawer,
   isReconcilingReply,
-  replyError,
   replyNotice,
-  gradeJump,
-  onDismissGradeJump,
-  solveProgress,
-  onDismissSolveProgress,
+  onDismissReplyNotice,
+  lastSolveEvent,
+  onDismissSolveEvent,
+  autoOpenReplyDrawerNonce,
   onBackToReviews,
-  onExecuteAnalysis,
-  onSelectSpanFromRequest,
-  onSelectAuditItem,
+  onUpdateTitle,
+  onDomainLensChange,
+  onReanalyzeRequest,
+  onReconcileReply,
   onUpdateBriefField,
   onResolveVagueItem,
   onResolveTension,
-  onReconcileReply,
-  onMutateDraft,
+  onToggleQuestion,
+  onSetAllQuestionsIncluded,
+  onUpdateQuestionText,
+  onAddQuestion,
+  onDeleteQuestion,
+  onToggleDeliverable,
+  onUpdateDeliverableText,
+  onAddDeliverable,
+  onDeleteDeliverable,
 }: ReviewWorkspaceProps) {
+  const [activeTab, setActiveTab] = useState<ReviewTab>('audit');
+  const [showReplyDrawer, setShowReplyDrawer] = useState(false);
+  const [showHeaderSignOffModal, setShowHeaderSignOffModal] = useState(false);
   const [copiedQs, setCopiedQs] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const [jumpRequest, setJumpRequest] = useState<{ auditId: string; nonce: number } | null>(() =>
     activeAuditId ? { auditId: activeAuditId, nonce: Date.now() } : null,
   );
+
+  // Sync external auto-open reply drawer requests
+  useEffect(() => {
+    if (autoOpenReplyDrawerNonce > 0) {
+      setShowReplyDrawer(true);
+    }
+  }, [autoOpenReplyDrawerNonce]);
+
+  // Clean up clipboard feedback timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const grade = gradeBrief(activeDraft);
   const openCount =
@@ -134,13 +149,16 @@ export function ReviewWorkspace({
     activeDraft.auditItems.filter((i) => i.status !== 'confirmed').length;
   const activeQuestionsCount = activeDraft.questions.filter((q) => q.included).length;
 
-  const railMode: 'resolve' | 'questions' | 'proof' =
-    activeTab === 'questions' ? 'questions' : activeTab === 'proof' ? 'proof' : 'resolve';
-
   const handleJumpToAuditItem = (auditId: string) => {
-    onTabChange('audit');
-    onSelectSpanFromRequest(auditId);
+    setActiveTab('audit');
+    onSelectAuditId(auditId);
     setJumpRequest({ auditId, nonce: Date.now() });
+  };
+
+  const handleSelectAuditItem = (item: AuditItem) => {
+    onSelectAuditId(item.id);
+    const el = document.getElementById(`request-span-${item.id}`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
   const handleCopyQuestions = async () => {
@@ -148,12 +166,13 @@ export function ReviewWorkspace({
     const ok = await copyToClipboard(msg);
     if (ok) {
       setCopiedQs(true);
-      window.setTimeout(() => setCopiedQs(false), 1800);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedQs(false), 1800);
     }
   };
 
   const handleOpenReplySection = () => {
-    onToggleReplyDrawer(true);
+    setShowReplyDrawer(true);
     window.setTimeout(() => {
       document
         .getElementById('workspace-brief-checklist')
@@ -172,7 +191,10 @@ export function ReviewWorkspace({
     const anyItem = activeDraft.auditItems.find((i) => i.dimensionKey === dimKey);
     if (anyItem) {
       handleJumpToAuditItem(anyItem.id);
+      return;
     }
+    // Fallback if field has no audit item: jump straight to its editable row in BriefChecklistTab
+    onFocusDimension(dimKey);
   };
 
   const gradeBadgeStyle =
@@ -191,7 +213,6 @@ export function ReviewWorkspace({
 
   return (
     <motion.div
-      key={`page-review-${activeDraft.id}`}
       initial={{ opacity: 0, y: 3 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
@@ -268,11 +289,7 @@ export function ReviewWorkspace({
           ) : (
             <button
               type="button"
-              onClick={() =>
-                document
-                  .getElementById('workspace-brief-checklist')
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              }
+              onClick={() => setShowHeaderSignOffModal(true)}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--status-ok-solid)] px-3.5 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 whitespace-nowrap"
             >
               Sign-off sheet
@@ -281,6 +298,16 @@ export function ReviewWorkspace({
           )}
         </div>
       </div>
+
+      <AnimatePresence>
+        {showHeaderSignOffModal && (
+          <ClientSignOffModal
+            key="header-client-signoff-modal"
+            analysis={activeDraft}
+            onClose={() => setShowHeaderSignOffModal(false)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Signature Interactive 6-Slot Precision Scope Ruler */}
       <div
@@ -336,11 +363,11 @@ export function ReviewWorkspace({
         })}
       </div>
 
-      {/* Live Solve Delta / Client Reply Notification */}
+      {/* Live Solve Delta Notification */}
       <AnimatePresence>
-        {solveProgress && solveProgress.draftId === activeDraft.id && (
+        {lastSolveEvent && lastSolveEvent.draftId === activeDraft.id && (
           <motion.div
-            key={solveProgress.id}
+            key={lastSolveEvent.id}
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
@@ -350,20 +377,21 @@ export function ReviewWorkspace({
           >
             <div className="flex flex-wrap items-center gap-2">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--status-ok)]" />
-              <span className="font-semibold">{solveProgress.label} locked:</span>
+              <span className="font-semibold">{lastSolveEvent.label} locked:</span>
               <span className="max-w-md truncate text-[var(--ink-secondary)]">
-                {solveProgress.answer}
+                {lastSolveEvent.answer}
               </span>
               <span className="font-mono font-semibold text-[var(--status-ok)] tabular-nums">
-                {solveProgress.beforeScore}% → {solveProgress.afterScore}%
-                {solveProgress.afterScore > solveProgress.beforeScore
-                  ? ` (+${solveProgress.afterScore - solveProgress.beforeScore}%)`
+                {lastSolveEvent.beforeLetter} ({lastSolveEvent.beforeScore}%) →{' '}
+                {lastSolveEvent.afterLetter} ({lastSolveEvent.afterScore}%)
+                {lastSolveEvent.afterScore > lastSolveEvent.beforeScore
+                  ? ` (+${lastSolveEvent.afterScore - lastSolveEvent.beforeScore}%)`
                   : ''}
               </span>
             </div>
             <button
               type="button"
-              onClick={onDismissSolveProgress}
+              onClick={onDismissSolveEvent}
               aria-label="Dismiss progress update"
               className="rounded p-1 text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
             >
@@ -371,69 +399,7 @@ export function ReviewWorkspace({
             </button>
           </motion.div>
         )}
-
-        {gradeJump && gradeJump.draftId === activeDraft.id && (
-          <motion.div
-            key="grade-jump-banner"
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.14 }}
-            data-testid="grade-jump-banner"
-            className="mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-4 py-2.5 text-xs text-[var(--ink-primary)] no-print"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--status-ok)]" />
-              <span className="font-semibold">Client reply synced:</span>
-              <span className="inline-flex items-center gap-1 font-mono font-semibold text-[var(--status-ok)] tabular-nums">
-                Grade {gradeJump.beforeLetter} ({gradeJump.beforeScore}%)
-                <ArrowRight className="h-3 w-3" />
-                Grade {gradeJump.afterLetter} ({gradeJump.afterScore}%)
-              </span>
-              <span className="text-[var(--ink-secondary)]">
-                · {gradeJump.resolvedCount}{' '}
-                {gradeJump.resolvedCount === 1 ? 'field' : 'fields'} verified verbatim
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={onDismissGradeJump}
-              aria-label="Dismiss grade jump notice"
-              className="rounded p-1 text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </motion.div>
-        )}
       </AnimatePresence>
-
-      {/* Re-analysis error notice */}
-      {errorMessage && (
-        <div
-          role="alert"
-          className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--status-risk-border)] bg-[var(--status-risk-bg)] px-4 py-2.5 text-xs text-[var(--status-risk)] no-print"
-        >
-          <span>{errorMessage}</span>
-          {canFallbackOffline && (
-            <button
-              type="button"
-              onClick={() =>
-                onExecuteAnalysis(
-                  activeDraft.originalRequest,
-                  activeDraft.selectedDomain,
-                  'offline_ml',
-                  false,
-                  activeDraft.title,
-                  activeDraft.id,
-                )
-              }
-              className="rounded-lg border border-[var(--status-risk-border)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--status-risk)] hover:bg-[var(--bg-surface-hover)]"
-            >
-              Run instant check
-            </button>
-          )}
-        </div>
-      )}
 
       {/* ASYMMETRIC 60 / 40 ARCHITECTURAL SPLIT DESK */}
       <div className="mt-5 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
@@ -443,76 +409,30 @@ export function ReviewWorkspace({
             analysis={activeDraft}
             activeAuditId={activeAuditId}
             onSelectSpanFromRequest={handleJumpToAuditItem}
+            onSelectDimension={handleJumpToDimension}
             isReanalyzing={isAnalyzing}
-            onChangeDomainLens={(newLens) => {
-              onExecuteAnalysis(
-                activeDraft.originalRequest,
-                newLens,
-                activeDraft.grounding.engineUsed === 'offline_ml' ? 'offline_ml' : 'hybrid',
-                false,
-                activeDraft.title,
-                activeDraft.id,
-              );
-            }}
-            onReanalyzeRequest={(updatedText, lens, forceMode) => {
-              onExecuteAnalysis(
-                updatedText,
-                lens,
-                forceMode ??
-                  (activeDraft.grounding.engineUsed === 'offline_ml' ? 'offline_ml' : 'hybrid'),
-                redactPiiEnabled,
-                activeDraft.title,
-                activeDraft.id,
-              );
-            }}
+            onChangeDomainLens={onDomainLensChange}
+            onReanalyzeRequest={onReanalyzeRequest}
           />
 
           <section id="workspace-brief-checklist" className="scroll-mt-20">
             <BriefChecklistTab
               analysis={activeDraft}
               focusedDimension={focusedDimension}
+              onClearFocusedDimension={() => onFocusDimension(null)}
               showReplyDrawer={showReplyDrawer}
-              onToggleReplyDrawer={onToggleReplyDrawer}
+              onToggleReplyDrawer={setShowReplyDrawer}
               isReconcilingReply={isReconcilingReply}
-              replyError={replyError}
+              replyError={null}
               replyNotice={replyNotice}
+              onDismissReplyNotice={onDismissReplyNotice}
               onReconcileReply={onReconcileReply}
-              onUpdateBriefTitle={(title) => onMutateDraft((curr) => ({ ...curr, title }))}
-              onUpdateBriefField={onUpdateBriefField}
-              onToggleDeliverable={(id) =>
-                onMutateDraft((curr) => ({
-                  ...curr,
-                  deliverables: curr.deliverables.map((d) =>
-                    d.id === id ? { ...d, completed: !d.completed } : d,
-                  ),
-                }))
-              }
-              onUpdateDeliverableText={(id, text) =>
-                onMutateDraft((curr) => ({
-                  ...curr,
-                  deliverables: curr.deliverables.map((d) => (d.id === id ? { ...d, text } : d)),
-                }))
-              }
-              onAddDeliverable={(text, status) =>
-                onMutateDraft((curr) => ({
-                  ...curr,
-                  deliverables: [
-                    ...curr.deliverables,
-                    {
-                      id: `del-custom-${Date.now()}`,
-                      text,
-                      status,
-                      completed: false,
-                    },
-                  ],
-                }))
-              }
-              onDeleteDeliverable={(id) =>
-                onMutateDraft((curr) => ({
-                  ...curr,
-                  deliverables: curr.deliverables.filter((d) => d.id !== id),
-                }))
-              }
+              onUpdateBriefTitle={onUpdateTitle}
+              onUpdateBriefField={(key, value) => onUpdateBriefField(key, value)}
+              onToggleDeliverable={onToggleDeliverable}
+              onUpdateDeliverableText={onUpdateDeliverableText}
+              onAddDeliverable={onAddDeliverable}
+              onDeleteDeliverable={onDeleteDeliverable}
             />
           </section>
         </div>
@@ -536,17 +456,14 @@ export function ReviewWorkspace({
                 { id: 'proof' as ReviewTab, label: 'Audit Proof' },
               ]
             ).map((tab) => {
-              const selected =
-                (tab.id === 'audit' && railMode === 'resolve') ||
-                (tab.id === 'questions' && railMode === 'questions') ||
-                (tab.id === 'proof' && railMode === 'proof');
+              const selected = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   role="tab"
                   aria-selected={selected}
-                  onClick={() => onTabChange(tab.id)}
+                  onClick={() => setActiveTab(tab.id)}
                   className={`relative -mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                     selected
                       ? 'border-[var(--accent)] text-[var(--ink-primary)]'
@@ -568,67 +485,35 @@ export function ReviewWorkspace({
             })}
           </div>
 
-          {railMode === 'resolve' && (
+          {activeTab === 'audit' && (
             <CompactFindingsRail
               analysis={activeDraft}
               jumpRequest={jumpRequest}
-              onSelectAuditItem={onSelectAuditItem}
+              onSelectAuditItem={handleSelectAuditItem}
               onQuickConfirmDimension={(key, value, questionAsked) =>
-                onUpdateBriefField(key, value, 'confirmed', questionAsked)
+                onUpdateBriefField(key, value, { questionAsked })
               }
-              onResolveVagueItem={onResolveVagueItem}
-              onResolveTension={onResolveTension}
+              onResolveVagueItem={(auditItemId, clarification, questionAsked) =>
+                onResolveVagueItem(auditItemId, clarification, { questionAsked })
+              }
+              onResolveTension={(tensionId, _dimKey, resolution, questionAsked) =>
+                onResolveTension(tensionId, resolution, { questionAsked })
+              }
             />
           )}
 
-          {railMode === 'questions' && (
+          {activeTab === 'questions' && (
             <QuestionsTab
               analysis={activeDraft}
-              onToggleQuestion={(id) =>
-                onMutateDraft((curr) => ({
-                  ...curr,
-                  questions: curr.questions.map((q) =>
-                    q.id === id ? { ...q, included: !q.included } : q,
-                  ),
-                }))
-              }
-              onSetAllQuestionsIncluded={(included) =>
-                onMutateDraft((curr) => ({
-                  ...curr,
-                  questions: curr.questions.map((q) => ({ ...q, included })),
-                }))
-              }
-              onUpdateQuestionText={(id, question) =>
-                onMutateDraft((curr) => ({
-                  ...curr,
-                  questions: curr.questions.map((q) => (q.id === id ? { ...q, question } : q)),
-                }))
-              }
-              onAddQuestion={(question, priority) =>
-                onMutateDraft((curr) => ({
-                  ...curr,
-                  questions: [
-                    ...curr.questions,
-                    {
-                      id: `q-custom-${Date.now()}`,
-                      priority,
-                      question,
-                      rationale: 'Added manually during brief review.',
-                      included: true,
-                    },
-                  ],
-                }))
-              }
-              onDeleteQuestion={(id) =>
-                onMutateDraft((curr) => ({
-                  ...curr,
-                  questions: curr.questions.filter((q) => q.id !== id),
-                }))
-              }
+              onToggleQuestion={onToggleQuestion}
+              onSetAllQuestionsIncluded={onSetAllQuestionsIncluded}
+              onUpdateQuestionText={onUpdateQuestionText}
+              onAddQuestion={onAddQuestion}
+              onDeleteQuestion={onDeleteQuestion}
             />
           )}
 
-          {railMode === 'proof' && <HallucinationProofTab analysis={activeDraft} />}
+          {activeTab === 'proof' && <HallucinationProofTab analysis={activeDraft} />}
         </aside>
       </div>
     </motion.div>

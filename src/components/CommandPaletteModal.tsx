@@ -17,6 +17,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { buildPreSeededSampleReviews, gradeBrief } from '../engine/grader';
 import type { BriefAnalysis } from '../engine/types';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import type { AppTheme } from '../utils/storage';
 
 interface CommandPaletteModalProps {
@@ -69,6 +70,9 @@ export function CommandPaletteModal({
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useBodyScrollLock(open);
 
   const samples = useMemo(() => buildPreSeededSampleReviews(), []);
 
@@ -182,6 +186,7 @@ export function CommandPaletteModal({
     ];
 
     const savedIds = new Set(drafts.map((d) => d.id));
+    const savedTexts = new Set(drafts.map((d) => d.originalRequest.trim().toLowerCase()));
     const savedEntries: PaletteEntry[] = drafts.map((draft) => {
       const g = gradeBrief(draft);
       return {
@@ -199,7 +204,11 @@ export function CommandPaletteModal({
     });
 
     const sampleEntries: PaletteEntry[] = samples
-      .filter((s) => !savedIds.has(s.analysis.id))
+      .filter(
+        (s) =>
+          !savedIds.has(s.analysis.id) &&
+          !savedTexts.has(s.analysis.originalRequest.trim().toLowerCase()),
+      )
       .map((sample) => ({
         id: `sample-${sample.sampleId}`,
         group: 'Sample briefs',
@@ -249,6 +258,14 @@ export function CommandPaletteModal({
   useEffect(() => {
     setActiveIndex(0);
   }, [query]);
+
+  useEffect(() => {
+    if (!open) return;
+    const activeEl = listRef.current?.querySelector(`[data-palette-idx="${activeIndex}"]`);
+    if (activeEl instanceof HTMLElement) {
+      activeEl.scrollIntoView({ block: 'nearest' });
+    }
+  }, [open, activeIndex]);
 
   useEffect(() => {
     if (!open) return;
@@ -350,7 +367,7 @@ export function CommandPaletteModal({
               </button>
             </div>
 
-            <div className="max-h-[360px] overflow-y-auto p-2 pane-scroll">
+            <div ref={listRef} className="max-h-[360px] overflow-y-auto p-2 pane-scroll">
               {filtered.length === 0 ? (
                 <p className="px-3 py-8 text-center text-xs text-[var(--ink-muted)]">
                   No commands or briefs match &ldquo;{query}&rdquo;.
@@ -369,6 +386,7 @@ export function CommandPaletteModal({
                         )}
                         <button
                           type="button"
+                          data-palette-idx={idx}
                           onMouseEnter={() => setActiveIndex(idx)}
                           onClick={entry.run}
                           className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition-colors ${

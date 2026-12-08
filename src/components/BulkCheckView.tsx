@@ -52,7 +52,8 @@ const CSV_TEMPLATE = `title,domain,text
 function parseCsvRows(
   csvText: string,
 ): Array<{ title?: string; domain?: DomainLensOption; text: string }> {
-  const lines = csvText
+  const cleaned = csvText.replace(/^\uFEFF/, '');
+  const lines = cleaned
     .replace(/\r\n/g, '\n')
     .split('\n')
     .map((l) => l.trim())
@@ -124,6 +125,7 @@ export function BulkCheckView({ scopeKit, onOpenReview }: BulkCheckViewProps) {
   const [defaultDomain, setDefaultDomain] = useState<DomainLensOption>('Auto');
   const [rows, setRows] = useState<BulkRow[]>([]);
   const [queueFilter, setQueueFilter] = useState<QueueFilter>('all');
+  const [sortOrder, setSortOrder] = useState<'risk_first' | 'ready_first'>('risk_first');
   const [copiedDigest, setCopiedDigest] = useState(false);
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -210,21 +212,28 @@ export function BulkCheckView({ scopeKit, onOpenReview }: BulkCheckViewProps) {
   }, [rows]);
 
   const filteredRows = useMemo(() => {
-    if (queueFilter === 'ready') {
-      return rows.filter((r) => r.grade.letter === 'A' || r.grade.letter === 'B');
-    }
-    if (queueFilter === 'needs_questions') {
-      return rows.filter((r) => r.grade.letter !== 'A' && r.grade.letter !== 'B');
-    }
-    return rows;
-  }, [rows, queueFilter]);
+    const base =
+      queueFilter === 'ready'
+        ? rows.filter((r) => r.grade.letter === 'A' || r.grade.letter === 'B')
+        : queueFilter === 'needs_questions'
+          ? rows.filter((r) => r.grade.letter !== 'A' && r.grade.letter !== 'B')
+          : rows;
+    return [...base].sort((a, b) =>
+      sortOrder === 'risk_first'
+        ? a.grade.score - b.grade.score
+        : b.grade.score - a.grade.score,
+    );
+  }, [rows, queueFilter, sortOrder]);
 
   const handleExportCsv = () => {
     if (rows.length === 0) return;
-    const escape = (s: string) => `"${s.replace(/"/g, '""')}"`;
+    const escape = (s: string) => {
+      const safe = /^[=+@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const csvLines = [
       'grade,score_pct,verdict,domain,title,confirmed_of_6,vague_terms,missing_gaps,message',
-      ...rows.map((r) =>
+      ...filteredRows.map((r) =>
         [
           r.grade.letter,
           r.grade.score,
@@ -324,16 +333,31 @@ export function BulkCheckView({ scopeKit, onOpenReview }: BulkCheckViewProps) {
             </select>
           </div>
 
-          <button
-            type="button"
-            disabled={rawBatch.trim().length < 4}
-            onClick={handleCheckPasted}
-            data-testid="bulk-run-check-btn"
-            className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-45"
-          >
-            <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
-            Triage inbox
-          </button>
+          <div className="mt-4 flex items-center gap-2">
+            <button
+              type="button"
+              disabled={rawBatch.trim().length < 4}
+              onClick={handleCheckPasted}
+              data-testid="bulk-run-check-btn"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-45"
+            >
+              <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
+              Triage inbox
+            </button>
+            {(rawBatch.trim().length > 0 || rows.length > 0) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRawBatch('');
+                  setRows([]);
+                  setUploadNotice(null);
+                }}
+                className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 py-2.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-surface-hover)] hover:text-[var(--ink-primary)]"
+              >
+                Clear
+              </button>
+            )}
+          </div>
 
           <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[var(--border-hairline)] pt-3">
             <input
@@ -433,6 +457,15 @@ export function BulkCheckView({ scopeKit, onOpenReview }: BulkCheckViewProps) {
                 </div>
 
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSortOrder((prev) => (prev === 'risk_first' ? 'ready_first' : 'risk_first'))
+                    }
+                    className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] whitespace-nowrap"
+                  >
+                    {sortOrder === 'risk_first' ? 'Sort: Riskiest first' : 'Sort: Ready first'}
+                  </button>
                   <button
                     type="button"
                     onClick={handleCopyDigest}

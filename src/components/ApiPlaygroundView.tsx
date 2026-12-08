@@ -1,9 +1,22 @@
-import { useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Copy, Play } from 'lucide-react';
+import { useRef, useState } from 'react';
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  ImageUp,
+  Loader2,
+  Play,
+  Sparkles,
+} from 'lucide-react';
+import { CORE_BRIEF_DIMENSIONS, type BriefDimensionKey } from '../engine/types';
+import { requestJsonWithRetry } from '../utils/apiClient';
+import { prepareImageFileForOcr } from '../utils/imagePrepare';
 import { copyToClipboard } from '../utils/storage';
 
-type EndpointKey = 'analyze' | 'reconcile' | 'health';
-type SnippetLang = 'curl' | 'js';
+type EndpointKey = 'analyze' | 'reconcile' | 'ocr' | 'health';
+type SnippetLang = 'curl' | 'js' | 'python' | 'json';
 
 interface ApiCallLog {
   id: string;
@@ -12,10 +25,36 @@ interface ApiCallLog {
   mode: string;
   status: number;
   latencyMs: number;
+  engine?: string;
   summary: string;
 }
 
+/**
+ * Generates a crisp sample client-message screenshot on an offscreen canvas so users
+ * can test POST /api/extract-image-text in one click without needing a file on disk.
+ */
+function generateSampleScreenshotDataUrl(): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = 960;
+  canvas.height = 360;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 34px system-ui, -apple-system, sans-serif';
+  ctx.fillText('Hi! Need a 5-page portfolio website with a', 48, 120);
+  ctx.fillText('contact form by August 15, 2026.', 48, 175);
+  ctx.fillText('Make it clean and modern, we have all photos ready.', 48, 240);
+
+  return canvas.toDataURL('image/png');
+}
+
 export function ApiPlaygroundView() {
+  const ocrFileInputRef = useRef<HTMLInputElement | null>(null);
+
   const [endpoint, setEndpoint] = useState<EndpointKey>('analyze');
   const [snippetLang, setSnippetLang] = useState<SnippetLang>('curl');
   const [mode, setMode] = useState<'offline_ml' | 'hybrid'>('hybrid');
@@ -26,14 +65,25 @@ export function ApiPlaygroundView() {
   const [replyText, setReplyText] = useState(
     'We need 5 pages (Home, About, Services, Pricing, Contact). We will write all copy and launch by July 15, 2026.',
   );
+  const [openDimensions, setOpenDimensions] = useState<BriefDimensionKey[]>([
+    'pages_scope',
+    'content_owner',
+    'target_deadline',
+  ]);
+  const [ocrPreviewUrl, setOcrPreviewUrl] = useState<string | null>(null);
+  const [ocrEnhancedUrl, setOcrEnhancedUrl] = useState<string | null>(null);
+  const [ocrUploadError, setOcrUploadError] = useState<string | null>(null);
 
   const [isRunning, setIsRunning] = useState(false);
+  const [isRunningAll, setIsRunningAll] = useState(false);
+  const [lastEndpointLabel, setLastEndpointLabel] = useState<string | null>(null);
+  const [lastEngine, setLastEngine] = useState<string | null>(null);
   const [lastStatus, setLastStatus] = useState<number | null>(null);
   const [lastLatency, setLastLatency] = useState<number | null>(null);
   const [responseJson, setResponseJson] = useState<string | null>(null);
   const [copiedSnippet, setCopiedSnippet] = useState(false);
   const [copiedResponse, setCopiedResponse] = useState(false);
-  const [showHistory, setShowHistory] = useState(false);
+  const [showHistory, setShowHistory] = useState(true);
   const [callLogs, setCallLogs] = useState<ApiCallLog[]>([]);
 
   const origin =
@@ -44,93 +94,211 @@ export function ApiPlaygroundView() {
       ? '/api/analyze'
       : endpoint === 'reconcile'
         ? '/api/reconcile-reply'
-        : '/api/health';
+        : endpoint === 'ocr'
+          ? '/api/extract-image-text'
+          : '/api/health';
 
-  const payloadObject =
+  const snippetPayloadObject =
     endpoint === 'analyze'
       ? { rawRequest, domainLens, mode }
       : endpoint === 'reconcile'
         ? {
             originalRequest: rawRequest,
             replyText,
-            openDimensions: ['pages_scope', 'content_owner', 'target_deadline'],
+            openDimensions:
+              openDimensions.length > 0 ? openDimensions : (['pages_scope'] as BriefDimensionKey[]),
             mode,
           }
-        : null;
+        : endpoint === 'ocr'
+          ? {
+              imageDataUrl: 'data:image/png;base64,<BASE64_SCREENSHOT_DATA>',
+            }
+          : null;
 
-  const snippet =
-    snippetLang === 'curl'
-      ? payloadObject
-        ? `curl -X POST ${origin}${path} \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(payloadObject).replace(/'/g, "'\\''")}'`
-        : `curl ${origin}${path}`
-      : payloadObject
-        ? `const res = await fetch("${origin}${path}", {\n  method: "POST",\n  headers: { "Content-Type": "application/json" },\n  body: JSON.stringify(${JSON.stringify(payloadObject, null, 2)}),\n});\nconst data = await res.json();`
-        : `const res = await fetch("${origin}${path}");\nconst data = await res.json();`;
+  const snippet = (() => {
+    if (snippetLang === 'json') {
+      return snippetPayloadObject
+        ? JSON.stringify(snippetPayloadObject, null, 2)
+        : '// GET /api/health requires no JSON request body';
+    }
+    if (snippetLang === 'curl') {
+      return snippetPayloadObject
+        ? `curl -X POST "${origin}${path}" \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(snippetPayloadObject).replace(/'/g, "'\\''")}'`
+        : `curl "${origin}${path}"`;
+    }
+    if (snippetLang === 'python') {
+      return snippetPayloadObject
+        ? `import requests\n\nres = requests.post(\n    "${origin}${path}",\n    json=${JSON.stringify(snippetPayloadObject, null, 4)},\n    timeout=30,\n)\nprint(res.json())`
+        : `import requests\n\nres = requests.get("${origin}${path}", timeout=15)\nprint(res.json())`;
+    }
+    return snippetPayloadObject
+      ? `const res = await fetch("${origin}${path}", {\n  method: "POST",\n  headers: { "Content-Type": "application/json" },\n  body: JSON.stringify(${JSON.stringify(snippetPayloadObject, null, 2)}),\n});\nconst data = await res.json();`
+      : `const res = await fetch("${origin}${path}");\nconst data = await res.json();`;
+  })();
 
-  const handleRunRequest = async () => {
-    setIsRunning(true);
+  const toggleOpenDimension = (dim: BriefDimensionKey) => {
+    setOpenDimensions((prev) =>
+      prev.includes(dim)
+        ? prev.length > 1
+          ? prev.filter((d) => d !== dim)
+          : prev
+        : [...prev, dim],
+    );
+  };
+
+  const handleSelectOcrFile = async (file: File) => {
+    setOcrUploadError(null);
+    try {
+      const prepared = await prepareImageFileForOcr(file);
+      setOcrPreviewUrl(prepared.previewDataUrl);
+      setOcrEnhancedUrl(prepared.ocrDataUrl);
+    } catch (err) {
+      setOcrUploadError(err instanceof Error ? err.message : 'Could not load that image.');
+    }
+  };
+
+  const handleLoadSampleScreenshot = () => {
+    setOcrUploadError(null);
+    const sample = generateSampleScreenshotDataUrl();
+    setOcrPreviewUrl(sample);
+    setOcrEnhancedUrl(sample);
+  };
+
+  const executeSingleCall = async (target: EndpointKey) => {
+    const reqMethod: 'GET' | 'POST' = target === 'health' ? 'GET' : 'POST';
+    const reqPath =
+      target === 'analyze'
+        ? '/api/analyze'
+        : target === 'reconcile'
+          ? '/api/reconcile-reply'
+          : target === 'ocr'
+            ? '/api/extract-image-text'
+            : '/api/health';
+
+    let body: unknown = undefined;
+    if (target === 'analyze') {
+      body = { rawRequest, domainLens, mode };
+    } else if (target === 'reconcile') {
+      body = {
+        originalRequest: rawRequest,
+        replyText,
+        openDimensions:
+          openDimensions.length > 0 ? openDimensions : (['pages_scope'] as BriefDimensionKey[]),
+        mode,
+      };
+    } else if (target === 'ocr') {
+      const img = ocrPreviewUrl || generateSampleScreenshotDataUrl();
+      if (!ocrPreviewUrl && img) {
+        setOcrPreviewUrl(img);
+        setOcrEnhancedUrl(img);
+      }
+      body = {
+        imageDataUrl: img,
+        ...(ocrEnhancedUrl ? { ocrImageDataUrl: ocrEnhancedUrl } : {}),
+      };
+    }
+
     const start = performance.now();
     try {
-      const res = await fetch(
-        path,
-        payloadObject
-          ? {
-              method: 'POST',
-              credentials: 'same-origin',
-              headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-              },
-              body: JSON.stringify(payloadObject),
-            }
-          : {
-              method: 'GET',
-              credentials: 'same-origin',
-              headers: { Accept: 'application/json' },
-            },
-      );
-      const elapsed = Math.round(performance.now() - start);
-      const rawText = await res.text();
-      let data: Record<string, any> = {};
-      try {
-        data = rawText.trim() ? (JSON.parse(rawText) as Record<string, any>) : {};
-      } catch {
-        data = { error: `Unexpected non-JSON response (HTTP ${res.status})` };
-      }
+      const { res, data, isJson } = await requestJsonWithRetry<Record<string, any>>(reqPath, {
+        method: reqMethod,
+        payload: body,
+        maxAttempts: 2,
+        timeoutMs: target === 'ocr' ? 45_000 : 25_000,
+      });
 
+      const elapsed = Math.round(performance.now() - start);
+      const engineHeader = res.headers.get('X-BriefReady-Engine') ?? undefined;
+      const safeData = isJson
+        ? data
+        : { error: `Unexpected non-JSON response (HTTP ${res.status})` };
+
+      setLastEndpointLabel(`${reqMethod} ${reqPath}`);
+      setLastEngine(engineHeader ?? null);
       setLastStatus(res.status);
       setLastLatency(elapsed);
-      setResponseJson(JSON.stringify(data, null, 2));
+      setResponseJson(JSON.stringify(safeData, null, 2));
 
       const summary =
-        endpoint === 'analyze' && res.ok
-          ? `${data?.readiness?.confirmedCount ?? 0}/6 locked · ${data?.grounding?.engineUsed ?? 'verified'} · ${data?.grounding?.groundingAccuracyPct ?? 100}% grounded`
-          : endpoint === 'reconcile' && res.ok
-            ? `${data?.resolutions?.length ?? 0} fields resolved`
-            : endpoint === 'health' && res.ok
-              ? `Provider: ${data?.activeProvider ?? data?.provider ?? 'online'}${data?.groqModel ? ` (${data.groqModel})` : ''}`
-              : data?.error || `HTTP ${res.status}`;
+        target === 'analyze' && res.ok
+          ? `${safeData?.readiness?.confirmedCount ?? 0}/6 locked · ${safeData?.grounding?.engineUsed ?? 'verified'} · ${safeData?.grounding?.groundingAccuracyPct ?? 100}% grounded`
+          : target === 'reconcile' && res.ok
+            ? `${safeData?.resolutions?.length ?? 0} fields resolved`
+            : target === 'ocr' && res.ok
+              ? `Extracted ${(safeData?.text ?? '').length} chars (${safeData?.modelUsed ?? 'ocr'})`
+              : target === 'health' && res.ok
+                ? `Provider: ${safeData?.activeProvider ?? safeData?.provider ?? 'online'}${safeData?.groqModel ? ` (${safeData.groqModel})` : ''}`
+                : safeData?.error || `HTTP ${res.status}`;
 
       setCallLogs((prev) => [
         {
-          id: `call-${Date.now()}`,
+          id: `call-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
           timestamp: new Date().toLocaleTimeString(),
-          endpoint: `${method} ${path}`,
+          endpoint: `${reqMethod} ${reqPath}`,
           mode:
-            endpoint === 'health' ? 'Health' : mode === 'hybrid' ? 'AI + Verifier' : 'Instant',
+            target === 'health'
+              ? 'Health'
+              : target === 'ocr'
+                ? 'OCR + AI'
+                : mode === 'hybrid'
+                  ? 'AI + Verifier'
+                  : 'Instant',
           status: res.status,
           latencyMs: elapsed,
+          engine: engineHeader,
           summary,
         },
-        ...prev.slice(0, 9),
+        ...prev.slice(0, 11),
       ]);
+      return res.ok;
     } catch {
       const elapsed = Math.round(performance.now() - start);
+      setLastEndpointLabel(`${reqMethod} ${reqPath}`);
+      setLastEngine(null);
       setLastStatus(500);
       setLastLatency(elapsed);
-      setResponseJson(JSON.stringify({ error: 'Network error calling endpoint' }, null, 2));
+      setResponseJson(
+        JSON.stringify(
+          { error: 'Could not reach server endpoint. Check your connection and retry.' },
+          null,
+          2,
+        ),
+      );
+      setCallLogs((prev) => [
+        {
+          id: `call-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          timestamp: new Date().toLocaleTimeString(),
+          endpoint: `${reqMethod} ${reqPath}`,
+          mode: target === 'health' ? 'Health' : 'Error',
+          status: 500,
+          latencyMs: elapsed,
+          summary: 'Network error calling endpoint',
+        },
+        ...prev.slice(0, 11),
+      ]);
+      return false;
+    }
+  };
+
+  const handleRunRequest = async () => {
+    setIsRunning(true);
+    try {
+      await executeSingleCall(endpoint);
     } finally {
       setIsRunning(false);
+    }
+  };
+
+  const handleVerifyAllEndpoints = async () => {
+    setIsRunningAll(true);
+    setShowHistory(true);
+    try {
+      await executeSingleCall('health');
+      await executeSingleCall('analyze');
+      await executeSingleCall('reconcile');
+      await executeSingleCall('ocr');
+    } finally {
+      setIsRunningAll(false);
     }
   };
 
@@ -165,29 +333,52 @@ export function ApiPlaygroundView() {
       note: 'Match a client reply to open scope gaps',
     },
     {
+      key: 'ocr',
+      method: 'POST',
+      path: '/api/extract-image-text',
+      note: 'Read client text from a screenshot or photo',
+    },
+    {
       key: 'health',
       method: 'GET',
       path: '/api/health',
-      note: 'Check live server & AI model status',
+      note: 'Check live server & Groq AI status',
     },
   ];
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 md:py-10">
       {/* Header */}
-      <div className="border-b border-[var(--border-hairline)] pb-5">
-        <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-3xl">
-          Connect API Workbench
-        </h1>
-        <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-          Call BriefReady from intake forms, Zapier, or Slack bots and inspect live verified JSON
-          responses directly below.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-5">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-3xl">
+            Connect API Workbench
+          </h1>
+          <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+            Call BriefReady from intake forms, Zapier, Python, or Slack bots (CORS-enabled) and
+            verify live JSON responses directly below.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          disabled={isRunning || isRunningAll}
+          onClick={handleVerifyAllEndpoints}
+          data-testid="api-verify-all-btn"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-surface-hover)] disabled:opacity-45 whitespace-nowrap"
+        >
+          {isRunningAll ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" aria-hidden="true" />
+          ) : (
+            <CheckCircle2 className="h-3.5 w-3.5 text-[var(--status-ok)]" aria-hidden="true" />
+          )}
+          {isRunningAll ? 'Testing all 4 endpoints…' : 'Test all 4 endpoints'}
+        </button>
       </div>
 
       {/* Hairline-Divided Endpoint Selector Strip */}
       <div
-        className="mt-6 grid grid-cols-1 divide-y divide-[var(--border-hairline)] overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] md:grid-cols-3 md:divide-x md:divide-y-0"
+        className="mt-6 grid grid-cols-1 divide-y divide-[var(--border-hairline)] overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0"
         role="tablist"
         aria-label="Select endpoint"
       >
@@ -220,7 +411,7 @@ export function ApiPlaygroundView() {
                 >
                   {ep.method}
                 </span>
-                <span className="font-semibold text-[var(--ink-primary)]">{ep.path}</span>
+                <span className="truncate font-semibold text-[var(--ink-primary)]">{ep.path}</span>
               </div>
               <p className="mt-1 text-[11.5px] text-[var(--ink-secondary)]">{ep.note}</p>
             </button>
@@ -238,10 +429,65 @@ export function ApiPlaygroundView() {
             </h2>
 
             {endpoint === 'health' ? (
-              <p className="mt-2 text-xs text-[var(--ink-secondary)]">
+              <p className="mt-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
                 No request body required. Click &ldquo;Send GET /api/health&rdquo; to inspect active
-                server health and model availability.
+                server health, Groq AI availability, and active model ID.
               </p>
+            ) : endpoint === 'ocr' ? (
+              <div className="mt-4 space-y-3">
+                <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+                  Upload any client message screenshot or generate a sample image to test live
+                  screenshot-to-text extraction via{' '}
+                  <code className="font-mono text-[11px] text-[var(--ink-primary)]">
+                    POST /api/extract-image-text
+                  </code>
+                  .
+                </p>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => ocrFileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-inset)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-surface-hover)]"
+                  >
+                    <ImageUp className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                    Choose screenshot
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLoadSampleScreenshot}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--ink-primary)]"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
+                    Generate sample screenshot
+                  </button>
+                  <input
+                    ref={ocrFileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (f) void handleSelectOcrFile(f);
+                    }}
+                  />
+                </div>
+
+                {ocrUploadError && (
+                  <p className="text-xs font-medium text-[var(--status-risk)]">{ocrUploadError}</p>
+                )}
+
+                {ocrPreviewUrl && (
+                  <div className="overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-2">
+                    <img
+                      src={ocrPreviewUrl}
+                      alt="API screenshot test preview"
+                      className="max-h-36 w-full rounded object-contain"
+                    />
+                  </div>
+                )}
+              </div>
             ) : (
               <div className="mt-4 space-y-3">
                 <div className="grid grid-cols-2 gap-3">
@@ -258,8 +504,8 @@ export function ApiPlaygroundView() {
                       onChange={(e) => setMode(e.target.value as 'offline_ml' | 'hybrid')}
                       className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-2.5 py-2 text-xs font-medium text-[var(--ink-primary)] focus:border-[var(--accent)] focus:outline-none"
                     >
-                      <option value="offline_ml">Instant (offline_ml)</option>
                       <option value="hybrid">AI + Verifier (hybrid)</option>
+                      <option value="offline_ml">Instant (offline_ml)</option>
                     </select>
                   </div>
 
@@ -303,21 +549,49 @@ export function ApiPlaygroundView() {
                 </div>
 
                 {endpoint === 'reconcile' && (
-                  <div>
-                    <label
-                      htmlFor="api-reply-text"
-                      className="block text-[11px] font-medium text-[var(--ink-secondary)]"
-                    >
-                      replyText
-                    </label>
-                    <textarea
-                      id="api-reply-text"
-                      value={replyText}
-                      onChange={(e) => setReplyText(e.target.value)}
-                      rows={2}
-                      className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 py-2 text-xs text-[var(--ink-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:outline-none"
-                    />
-                  </div>
+                  <>
+                    <div>
+                      <label
+                        htmlFor="api-reply-text"
+                        className="block text-[11px] font-medium text-[var(--ink-secondary)]"
+                      >
+                        replyText
+                      </label>
+                      <textarea
+                        id="api-reply-text"
+                        value={replyText}
+                        onChange={(e) => setReplyText(e.target.value)}
+                        rows={2}
+                        className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 py-2 text-xs text-[var(--ink-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <span className="block text-[11px] font-medium text-[var(--ink-secondary)]">
+                        openDimensions ({openDimensions.length})
+                      </span>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {CORE_BRIEF_DIMENSIONS.map((dim) => {
+                          const checked = openDimensions.includes(dim.key);
+                          return (
+                            <button
+                              key={dim.key}
+                              type="button"
+                              onClick={() => toggleOpenDimension(dim.key)}
+                              aria-pressed={checked}
+                              className={`rounded-md border px-2 py-1 font-mono text-[10.5px] transition-colors ${
+                                checked
+                                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent-soft-ink)]'
+                                  : 'border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                              }`}
+                            >
+                              {dim.key}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
                 )}
               </div>
             )}
@@ -326,34 +600,47 @@ export function ApiPlaygroundView() {
               type="button"
               disabled={
                 isRunning ||
-                (endpoint !== 'health' && rawRequest.trim().length < 3) ||
+                isRunningAll ||
+                ((endpoint === 'analyze' || endpoint === 'reconcile') &&
+                  rawRequest.trim().length < 3) ||
                 (endpoint === 'reconcile' && replyText.trim().length < 2)
               }
               onClick={handleRunRequest}
               data-testid="api-run-btn"
               className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-45"
             >
-              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              {isRunning ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
               {isRunning ? 'Calling server…' : `Send ${method} ${path}`}
             </button>
           </section>
 
           {/* Code Snippet Terminal */}
           <section className="overflow-hidden rounded-xl border border-[var(--border-code)] bg-[var(--bg-code)] text-[var(--ink-code)]">
-            <div className="flex items-center justify-between border-b border-[var(--border-code)] px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-code)] px-4 py-2.5">
               <div className="flex items-center gap-1">
-                {(['curl', 'js'] as SnippetLang[]).map((lang) => (
+                {(
+                  [
+                    { id: 'curl' as const, label: 'cURL' },
+                    { id: 'js' as const, label: 'fetch (JS)' },
+                    { id: 'python' as const, label: 'Python' },
+                    { id: 'json' as const, label: 'JSON' },
+                  ]
+                ).map((lang) => (
                   <button
-                    key={lang}
+                    key={lang.id}
                     type="button"
-                    onClick={() => setSnippetLang(lang)}
+                    onClick={() => setSnippetLang(lang.id)}
                     className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
-                      snippetLang === lang
+                      snippetLang === lang.id
                         ? 'bg-[var(--bg-code-hover)] text-[var(--ink-code)]'
                         : 'text-[var(--ink-code-muted)] hover:text-[var(--ink-code)]'
                     }`}
                   >
-                    {lang === 'curl' ? 'cURL' : 'fetch (JS)'}
+                    {lang.label}
                   </button>
                 ))}
               </div>
@@ -385,14 +672,24 @@ export function ApiPlaygroundView() {
         <div className="space-y-4 lg:col-span-7">
           <section className="overflow-hidden rounded-xl border border-[var(--border-code)] bg-[var(--bg-code)] text-[var(--ink-code)]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-code)] px-5 py-3">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <span className="font-display text-sm font-bold">Live response</span>
+                {lastEndpointLabel && (
+                  <span className="font-mono text-[11px] text-[var(--ink-code-muted)]">
+                    {lastEndpointLabel}
+                  </span>
+                )}
                 {lastStatus !== null && lastLatency !== null && (
                   <span className="font-mono text-xs tabular-nums">
                     <span className={lastStatus < 300 ? 'text-emerald-400' : 'text-rose-400'}>
                       HTTP {lastStatus}
                     </span>
                     <span className="ml-2 text-[var(--ink-code-muted)]">{lastLatency} ms</span>
+                  </span>
+                )}
+                {lastEngine && (
+                  <span className="rounded bg-[var(--bg-code-hover)] px-2 py-0.5 font-mono text-[10.5px] text-sky-300">
+                    {lastEngine}
                   </span>
                 )}
               </div>
@@ -434,8 +731,8 @@ export function ApiPlaygroundView() {
                   </span>
                 </p>
                 <p className="mt-1.5 max-w-sm text-xs text-[var(--ink-code-muted)] opacity-80">
-                  Send a request on the left to inspect the exact verified JSON contract returned by
-                  your server.
+                  Send a request on the left — or click &ldquo;Test all 4 endpoints&rdquo; above —
+                  to inspect the exact verified JSON contract returned by your server.
                 </p>
               </div>
             )}
@@ -465,7 +762,16 @@ export function ApiPlaygroundView() {
                       key={log.id}
                       className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5"
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span
+                          className={`font-mono text-[11px] font-bold tabular-nums ${
+                            log.status < 300
+                              ? 'text-[var(--status-ok)]'
+                              : 'text-[var(--status-risk)]'
+                          }`}
+                        >
+                          {log.status}
+                        </span>
                         <span className="font-mono text-[11px] text-[var(--ink-muted)] tabular-nums">
                           {log.timestamp}
                         </span>

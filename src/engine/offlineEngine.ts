@@ -39,7 +39,7 @@ const DELIVERABLE_PATTERNS: PatternExtractor[] = [
 ];
 
 const EXPLICIT_PAGE_SCOPE_PATTERNS: RegExp[] = [
-  /\b(\d+\s*(?:pages?|screens?|sections?|views?|templates?)(?:\s*\([^)]+\))?)/i,
+  /\b(\d+\s*-?\s*(?:pages?|screens?|sections?|views?|templates?)(?:\s*\([^)]+\))?)/i,
   /\b(home,?\s+about[^.\n]{0,80})/i,
   /\b(single[- ]page|one[- ]page|multi[- ]page)\b/i,
   /\b(\d+\s*products?\b[^.\n]{0,40})/i,
@@ -51,8 +51,8 @@ const EXPLICIT_FEATURE_PATTERNS: RegExp[] = [
 
 const EXPLICIT_CONTENT_OWNER_PATTERNS: RegExp[] = [
   /\b(logo is ready|we have (?:the )?logo|logo provided|brand guidelines ready)\b/i,
-  /\b((?:i|we)(?:'ll| will) (?:provide|send|share|supply|upload)[^.\n,]{3,65})/i,
-  /\b((?:our|the) [a-z ]{2,24} will (?:provide|send|share|supply|upload)[^.\n,]{3,65})/i,
+  /\b((?:i|we)(?:'ll| will) (?:provide|send|share|supply|upload|write|prepare|deliver|handle)[^.\n,]{3,65})/i,
+  /\b((?:our|the) [a-z ]{2,24} will (?:provide|send|share|supply|upload|write|prepare|deliver|handle)[^.\n,]{3,65})/i,
   /\b(copy(?:writing)? (?:is )?(?:ready|provided|included|needed)|need you to write (?:the )?copy)\b/i,
   /\b(assets? (?:are )?ready|photos? (?:are )?ready|content (?:is )?ready|figma (?:file )?is ready)\b/i,
 ];

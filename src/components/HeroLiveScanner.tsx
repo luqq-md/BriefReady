@@ -10,9 +10,11 @@ import {
 import { runOfflineBriefEngine } from '../engine/offlineEngine';
 import { gradeBrief } from '../engine/grader';
 import type { BriefAnalysis } from '../engine/types';
+import { applyScopeKitToAnalysis, type ScopeKitConfig } from '../utils/scopeKit';
 import { copyToClipboard } from '../utils/storage';
 
 interface HeroLiveScannerProps {
+  scopeKit: ScopeKitConfig;
   onOpenFullReview: (analysis: BriefAnalysis, focusAuditId?: string) => void;
   externalPresetTrigger?: { text: string; nonce: number } | null;
 }
@@ -102,6 +104,7 @@ function buildInlineChunks(analysis: BriefAnalysis): SpanChunk[] {
 }
 
 export function HeroLiveScanner({
+  scopeKit,
   onOpenFullReview,
   externalPresetTrigger,
 }: HeroLiveScannerProps) {
@@ -123,11 +126,14 @@ export function HeroLiveScanner({
     const safeText = inputText.trim().length >= 3 ? inputText.trim() : HERO_PRESETS[0].text;
     const matchedPreset = HERO_PRESETS.find((p) => p.text.trim() === safeText);
     const result = runOfflineBriefEngine({ rawRequest: safeText, domainLens: 'Auto' });
-    return {
-      ...result,
-      title: matchedPreset ? matchedPreset.title : result.title,
-    };
-  }, [inputText]);
+    return applyScopeKitToAnalysis(
+      {
+        ...result,
+        title: matchedPreset ? matchedPreset.title : result.title,
+      },
+      scopeKit,
+    );
+  }, [inputText, scopeKit]);
 
   const grade = useMemo(() => gradeBrief(liveAnalysis), [liveAnalysis]);
   const chunks = useMemo(() => buildInlineChunks(liveAnalysis), [liveAnalysis]);
@@ -313,10 +319,14 @@ export function HeroLiveScanner({
         <div className="mt-3 grid grid-cols-3 divide-x divide-[var(--border-hairline)] overflow-hidden rounded-lg border border-[var(--border-hairline)] sm:grid-cols-6">
           {liveAnalysis.briefFields.map((field) => {
             const confirmed = field.status === 'confirmed';
+            const matchedAudit = liveAnalysis.auditItems.find((a) => a.dimensionKey === field.key);
             return (
-              <div
+              <button
                 key={field.key}
-                className={`px-2 py-2 transition-colors ${
+                type="button"
+                onClick={() => onOpenFullReview(liveAnalysis, matchedAudit?.id)}
+                title={`Open Desk at ${field.label}`}
+                className={`px-2 py-2 text-left transition-colors hover:bg-[var(--bg-surface-hover)] ${
                   confirmed ? 'bg-[var(--status-ok-bg)]' : 'bg-[var(--bg-surface)]'
                 }`}
               >
@@ -339,7 +349,7 @@ export function HeroLiveScanner({
                 >
                   {confirmed ? 'Locked' : 'Open'}
                 </p>
-              </div>
+              </button>
             );
           })}
         </div>

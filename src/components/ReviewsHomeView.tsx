@@ -7,6 +7,7 @@ import {
   type PreSeededSampleReview,
 } from '../engine/grader';
 import type { BriefAnalysis } from '../engine/types';
+import type { ScopeKitConfig } from '../utils/scopeKit';
 import { HeroLiveScanner } from './HeroLiveScanner';
 import { ModularWorkflowShowcase } from './ModularWorkflowShowcase';
 
@@ -14,6 +15,7 @@ type BriefGradeResult = ReturnType<typeof gradeBrief>;
 
 interface ReviewsHomeViewProps {
   drafts: BriefAnalysis[];
+  scopeKit: ScopeKitConfig;
   activeRulesCount: number;
   externalHeroPreset: { text: string; nonce: number } | null;
   onOpenCommandPalette: () => void;
@@ -29,7 +31,6 @@ interface ReviewsHomeViewProps {
   onDeleteDraft: (id: string) => void;
   onClearAllData: () => void;
   onStartNewReview: (prefillSampleId?: string) => void;
-  onOpenMeasuredResults: () => void;
 }
 
 type DirectoryFilter = 'all' | 'saved' | 'risky' | 'ready';
@@ -62,6 +63,7 @@ function getGradeTextColor(letter: BriefLetterGrade): string {
 
 export function ReviewsHomeView({
   drafts,
+  scopeKit,
   activeRulesCount,
   externalHeroPreset,
   onOpenCommandPalette,
@@ -266,6 +268,7 @@ export function ReviewsHomeView({
         {/* Right Focal Workbench: Live Scanner + 6-Slot Precision Scope Ruler */}
         <div className="lg:col-span-7">
           <HeroLiveScanner
+            scopeKit={scopeKit}
             externalPresetTrigger={externalHeroPreset}
             onOpenFullReview={(analysis, focusAuditId) =>
               onOpenSampleReview(analysis, { resetSample: true, focusAuditId })

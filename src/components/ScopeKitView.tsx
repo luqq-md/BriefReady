@@ -35,6 +35,7 @@ export function ScopeKitView({ scopeKit, onUpdateScopeKit }: ScopeKitViewProps) 
     'Hey can you make a site like Apple asap? Just a quick build so it can go viral.',
   );
   const [copiedTerms, setCopiedTerms] = useState(false);
+  const [ruleError, setRuleError] = useState<string | null>(null);
 
   const enabledCount = scopeKit.rules.filter((r) => r.enabled).length;
 
@@ -65,6 +66,14 @@ export function ScopeKitView({ scopeKit, onUpdateScopeKit }: ScopeKitViewProps) 
     const question = newQuestion.trim();
     if (phrase.length < 2 || question.length < 6) return;
 
+    const alreadyExists = scopeKit.rules.some(
+      (r) => r.phrase.trim().toLowerCase() === phrase.toLowerCase(),
+    );
+    if (alreadyExists) {
+      setRuleError(`A rule for “${phrase}” already exists in your watchlist.`);
+      return;
+    }
+
     const rule: ScopeKitRule = {
       id: `sk-custom-${Date.now()}`,
       phrase,
@@ -84,6 +93,7 @@ export function ScopeKitView({ scopeKit, onUpdateScopeKit }: ScopeKitViewProps) 
     setNewPhrase('');
     setNewExplanation('');
     setNewQuestion('');
+    setRuleError(null);
     setShowAddForm(false);
   };
 
@@ -167,17 +177,24 @@ export function ScopeKitView({ scopeKit, onUpdateScopeKit }: ScopeKitViewProps) 
                 Clean phrasing — no red flags triggered.
               </span>
             ) : (
-              liveTestHits.slice(0, 4).map((hit) => (
-                <span
-                  key={hit.id}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-primary)]"
-                >
-                  <span className="font-mono font-semibold text-[var(--status-warn)]">
-                    &ldquo;{hit.sourceQuote ?? hit.title}&rdquo;
+              <>
+                {liveTestHits.slice(0, 4).map((hit) => (
+                  <span
+                    key={hit.id}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-primary)]"
+                  >
+                    <span className="font-mono font-semibold text-[var(--status-warn)]">
+                      &ldquo;{hit.sourceQuote ?? hit.title}&rdquo;
+                    </span>
+                    <span className="text-[var(--ink-muted)]">· {hit.category}</span>
                   </span>
-                  <span className="text-[var(--ink-muted)]">· {hit.category}</span>
-                </span>
-              ))
+                ))}
+                {liveTestHits.length > 4 && (
+                  <span className="font-mono text-[11px] text-[var(--ink-muted)] tabular-nums">
+                    +{liveTestHits.length - 4} more
+                  </span>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -224,7 +241,10 @@ export function ScopeKitView({ scopeKit, onUpdateScopeKit }: ScopeKitViewProps) 
                     id="sk-phrase"
                     type="text"
                     value={newPhrase}
-                    onChange={(e) => setNewPhrase(e.target.value)}
+                    onChange={(e) => {
+                      setNewPhrase(e.target.value);
+                      if (ruleError) setRuleError(null);
+                    }}
                     placeholder="e.g. unlimited revisions"
                     className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--ink-primary)] focus:border-[var(--accent)] focus:outline-none"
                   />
@@ -297,6 +317,12 @@ export function ScopeKitView({ scopeKit, onUpdateScopeKit }: ScopeKitViewProps) 
                   />
                 </div>
               </div>
+
+              {ruleError && (
+                <p role="alert" className="text-xs font-medium text-[var(--status-risk)]">
+                  {ruleError}
+                </p>
+              )}
 
               <div className="flex justify-end">
                 <button

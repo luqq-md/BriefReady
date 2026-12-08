@@ -38,7 +38,7 @@ export function ModularWorkflowShowcase({
     {
       num: '03',
       title: 'Connect API',
-      stat: '2 live REST endpoints',
+      stat: '4 live REST endpoints',
       summary:
         'Wire BriefReady into Zapier, Slack, or intake forms and verify live JSON payloads directly in the workbench.',
       cta: 'Open Connect',

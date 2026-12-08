@@ -25,11 +25,13 @@ import { ClientSignOffModal } from './ClientSignOffModal';
 interface BriefChecklistTabProps {
   analysis: BriefAnalysis;
   focusedDimension: BriefDimensionKey | null;
+  onClearFocusedDimension?: () => void;
   showReplyDrawer: boolean;
   onToggleReplyDrawer: (open: boolean) => void;
   isReconcilingReply: boolean;
   replyError: string | null;
   replyNotice: string | null;
+  onDismissReplyNotice?: () => void;
   onReconcileReply: (replyText: string, mode: 'hybrid' | 'offline_ml') => Promise<boolean>;
   onUpdateBriefTitle: (title: string) => void;
   onUpdateBriefField: (
@@ -46,11 +48,13 @@ interface BriefChecklistTabProps {
 export function BriefChecklistTab({
   analysis,
   focusedDimension,
+  onClearFocusedDimension,
   showReplyDrawer,
   onToggleReplyDrawer,
   isReconcilingReply,
   replyError,
   replyNotice,
+  onDismissReplyNotice,
   onReconcileReply,
   onUpdateBriefTitle,
   onUpdateBriefField,
@@ -98,8 +102,9 @@ export function BriefChecklistTab({
         const el = document.getElementById(`brief-field-${focusedDimension}`);
         el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
+      onClearFocusedDimension?.();
     }
-  }, [focusedDimension, analysis.briefFields]);
+  }, [focusedDimension, analysis.briefFields, onClearFocusedDimension]);
 
   const startEditingField = (field: BriefField) => {
     setEditingFieldKey(field.key);
@@ -343,12 +348,24 @@ export function BriefChecklistTab({
       </AnimatePresence>
 
       {replyNotice && (
-        <div className="flex items-center gap-2 rounded-xl border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-4 py-2.5 text-xs font-medium text-[var(--ink-primary)] no-print">
-          <CheckCircle2
-            className="h-4 w-4 shrink-0 text-[var(--status-ok)]"
-            aria-hidden="true"
-          />
-          <span>{replyNotice}</span>
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-4 py-2.5 text-xs font-medium text-[var(--ink-primary)] no-print">
+          <div className="flex items-center gap-2">
+            <CheckCircle2
+              className="h-4 w-4 shrink-0 text-[var(--status-ok)]"
+              aria-hidden="true"
+            />
+            <span>{replyNotice}</span>
+          </div>
+          {onDismissReplyNotice && (
+            <button
+              type="button"
+              onClick={onDismissReplyNotice}
+              aria-label="Dismiss reply notice"
+              className="rounded p-1 text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       )}
 

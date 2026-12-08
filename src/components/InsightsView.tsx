@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { buildPreSeededSampleReviews, gradeBrief } from '../engine/grader';
 import { CORE_BRIEF_DIMENSIONS, type BriefAnalysis } from '../engine/types';
@@ -7,6 +7,7 @@ import { BenchmarkSuiteView } from './BenchmarkSuiteView';
 interface InsightsViewProps {
   drafts: BriefAnalysis[];
   initialSubView?: 'patterns' | 'benchmark';
+  onSubViewChange?: (subView: 'patterns' | 'benchmark') => void;
   onOpenDraft: (id: string) => void;
   onOpenSample: (analysis: BriefAnalysis) => void;
   onLoadCaseIntoNewReview: (requestText: string) => void;
@@ -15,11 +16,22 @@ interface InsightsViewProps {
 export function InsightsView({
   drafts,
   initialSubView = 'patterns',
+  onSubViewChange,
   onOpenDraft,
   onOpenSample,
   onLoadCaseIntoNewReview,
 }: InsightsViewProps) {
   const [subView, setSubView] = useState<'patterns' | 'benchmark'>(initialSubView);
+
+  useEffect(() => {
+    setSubView(initialSubView);
+  }, [initialSubView]);
+
+  const handleSelectSubView = (next: 'patterns' | 'benchmark') => {
+    setSubView(next);
+    onSubViewChange?.(next);
+  };
+
   const sampleReviews = useMemo(() => buildPreSeededSampleReviews(), []);
 
   const allItems = useMemo(() => {
@@ -141,7 +153,7 @@ export function InsightsView({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setSubView(tab.id)}
+                onClick={() => handleSelectSubView(tab.id)}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                   active
                     ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'

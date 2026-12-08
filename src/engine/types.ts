@@ -149,6 +149,18 @@ export interface BriefAnalysis {
   }>;
 }
 
+export interface SolveProgressEvent {
+  id: string;
+  draftId: string;
+  label: string;
+  answer: string;
+  questionAsked?: string;
+  beforeScore: number;
+  afterScore: number;
+  beforeLetter: 'A' | 'B' | 'C' | 'D' | 'F';
+  afterLetter: 'A' | 'B' | 'C' | 'D' | 'F';
+}
+
 export interface ReplyResolutionItem {
   dimensionKey: BriefDimensionKey;
   value: string;

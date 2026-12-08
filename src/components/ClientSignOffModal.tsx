@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { formatBriefPlainText } from '../engine/exportFormatter';
 import { gradeBrief } from '../engine/grader';
 import type { BriefAnalysis } from '../engine/types';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { copyToClipboard } from '../utils/storage';
 
 interface ClientSignOffModalProps {
@@ -12,6 +13,7 @@ interface ClientSignOffModalProps {
 }
 
 export function ClientSignOffModal({ analysis, onClose }: ClientSignOffModalProps) {
+  useBodyScrollLock(true);
   const [copied, setCopied] = useState(false);
   const grade = gradeBrief(analysis);
 

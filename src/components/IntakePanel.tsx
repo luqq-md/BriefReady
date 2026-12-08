@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -17,7 +17,13 @@ import { computeLiveXRayPreview } from '../engine/hallucinationCompare';
 import { redactPii } from '../engine/piiRedactor';
 import { BUILT_IN_SAMPLES } from '../engine/samples';
 import { CORE_BRIEF_DIMENSIONS, type DomainLensOption } from '../engine/types';
-import { prepareImageFileForOcr } from '../utils/imagePrepare';
+import { postJsonWithRetry } from '../utils/apiClient';
+import {
+  isLikelyImageFile,
+  prepareDataUrlForOcr,
+  prepareImageFileForOcr,
+  type PreparedOcrImage,
+} from '../utils/imagePrepare';
 import { CameraCaptureModal } from './CameraCaptureModal';
 
 interface IntakePanelProps {
@@ -83,36 +89,36 @@ export function IntakePanel({
   const isEmpty = rawText.trim().length < 3;
   const isReadingImage = photoOcr?.status === 'reading';
 
-  const extractTextFromDataUrl = useCallback(
-    async (imageDataUrl: string) => {
+  const lastPreparedRef = useRef<PreparedOcrImage | null>(null);
+
+  const extractTextFromPrepared = useCallback(
+    async (prepared: PreparedOcrImage) => {
+      lastPreparedRef.current = prepared;
       setPhotoOcr({
-        previewUrl: imageDataUrl,
+        previewUrl: prepared.previewDataUrl,
         status: 'reading',
-        message: 'Reading client message from photo…',
+        message: 'Reading client message from screenshot…',
       });
 
       try {
-        const res = await fetch('/api/extract-image-text', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({ imageDataUrl }),
-        });
-
-        const payload = (await res.json().catch(() => ({}))) as {
+        const { res, data: payload } = await postJsonWithRetry<{
           text?: string;
           error?: string;
-        };
+        }>(
+          '/api/extract-image-text',
+          {
+            imageDataUrl: prepared.previewDataUrl,
+            ocrImageDataUrl: prepared.ocrDataUrl,
+          },
+          { maxAttempts: 2, timeoutMs: 45_000 },
+        );
 
         if (!res.ok) {
           setPhotoOcr({
-            previewUrl: imageDataUrl,
+            previewUrl: prepared.previewDataUrl,
             status: 'error',
             message:
-              payload.error || 'Could not read text from this photo. Try a clearer, closer shot.',
+              payload.error || 'Could not read text from this image. Try a clearer, closer shot.',
           });
           return;
         }
@@ -120,41 +126,57 @@ export function IntakePanel({
         const extracted = (payload.text ?? '').trim();
         if (!extracted) {
           setPhotoOcr({
-            previewUrl: imageDataUrl,
+            previewUrl: prepared.previewDataUrl,
             status: 'error',
             message:
-              'No readable client message was spotted in that image. Try zooming in or retaking the photo.',
+              'No readable client message was spotted in that image. Try cropping closer to the text or retaking.',
           });
           return;
         }
 
         onRawTextChange(extracted);
         setPhotoOcr({
-          previewUrl: imageDataUrl,
+          previewUrl: prepared.previewDataUrl,
           status: 'done',
           message: 'Message text extracted — review or edit below before checking.',
         });
       } catch {
         setPhotoOcr({
-          previewUrl: imageDataUrl,
+          previewUrl: prepared.previewDataUrl,
           status: 'error',
-          message: 'Connection interrupted while reading the photo. Please try again.',
+          message: 'Connection interrupted while reading the image. Click Retry to try again.',
         });
       }
     },
     [onRawTextChange],
   );
 
+  const extractTextFromDataUrl = useCallback(
+    async (imageDataUrl: string) => {
+      try {
+        const prepared = await prepareDataUrlForOcr(imageDataUrl);
+        await extractTextFromPrepared(prepared);
+      } catch {
+        await extractTextFromPrepared({
+          previewDataUrl: imageDataUrl,
+          ocrDataUrl: imageDataUrl,
+          wasDarkMode: false,
+        });
+      }
+    },
+    [extractTextFromPrepared],
+  );
+
   const handleImageFile = useCallback(
     async (file: File | Blob) => {
       try {
         const prepared = await prepareImageFileForOcr(file);
-        await extractTextFromDataUrl(prepared);
+        await extractTextFromPrepared(prepared);
       } catch (err) {
         const msg =
           err instanceof Error
             ? err.message
-            : 'Could not open that image. Please use a JPEG, PNG, or WebP photo.';
+            : 'Could not open that image. Please use a PNG, JPEG, or WebP screenshot.';
         setPhotoOcr({
           previewUrl: '',
           status: 'error',
@@ -162,8 +184,24 @@ export function IntakePanel({
         });
       }
     },
-    [extractTextFromDataUrl],
+    [extractTextFromPrepared],
   );
+
+  // Global Ctrl+V / Cmd+V screenshot paste anywhere on the New Brief page
+  useEffect(() => {
+    const onWindowPaste = (e: ClipboardEvent) => {
+      if (cameraOpen || isReadingImage || isAnalyzing) return;
+      const items = Array.from(e.clipboardData?.items ?? []);
+      const imageItem = items.find((item) => item.type.startsWith('image/'));
+      if (!imageItem) return;
+      const file = imageItem.getAsFile();
+      if (!file) return;
+      e.preventDefault();
+      void handleImageFile(file);
+    };
+    window.addEventListener('paste', onWindowPaste);
+    return () => window.removeEventListener('paste', onWindowPaste);
+  }, [cameraOpen, handleImageFile, isAnalyzing, isReadingImage]);
 
   return (
     <section className="mx-auto w-full max-w-[1160px] px-4 py-8 sm:px-6 md:py-10">
@@ -189,15 +227,23 @@ export function IntakePanel({
                 setIsDragOver(true);
               }
             }}
-            onDragLeave={() => setIsDragOver(false)}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setIsDragOver(false);
+              }
+            }}
             onDrop={(e) => {
               e.preventDefault();
               setIsDragOver(false);
-              const file = Array.from(e.dataTransfer.files).find((f) =>
-                f.type.startsWith('image/'),
-              );
+              const file = Array.from(e.dataTransfer.files).find((f) => isLikelyImageFile(f));
               if (file) {
                 void handleImageFile(file);
+              } else if (e.dataTransfer.files.length > 0) {
+                setPhotoOcr({
+                  previewUrl: '',
+                  status: 'error',
+                  message: 'Unsupported file dropped. Please drop a PNG, JPEG, or WebP screenshot.',
+                });
               }
             }}
             className={`overflow-hidden rounded-xl border bg-[var(--bg-surface)] transition-colors ${
@@ -252,7 +298,7 @@ export function IntakePanel({
                     <input
                       ref={uploadInputRef}
                       type="file"
-                      accept="image/jpeg,image/png,image/webp"
+                      accept="image/*"
                       data-testid="screenshot-file-input"
                       className="hidden"
                       onChange={(e) => {
@@ -313,6 +359,19 @@ export function IntakePanel({
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
+                        {photoOcr.status === 'error' && lastPreparedRef.current && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (lastPreparedRef.current) {
+                                void extractTextFromPrepared(lastPreparedRef.current);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md border border-[var(--status-risk-border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--status-risk)] hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
+                          >
+                            Retry
+                          </button>
+                        )}
                         {photoOcr.status !== 'reading' && (
                           <button
                             type="button"
@@ -340,17 +399,6 @@ export function IntakePanel({
                   id="client-request-input"
                   value={rawText}
                   onChange={(e) => onRawTextChange(e.target.value)}
-                  onPaste={(e) => {
-                    const items = Array.from(e.clipboardData?.items ?? []);
-                    const imageItem = items.find((item) => item.type.startsWith('image/'));
-                    if (imageItem) {
-                      const file = imageItem.getAsFile();
-                      if (file) {
-                        e.preventDefault();
-                        void handleImageFile(file);
-                      }
-                    }
-                  }}
                   onKeyDown={(e) => {
                     if (
                       (e.metaKey || e.ctrlKey) &&

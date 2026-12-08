@@ -559,3 +559,93 @@ test('Image OCR payload validator allows JPEG/PNG/WebP and blocks SVG or oversiz
   assert.equal(empty.ok, false);
 });
 
+test('Pure draft mutations lock fields, clarify vague words, resolve scope clashes, and reconcile replies deterministically', async () => {
+  const {
+    applyBriefFieldUpdate,
+    applyReplyReconciliation,
+    applyTensionResolution,
+    applyVagueItemResolution,
+  } = await import('./draftMutations');
+
+  // 1. Brief field update confirms and resets cleanly
+  const vague = runOfflineBriefEngine({
+    rawRequest: 'Build a modern website quickly',
+    domainLens: 'Auto',
+  });
+  const { updated: afterPages, solveEvent: pagesEvent } = applyBriefFieldUpdate(
+    vague,
+    'pages_scope',
+    '5 pages (Home, About, Services, Pricing, Contact)',
+    { questionAsked: 'How many pages?' },
+  );
+  assert.equal(afterPages.readiness.confirmedCount, 2);
+  assert.ok(pagesEvent && pagesEvent.afterScore > pagesEvent.beforeScore);
+  assert.equal(
+    afterPages.briefFields.find((f) => f.key === 'pages_scope')?.status,
+    'confirmed',
+  );
+
+  // Resetting field returns it to To be confirmed and re-enables its question
+  const { updated: afterReset } = applyBriefFieldUpdate(afterPages, 'pages_scope', '');
+  assert.equal(afterReset.readiness.confirmedCount, 1);
+  assert.equal(
+    afterReset.briefFields.find((f) => f.key === 'pages_scope')?.value,
+    TO_BE_CONFIRMED,
+  );
+
+  // 2. Resolving a vague word lowers ambiguity and records clarified audit item
+  const modernItem = vague.auditItems.find(
+    (a) => a.status === 'unclear' && a.sourceQuote?.toLowerCase() === 'modern',
+  )!;
+  const { updated: afterModern, solveEvent: modernEvent } = applyVagueItemResolution(
+    vague,
+    modernItem.id,
+    'Clean editorial layout inspired by Linear',
+  );
+  assert.ok(modernEvent);
+  assert.equal(
+    afterModern.auditItems.filter((a) => a.status === 'unclear').length,
+    vague.auditItems.filter((a) => a.status === 'unclear').length - 1,
+  );
+
+  // 3. Resolving scope tensions removes clashes and boosts score once alignment is restored
+  const clashBrief = runOfflineBriefEngine({
+    rawRequest:
+      'Build a full custom client portal with roles, billing, admin panel, and mobile app — keep it simple, need it by Friday.',
+    domainLens: 'Auto',
+  });
+  assert.ok(clashBrief.tensions.length >= 1);
+  const beforeClashScore = gradeBrief(clashBrief).score;
+  let currentClash = clashBrief;
+  let lastTensionEvent = null;
+  for (const t of clashBrief.tensions) {
+    const res = applyTensionResolution(
+      currentClash,
+      t.id,
+      'Phase 1 web MVP in 4 weeks; mobile app scoped separately in Phase 2.',
+    );
+    currentClash = res.updated;
+    lastTensionEvent = res.solveEvent;
+  }
+  assert.equal(currentClash.tensions.length, 0);
+  assert.ok(lastTensionEvent && gradeBrief(currentClash).score > beforeClashScore);
+
+  // 4. Reconciling a client reply confirms multiple open dimensions and appends replyHistory
+  const replyText =
+    'We need 5 pages with a contact form. Launch by May 20, 2026. I will supply all copy and photos.';
+  const openDims = vague.briefFields
+    .filter((f) => f.status === 'to_be_confirmed')
+    .map((f) => f.key);
+  const recon = runOfflineReplyReconciliation(replyText, openDims);
+  const { updated: afterReply, resolvedCount, solveEvent: replyEvent } = applyReplyReconciliation(
+    vague,
+    replyText,
+    recon.resolutions,
+    recon.newDeliverables,
+  );
+  assert.ok(resolvedCount >= 3);
+  assert.equal(afterReply.replyHistory.length, 1);
+  assert.ok(replyEvent && replyEvent.afterScore > replyEvent.beforeScore);
+});
+
+

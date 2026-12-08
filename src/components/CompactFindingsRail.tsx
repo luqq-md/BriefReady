@@ -188,6 +188,7 @@ export function CompactFindingsRail({
   // Lightweight keyboard stepping: J/K move · C copy question
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"]')) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -209,6 +210,7 @@ export function CompactFindingsRail({
         e.preventDefault();
         setExpandedId(visibleOpen[(idx - 1 + visibleOpen.length) % visibleOpen.length].id);
       } else if (key === 'c' && idx >= 0) {
+        if (window.getSelection()?.toString()) return;
         e.preventDefault();
         const current = visibleOpen[idx];
         const q =

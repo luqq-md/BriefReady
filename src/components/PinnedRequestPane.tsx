@@ -15,13 +15,19 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { buildLiveRequestSummary } from '../engine/liveBriefSummary';
-import type { AuditItem, BriefAnalysis, DomainLensOption } from '../engine/types';
+import type {
+  AuditItem,
+  BriefAnalysis,
+  BriefDimensionKey,
+  DomainLensOption,
+} from '../engine/types';
 import { copyToClipboard } from '../utils/storage';
 
 interface PinnedRequestPaneProps {
   analysis: BriefAnalysis;
   activeAuditId: string | null;
   onSelectSpanFromRequest: (auditId: string) => void;
+  onSelectDimension?: (dimensionKey: BriefDimensionKey) => void;
   onChangeDomainLens: (lens: DomainLensOption) => void;
   onReanalyzeRequest: (
     updatedText: string,
@@ -100,6 +106,7 @@ export function PinnedRequestPane({
   analysis,
   activeAuditId,
   onSelectSpanFromRequest,
+  onSelectDimension,
   onChangeDomainLens,
   onReanalyzeRequest,
   isReanalyzing,
@@ -226,6 +233,7 @@ export function PinnedRequestPane({
                 id="edit-original-request"
                 value={draftRequestText}
                 onChange={(e) => setDraftRequestText(e.target.value)}
+                maxLength={8000}
                 rows={5}
                 className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3 text-sm leading-relaxed text-[var(--ink-primary)] focus:border-[var(--accent)] focus:outline-none"
               />
@@ -315,12 +323,14 @@ export function PinnedRequestPane({
             {analysis.briefFields.map((field) => {
               const confirmed = field.status === 'confirmed';
               return (
-                <div
+                <button
                   key={field.key}
-                  className="flex items-start justify-between gap-3 bg-[var(--bg-surface)] px-3.5 py-2.5"
+                  type="button"
+                  onClick={() => onSelectDimension?.(field.key)}
+                  className="group flex items-start justify-between gap-3 bg-[var(--bg-surface)] px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--bg-surface-hover)]"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-medium text-[var(--ink-muted)]">
+                    <p className="text-[11px] font-medium text-[var(--ink-muted)] group-hover:text-[var(--ink-secondary)]">
                       {field.label}
                     </p>
                     <p
@@ -340,11 +350,11 @@ export function PinnedRequestPane({
                     />
                   ) : (
                     <Lock
-                      className="mt-0.5 h-3 w-3 shrink-0 text-[var(--ink-muted)] opacity-60"
+                      className="mt-0.5 h-3 w-3 shrink-0 text-[var(--ink-muted)] opacity-60 transition-opacity group-hover:opacity-100"
                       aria-hidden="true"
                     />
                   )}
-                </div>
+                </button>
               );
             })}
           </div>
