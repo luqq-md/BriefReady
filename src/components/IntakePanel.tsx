@@ -102,32 +102,58 @@ export function IntakePanel({
         message: 'Reading client message from screenshot…',
       });
 
+      const runBrowserOcrFallback = async (): Promise<string> => {
+        const tesseract = await import('tesseract.js');
+        const result = await tesseract.recognize(prepared.ocrDataUrl || prepared.previewDataUrl, 'eng');
+        return (result.data?.text ?? '')
+          .replace(/\r\n/g, '\n')
+          .replace(/[ \t]+\n/g, '\n')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+      };
+
       try {
-        const { res, data: payload } = await postJsonWithRetry<{
-          text?: string;
-          error?: string;
-        }>(
-          '/api/extract-image-text',
-          {
-            imageDataUrl: prepared.previewDataUrl,
-            ocrImageDataUrl: prepared.ocrDataUrl,
-          },
-          { maxAttempts: 2, timeoutMs: 45_000 },
-        );
+        let extracted = '';
+        let serverError: string | null = null;
 
-        if (ocrRequestSeqRef.current !== requestSeq) return;
+        try {
+          const { res, data: payload, isJson } = await postJsonWithRetry<{
+            text?: string;
+            error?: string;
+          }>(
+            '/api/extract-image-text',
+            {
+              imageDataUrl: prepared.previewDataUrl,
+              ocrImageDataUrl: prepared.ocrDataUrl,
+            },
+            { maxAttempts: 2, timeoutMs: 45_000 },
+          );
 
-        if (!res.ok) {
-          setPhotoOcr({
-            previewUrl: prepared.previewDataUrl,
-            status: 'error',
-            message:
-              payload.error || 'Could not read text from this image. Try a clearer, closer shot.',
-          });
-          return;
+          if (ocrRequestSeqRef.current !== requestSeq) return;
+
+          if (res.ok && isJson) {
+            extracted = (payload.text ?? '').trim();
+          } else {
+            serverError =
+              isJson && payload.error
+                ? payload.error
+                : 'Server OCR unavailable; switching to in-browser OCR.';
+          }
+        } catch {
+          serverError = 'Server OCR unavailable; switching to in-browser OCR.';
         }
 
-        const extracted = (payload.text ?? '').trim();
+        if (!extracted && serverError) {
+          if (ocrRequestSeqRef.current !== requestSeq) return;
+          setPhotoOcr({
+            previewUrl: prepared.previewDataUrl,
+            status: 'reading',
+            message: 'Reading screenshot in browser…',
+          });
+          extracted = await runBrowserOcrFallback();
+          if (ocrRequestSeqRef.current !== requestSeq) return;
+        }
+
         if (!extracted) {
           setPhotoOcr({
             previewUrl: prepared.previewDataUrl,
@@ -149,7 +175,7 @@ export function IntakePanel({
         setPhotoOcr({
           previewUrl: prepared.previewDataUrl,
           status: 'error',
-          message: 'Connection interrupted while reading the image. Click Retry to try again.',
+          message: 'Could not read text from this image. Click Retry or try a clearer shot.',
         });
       }
     },

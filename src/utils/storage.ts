@@ -116,6 +116,10 @@ export function loadTheme(): AppTheme {
   return 'bright';
 }
 
+export function getThemeStorageKey(): string {
+  return THEME_STORAGE_KEY;
+}
+
 export function saveTheme(theme: AppTheme): void {
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -129,11 +133,15 @@ export function applyThemeToDocument(theme: AppTheme): void {
   const root = document.documentElement;
   const isDark = theme === 'dark';
   const tokens = THEME_CSS_VARS[theme];
+  const colorSchemeValue = isDark ? 'dark' : 'light';
+
+  // Freeze CSS transitions for one paint frame so headers, cards, and text swap atomically
+  root.classList.add('theme-switching');
 
   root.classList.toggle('dark', isDark);
   root.classList.toggle('bright', !isDark);
   root.setAttribute('data-theme', theme);
-  root.style.colorScheme = isDark ? 'dark' : 'only light';
+  root.style.colorScheme = colorSchemeValue;
   root.style.backgroundColor = tokens['--bg-canvas'];
   root.style.color = tokens['--ink-primary'];
 
@@ -145,14 +153,24 @@ export function applyThemeToDocument(theme: AppTheme): void {
     document.body.classList.toggle('dark', isDark);
     document.body.classList.toggle('bright', !isDark);
     document.body.setAttribute('data-theme', theme);
-    document.body.style.colorScheme = isDark ? 'dark' : 'only light';
+    document.body.style.colorScheme = colorSchemeValue;
     document.body.style.backgroundColor = tokens['--bg-canvas'];
     document.body.style.color = tokens['--ink-primary'];
   }
 
   const meta = document.querySelector('meta[name="color-scheme"]');
   if (meta) {
-    meta.setAttribute('content', isDark ? 'dark' : 'only light');
+    meta.setAttribute('content', colorSchemeValue);
+  }
+
+  // Force synchronous style flush before re-enabling hover/focus transitions on the next frame
+  void root.offsetHeight;
+  if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(() => {
+      root.classList.remove('theme-switching');
+    });
+  } else {
+    root.classList.remove('theme-switching');
   }
 }
 

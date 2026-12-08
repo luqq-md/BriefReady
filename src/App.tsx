@@ -38,7 +38,7 @@ export function App() {
     ...(themeVars as CSSProperties),
     backgroundColor: themeVars['--bg-canvas'],
     color: themeVars['--ink-primary'],
-    colorScheme: ws.theme === 'dark' ? 'dark' : 'only light',
+    colorScheme: ws.theme === 'dark' ? 'dark' : 'light',
   };
 
   return (
@@ -176,7 +176,13 @@ export function App() {
           </motion.div>
         </main>
 
-        <footer className="relative z-10 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 backdrop-blur-md no-print">
+        <footer
+          style={{
+            backgroundColor: themeVars['--bg-shell-translucent'],
+            borderColor: themeVars['--border-hairline'],
+          }}
+          className="relative z-10 border-t border-[var(--border-hairline)] bg-[var(--bg-shell-translucent)] backdrop-blur-md no-print"
+        >
           <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 px-4 py-4 text-xs text-[var(--ink-muted)] sm:px-6">
             <div className="flex items-center gap-2">
               <span className="font-display font-semibold text-[var(--ink-primary)]">

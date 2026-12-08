@@ -16,7 +16,7 @@ html[data-theme="bright"] {
   --bg-surface-hover: #f2f6fb;
   --bg-inset: #edf2f8;
   --bg-shell: #ffffff;
-  --bg-shell-translucent: rgba(255, 255, 255, 0.84);
+  --bg-shell-translucent: rgba(255, 255, 255, 0.9);
   --bg-shell-hover: #f1f5f9;
 
   /* Calm Bright Backdrop — Crisp Studio Paper & Soft Architectural Light */
@@ -123,6 +123,14 @@ html[data-theme="dark"] {
   --ink-code-muted: #8fa1b9;
 }
 
+/* Freeze CSS transitions for one frame during theme switching so every surface and text flips atomically */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
 @layer base {
   html,
   html.bright,
@@ -131,8 +139,7 @@ html[data-theme="dark"] {
     scroll-behavior: smooth;
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
-    /* 'only light' prevents browser Auto Dark Mode from inverting Bright mode */
-    color-scheme: only light;
+    color-scheme: light;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;

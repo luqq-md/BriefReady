@@ -1,5 +1,5 @@
 import { Moon, Sun } from 'lucide-react';
-import type { AppTheme } from '../utils/storage';
+import { THEME_CSS_VARS, type AppTheme } from '../utils/storage';
 
 export type AppPage =
   | 'reviews'
@@ -77,8 +77,17 @@ export function AppHeader({
       );
     });
 
+  const tokens = THEME_CSS_VARS[theme];
+
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border-shell)] bg-[var(--bg-shell-translucent)] text-[var(--ink-shell)] backdrop-blur-md transition-colors duration-200 no-print">
+    <header
+      style={{
+        backgroundColor: tokens['--bg-shell-translucent'],
+        borderColor: tokens['--border-shell'],
+        color: tokens['--ink-shell'],
+      }}
+      className="sticky top-0 z-30 border-b border-[var(--border-shell)] bg-[var(--bg-shell-translucent)] text-[var(--ink-shell)] backdrop-blur-md no-print"
+    >
       <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-4 px-4 sm:gap-8 sm:px-6">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button

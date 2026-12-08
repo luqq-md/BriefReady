@@ -30,6 +30,7 @@ import {
 import {
   applyThemeToDocument,
   clearWorkspaceStorage,
+  getThemeStorageKey,
   loadTheme,
   loadWorkspace,
   saveTheme,
@@ -77,6 +78,18 @@ export function useBriefWorkspace() {
     saveTheme(theme);
   }, [theme]);
 
+  // Keep Bright/Dark mode synced if switched in another browser tab
+  useEffect(() => {
+    const themeKey = getThemeStorageKey();
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === themeKey && (e.newValue === 'bright' || e.newValue === 'dark')) {
+        setTheme(e.newValue);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   // Persist workspace drafts
   useEffect(() => {
     saveWorkspace({ drafts, activeDraftId });
@@ -100,11 +113,18 @@ export function useBriefWorkspace() {
   }, []);
 
   const setThemeMode = useCallback((next: AppTheme) => {
+    applyThemeToDocument(next);
+    saveTheme(next);
     setTheme(next);
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'bright' : 'dark'));
+    setTheme((prev) => {
+      const next: AppTheme = prev === 'dark' ? 'bright' : 'dark';
+      applyThemeToDocument(next);
+      saveTheme(next);
+      return next;
+    });
   }, []);
 
   const navigate = useCallback((nextPage: AppPage) => {

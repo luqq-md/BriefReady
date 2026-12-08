@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="bright" data-theme="bright">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -14,7 +14,7 @@
       content="Zero-Assumption Project Brief Reviewer — Turning informal client requests into evidence-backed briefs, deliverables checklists, and prioritized clarification questions."
     />
     <meta property="og:type" content="website" />
-    <meta name="color-scheme" content="only light" />
+    <meta name="color-scheme" content="light" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -27,18 +27,54 @@
         var theme = 'bright';
         try {
           var saved = localStorage.getItem('briefready_theme_v4');
-          if (saved === 'dark' || saved === 'bright') theme = saved;
+          if (saved === 'dark' || saved === 'bright') {
+            theme = saved;
+          } else {
+            ['briefready_theme', 'briefready_theme_v1', 'briefready_theme_v2', 'briefready_theme_v3'].forEach(function (k) {
+              try { localStorage.removeItem(k); } catch (err) {}
+            });
+          }
         } catch (e) {}
         var isDark = theme === 'dark';
         var root = document.documentElement;
         root.classList.toggle('dark', isDark);
         root.classList.toggle('bright', !isDark);
-        root.dataset.theme = theme;
-        root.style.colorScheme = isDark ? 'dark' : 'only light';
+        root.setAttribute('data-theme', theme);
+        root.style.colorScheme = isDark ? 'dark' : 'light';
         root.style.backgroundColor = isDark ? '#070b14' : '#f4f7fb';
         root.style.color = isDark ? '#f1f5f9' : '#0f172a';
+        var bootVars = isDark
+          ? {
+              '--bg-canvas': '#070b14',
+              '--bg-surface': '#0e1523',
+              '--bg-surface-hover': '#151f33',
+              '--bg-inset': '#0a101d',
+              '--bg-shell': '#080d18',
+              '--bg-shell-translucent': 'rgba(8, 13, 24, 0.92)',
+              '--border-hairline': 'rgba(148, 163, 184, 0.15)',
+              '--border-shell': 'rgba(148, 163, 184, 0.14)',
+              '--ink-primary': '#f1f5f9',
+              '--ink-secondary': '#a8b6ca',
+              '--ink-shell': '#f1f5f9',
+            }
+          : {
+              '--bg-canvas': '#f4f7fb',
+              '--bg-surface': '#ffffff',
+              '--bg-surface-hover': '#f2f6fb',
+              '--bg-inset': '#edf2f8',
+              '--bg-shell': '#ffffff',
+              '--bg-shell-translucent': 'rgba(255, 255, 255, 0.9)',
+              '--border-hairline': '#dfe6f0',
+              '--border-shell': '#e2e8f0',
+              '--ink-primary': '#0f172a',
+              '--ink-secondary': '#475569',
+              '--ink-shell': '#0f172a',
+            };
+        for (var key in bootVars) {
+          root.style.setProperty(key, bootVars[key]);
+        }
         var meta = document.querySelector('meta[name="color-scheme"]');
-        if (meta) meta.setAttribute('content', isDark ? 'dark' : 'only light');
+        if (meta) meta.setAttribute('content', isDark ? 'dark' : 'light');
       })();
     </script>
   </head>
